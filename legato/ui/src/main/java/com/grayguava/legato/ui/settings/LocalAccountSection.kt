@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.account.AccountStore
@@ -62,7 +63,7 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                     enabled = local?.photo != null,
                     modifier = Modifier.size(43.dp),
                 ) {
-                    Icon(SfIcons.Trash, "Remove photo", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(SfIcons.Trash, "Remove photo", tint = Color(0xFFFF0033))
                 }
             }
         }
@@ -70,16 +71,26 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                local?.name?.takeIf { it.isNotBlank() } ?: "Your Legato account",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            IconButton(onClick = { naming = true }, modifier = Modifier.size(43.dp)) {
-                Icon(SfIcons.Pencil, "Edit name", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            if (naming) {
+                OutlinedTextField(
+                    value = local?.name.orEmpty(),
+                    onValueChange = { new -> AccountStore.updateLocal { it.copy(name = new) } },
+                    singleLine = true,
+                    placeholder = { Text("Your name") },
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            } else {
+                Text(
+                    local?.name?.takeIf { it.isNotBlank() } ?: "Your Legato account",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            IconButton(onClick = { naming = !naming }, modifier = Modifier.size(43.dp)) {
+                Icon(SfIcons.Pencil, if (naming) "Done" else "Edit name", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
         HorizontalDivider(
@@ -111,24 +122,6 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                 )
             }
         }
-    }
-
-    if (naming) {
-        var name by remember { mutableStateOf(local?.name.orEmpty()) }
-        FloatingDialog(
-            onDismissRequest = { naming = false },
-            title = { Text("Name") },
-            text = {
-                OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("Your name") })
-            },
-            confirmButton = {
-                SheetButton("Save", onClick = {
-                    AccountStore.updateLocal { it.copy(name = name) }
-                    naming = false
-                })
-            },
-            dismissButton = { SheetButton("Cancel", onClick = { naming = false }, closes = true) },
-        )
     }
 
     if (resetting) {

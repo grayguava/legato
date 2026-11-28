@@ -248,7 +248,12 @@ class SettingsScreenshotTest {
             compose.onNodeWithContentDescription("Edit name").performClick()
             compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
-            saveSheet("settings-local-account-name")
+            // The name edits inline now, in the row itself, not in a popup.
+            save("settings-account-local-editing")
+            compose.onNodeWithContentDescription("Done").performClick()
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
+            save("settings-account-local")
         } finally {
             AccountStore.clearLocal()
         }
