@@ -249,9 +249,19 @@ class SettingsScreenshotTest {
             compose.waitForIdle()
             // The name edits inline now, in the row itself, not in a popup.
             save("settings-account-local-editing")
+            // A tap anywhere outside the block ends the edit, and the text is saved as typed.
+            compose.onNodeWithText("Accounts and services").performClick()
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription("Edit name").assertExists()
+            // The tick does the same.
+            compose.onNodeWithContentDescription("Edit name").performClick()
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
             compose.onNodeWithContentDescription("Save name").performClick()
             compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
+            compose.onNodeWithContentDescription("Edit name").assertExists()
             save("settings-account-local")
         } finally {
             AccountStore.clearLocal()

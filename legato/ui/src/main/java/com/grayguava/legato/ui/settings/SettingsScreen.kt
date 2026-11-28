@@ -21,6 +21,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,6 +84,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -96,6 +99,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
@@ -175,7 +181,15 @@ public fun SettingsScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val signedIn by AccountStore.signedIn.collectAsState()
     val accounts by AccountStore.accounts.collectAsState()
-    val sections = settingsSections(onOpenEqualizer, onOpenReplay, onOpenWrapped, onSignIn, onAddAccount, onOpenRemix) { openKey = it }
+    // The local account's name types in place: the page watches taps, so one
+    // anywhere else ends the edit. The text is saved as it is typed.
+    val editingLocalName = remember { mutableStateOf(false) }
+    val localNameBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val pageOrigin = remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val sections = settingsSections(
+        onOpenEqualizer, onOpenReplay, onOpenWrapped, onSignIn, onAddAccount, onOpenRemix,
+        editingLocalName, localNameBounds,
+    ) { openKey = it }
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
     androidx.activity.compose.BackHandler(enabled = open != null) { openKey = null }
@@ -207,7 +221,20 @@ public fun SettingsScreen(
             LazyColumn(
                 state = if (page == null) mainList else androidx.compose.foundation.lazy.rememberLazyListState(),
                 contentPadding = contentPadding,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .onGloballyPositioned { pageOrigin.value = it.positionInWindow() }
+                    .then(
+                        // A tap that lands outside the local account block saves the
+                        // name and closes the field, wherever on the page it falls.
+                        if (editingLocalName.value) Modifier.pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                val at = down.position + pageOrigin.value
+                                val block = localNameBounds.value
+                                if (block == null || !block.contains(at)) editingLocalName.value = false
+                            }
+                        } else Modifier,
+                    ),
             ) {
                 if (page != null) {
                     item { PageHeader(page.title, onBack = { openKey = null }) }
@@ -486,6 +513,9 @@ private fun settingsSections(
     onSignIn: () -> Unit,
     onAddAccount: () -> Unit,
     onOpenRemix: () -> Unit,
+    /** Whether the local account's name is being typed in place, and where that block is. */
+    editingLocalName: MutableState<Boolean>,
+    localNameBounds: MutableState<androidx.compose.ui.geometry.Rect?>,
     /** Opens another settings page: the sources pages live behind Lyrics and Player. */
     onOpenPage: (String) -> Unit,
 ): List<Section> {
@@ -599,7 +629,11 @@ private fun settingsSections(
             "Account",
             listOfNotNull(
                 Entry("Your Legato account", "local profile name photo avatar picture nickname greeting home reset google details") {
-                    LocalAccountSection(onPickPhoto = { photoPicker.launchSafely(context, arrayOf("image/*")) })
+                    LocalAccountSection(
+                        onPickPhoto = { photoPicker.launchSafely(context, arrayOf("image/*")) },
+                        editing = editingLocalName,
+                        bounds = localNameBounds,
+                    )
                 },
                 Entry("YouTube Music account", "sign in login google profile switch add") {
                     if (signedIn) {

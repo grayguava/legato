@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.account.AccountStore
@@ -46,23 +50,31 @@ import com.grayguava.legato.ui.icons.SfIcons
  * clear it all. Sits at the top of the accounts page, above Google's rows.
  */
 @Composable
-internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
+internal fun LocalAccountSection(
+    onPickPhoto: () -> Unit,
+    /** Whether the name is typed in place; the page holds it so a tap anywhere can end it. */
+    editing: MutableState<Boolean>,
+    /** Where the block sits on screen, so a tap in it isn't taken for a tap away. */
+    bounds: MutableState<Rect?>,
+) {
     val local by AccountStore.local.collectAsState()
     val google by AccountStore.account.collectAsState()
     val signedIn by AccountStore.signedIn.collectAsState()
-    var naming by remember { mutableStateOf(false) }
+    val naming = editing.value
     var resetting by remember { mutableStateOf(false) }
     val photo = local?.photo ?: google?.thumbnailUrl
 
     Column(
-        Modifier.fillMaxWidth().then(
-            // With the field open, a tap anywhere in the block that isn't the
-            // field itself closes it; the switches and buttons keep their own taps.
-            if (naming) Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { naming = false } else Modifier,
-        ),
+        Modifier.fillMaxWidth()
+            .onGloballyPositioned { bounds.value = it.boundsInWindow() }
+            .then(
+                // With the field open, a tap in the block that isn't the field
+                // closes it; the switches and buttons keep their own taps.
+                if (naming) Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { editing.value = false } else Modifier,
+            ),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 18.dp),
@@ -120,9 +132,9 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
             }
-            IconButton(onClick = { naming = !naming }, modifier = Modifier.size(43.dp)) {
+            IconButton(onClick = { editing.value = !naming }, modifier = Modifier.size(43.dp)) {
                 Icon(
-                    if (naming) SfIcons.CheckmarkApp else SfIcons.Pencil,
+                    if (naming) SfIcons.Check else SfIcons.Pencil,
                     if (naming) "Save name" else "Edit name",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
