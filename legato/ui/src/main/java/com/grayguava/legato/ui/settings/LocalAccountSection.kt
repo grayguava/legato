@@ -99,19 +99,6 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
             color = MaterialTheme.colorScheme.outlineVariant,
         )
         SettingRow(
-            "Use Google Account details instead",
-            summary = if (signedIn) "Show the photo and name from the signed-in account on the home screen instead of the local one" else "Sign in to YouTube Music first",
-            enabled = signedIn,
-            onClick = { AccountStore.updateLocal { it.copy(useGoogleDetails = !it.useGoogleDetails) } },
-            trailing = {
-                AppSwitch(
-                    local?.useGoogleDetails == true,
-                    { on -> AccountStore.updateLocal { it.copy(useGoogleDetails = on) } },
-                    enabled = signedIn,
-                )
-            },
-        )
-        SettingRow(
             "Don't show account name",
             summary = "Keeps the photo on the home screen and leaves the name off it",
             enabled = !(signedIn && local?.useGoogleDetails == true),
@@ -121,6 +108,19 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                     local?.hideName == true,
                     { on -> AccountStore.updateLocal { it.copy(hideName = on) } },
                     enabled = !(signedIn && local?.useGoogleDetails == true),
+                )
+            },
+        )
+        SettingRow(
+            "Use Google Account details instead",
+            summary = if (signedIn) "Show the photo and name from the signed-in account on the home screen instead of the local one" else "Sign in to YouTube Music first",
+            enabled = signedIn,
+            onClick = { AccountStore.updateLocal { it.copy(useGoogleDetails = !it.useGoogleDetails) } },
+            trailing = {
+                AppSwitch(
+                    local?.useGoogleDetails == true,
+                    { on -> AccountStore.updateLocal { it.copy(useGoogleDetails = on) } },
+                    enabled = signedIn,
                 )
             },
         )

@@ -40,7 +40,7 @@ public data class LocalProfile(
     /** Keep the photo on the home screen and leave the name off it. */
     val hideName: Boolean = false,
 ) {
-    public val isEmpty: Boolean get() = name.isBlank() && photo == null && !useGoogleDetails
+    public val isEmpty: Boolean get() = name.isBlank() && photo == null && !useGoogleDetails && !hideName
 }
 
 /**
@@ -273,7 +273,8 @@ public object AccountStore {
         if (local.useGoogleDetails && google != null) return google
         val name = local.name.ifBlank { google?.name.orEmpty() }
         val photo = local.photo ?: google?.thumbnailUrl
-        if (name.isBlank() && photo == null) return google
+        // Nothing of its own to show, and nothing hidden either: the Google profile wins.
+        if (name.isBlank() && photo == null && !local.hideName) return google
         // A hidden name leaves the photo and the email behind: the header keeps the mark.
         return Account(if (local.hideName) "" else name, google?.email.orEmpty(), photo)
     }
