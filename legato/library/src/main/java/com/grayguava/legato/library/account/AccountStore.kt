@@ -37,6 +37,8 @@ public data class LocalProfile(
     val photo: String? = null,
     /** Show the signed-in Google profile instead, for anyone who wants it back. */
     val useGoogleDetails: Boolean = false,
+    /** Keep the photo on the home screen and leave the name off it. */
+    val hideName: Boolean = false,
 ) {
     public val isEmpty: Boolean get() = name.isBlank() && photo == null && !useGoogleDetails
 }
@@ -58,6 +60,7 @@ public object AccountStore {
     private const val K_LOCAL_NAME = "local_name"
     private const val K_LOCAL_PHOTO = "local_photo"
     private const val K_LOCAL_GOOGLE = "local_google"
+    private const val K_LOCAL_HIDE_NAME = "local_hide_name"
     // Legacy single-account keys, migrated into the list on first run.
     private const val K_COOKIE = "cookie"
     private const val K_NAME = "profile_name"
@@ -109,6 +112,7 @@ public object AccountStore {
             name = p.getString(K_LOCAL_NAME, "").orEmpty(),
             photo = p.getString(K_LOCAL_PHOTO, null),
             useGoogleDetails = p.getBoolean(K_LOCAL_GOOGLE, false),
+            hideName = p.getBoolean(K_LOCAL_HIDE_NAME, false),
         ).takeUnless { it.isEmpty }
         activeId = p.getString(K_ACTIVE, null)?.takeIf { id -> saved.any { it.id == id } } ?: saved.firstOrNull()?.id
         applyActive(announce = false)
@@ -258,6 +262,7 @@ public object AccountStore {
             putString(K_LOCAL_NAME, l?.name.orEmpty())
             if (l?.photo != null) putString(K_LOCAL_PHOTO, l.photo) else remove(K_LOCAL_PHOTO)
             putBoolean(K_LOCAL_GOOGLE, l?.useGoogleDetails == true)
+            putBoolean(K_LOCAL_HIDE_NAME, l?.hideName == true)
         }
     }
 
@@ -269,7 +274,8 @@ public object AccountStore {
         val name = local.name.ifBlank { google?.name.orEmpty() }
         val photo = local.photo ?: google?.thumbnailUrl
         if (name.isBlank() && photo == null) return google
-        return Account(name, google?.email.orEmpty(), photo)
+        // A hidden name leaves the photo and the email behind: the header keeps the mark.
+        return Account(if (local.hideName) "" else name, google?.email.orEmpty(), photo)
     }
 
     /** Points [Innertube] at the active account's cookie and shows its last-known profile. */

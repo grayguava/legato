@@ -77,7 +77,7 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                     onValueChange = { new -> AccountStore.updateLocal { it.copy(name = new) } },
                     singleLine = true,
                     placeholder = { Text("Your name") },
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
             } else {
                 Text(
@@ -86,7 +86,7 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
             }
             IconButton(onClick = { naming = !naming }, modifier = Modifier.size(43.dp)) {
@@ -100,7 +100,7 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
         )
         SettingRow(
             "Use Google Account details instead",
-            summary = if (signedIn) "Take the name and photo from the signed-in account" else "Sign in to YouTube Music first",
+            summary = if (signedIn) "Show the photo and name from the signed-in account on the home screen instead of the local one" else "Sign in to YouTube Music first",
             enabled = signedIn,
             onClick = { AccountStore.updateLocal { it.copy(useGoogleDetails = !it.useGoogleDetails) } },
             trailing = {
@@ -108,6 +108,19 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                     local?.useGoogleDetails == true,
                     { on -> AccountStore.updateLocal { it.copy(useGoogleDetails = on) } },
                     enabled = signedIn,
+                )
+            },
+        )
+        SettingRow(
+            "Don't show account name",
+            summary = "Keeps the photo on the home screen and leaves the name off it",
+            enabled = !(signedIn && local?.useGoogleDetails == true),
+            onClick = { AccountStore.updateLocal { it.copy(hideName = !it.hideName) } },
+            trailing = {
+                AppSwitch(
+                    local?.hideName == true,
+                    { on -> AccountStore.updateLocal { it.copy(hideName = on) } },
+                    enabled = !(signedIn && local?.useGoogleDetails == true),
                 )
             },
         )

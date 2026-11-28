@@ -244,6 +244,7 @@ class SettingsScreenshotTest {
             compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
             compose.onNodeWithText("Use Google Account details instead").assertIsDisplayed()
+            compose.onNodeWithText("Don't show account name").assertIsDisplayed()
             save("settings-account-local")
             compose.onNodeWithContentDescription("Edit name").performClick()
             compose.mainClock.advanceTimeBy(600)
