@@ -2,12 +2,14 @@ package com.grayguava.legato.library.account
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import androidx.core.content.edit
 import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.source.innertube.Innertube
 import com.grayguava.legato.source.innertube.InnertubeParser
 import com.grayguava.legato.source.innertube.StreamResolver
 import com.grayguava.legato.base.model.Account
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,8 +17,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -25,6 +30,11 @@ import kotlinx.serialization.json.Json
 
 /** One saved account as the switcher shows it. [active] marks the one playing now. */
 public data class SavedAccount(val id: String, val name: String, val email: String, val thumbnailUrl: String?, val active: Boolean)
+
+/** The local "Your Legato account": a name and a photo with no session behind them. */
+public data class LocalProfile(val name: String = "", val photo: String? = null) {
+    public val isEmpty: Boolean get() = name.isBlank() && photo == null
+}
 
 /**
  * The signed-in YouTube Music sessions: the login cookie for each, and the
@@ -39,12 +49,17 @@ public object AccountStore {
     private const val TAG = "AccountStore"
     private const val K_LIST = "accounts_v2"
     private const val K_ACTIVE = "active_id"
+    // The local profile, separate from every Google session.
+    private const val K_LOCAL_NAME = "local_name"
+    private const val K_LOCAL_PHOTO = "local_photo"
     // Legacy single-account keys, migrated into the list on first run.
     private const val K_COOKIE = "cookie"
     private const val K_NAME = "profile_name"
     private const val K_EMAIL = "profile_email"
     private const val K_PHOTO = "profile_photo"
     private var prefs: SharedPreferences? = null
+    /** The app's own context, kept for the local photo file; set by [init]. */
+    private var appContext: Context? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -64,12 +79,30 @@ public object AccountStore {
     /** Every saved account, newest sign-in last, with the active one flagged. */
     public val accounts: StateFlow<List<SavedAccount>> = _accounts.asStateFlow()
 
+    private val _local = MutableStateFlow<LocalProfile?>(null)
+    /** The local profile, or null while none is set. */
+    public val local: StateFlow<LocalProfile?> = _local.asStateFlow()
+
+    /**
+     * Who the app says you are: the local profile when one is set, else the
+     * active Google profile. A field the local profile leaves empty falls back
+     * to the Google one, so setting only a name keeps the Google photo.
+     */
+    public val display: StateFlow<Account?> =
+        combine(_local, _account) { local, google -> identity(local, google) }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
     public fun init(context: Context) {
         val p = context.getSharedPreferences("account", Context.MODE_PRIVATE)
         prefs = p
+        appContext = context.applicationContext
         saved.clear()
         saved.addAll(load(p))
         if (saved.isEmpty()) migrateLegacy(p)
+        _local.value = LocalProfile(
+            name = p.getString(K_LOCAL_NAME, "").orEmpty(),
+            photo = p.getString(K_LOCAL_PHOTO, null),
+        ).takeUnless { it.isEmpty }
         activeId = p.getString(K_ACTIVE, null)?.takeIf { id -> saved.any { it.id == id } } ?: saved.firstOrNull()?.id
         applyActive(announce = false)
         publish()
@@ -90,6 +123,13 @@ public object AccountStore {
     /** A Google cookie only signs requests if it carries one of the SAPISID cookies. */
     public fun hasSession(cookie: String): Boolean =
         cookie.split(';').any { it.trim().substringBefore('=') in SESSION_COOKIES }
+
+    /** The cookies that name the session, so one sign-in can be told from another. */
+    public fun sessionKey(cookie: String): String? =
+        cookie.split(';').map { it.trim() }
+            .filter { it.substringBefore('=') in SESSION_COOKIES }
+            .sorted().joinToString(";")
+            .ifBlank { null }
 
     /** Signs in a freshly captured cookie as a new active account. */
     public fun signIn(cookie: String) {
@@ -129,6 +169,97 @@ public object AccountStore {
         persist()
         publish()
         if (_signedIn.value) refreshProfile()
+    }
+
+    /** Signs out one saved account; the next takes over if it was the active one. */
+    public fun signOut(id: String) {
+        if (saved.none { it.id == id }) return
+        if (id == activeId) {
+            signOut()
+            return
+        }
+        saved.removeAll { it.id == id }
+        persist()
+        publish()
+    }
+
+    /** Changes the local profile; an empty one is the same as none. */
+    public fun updateLocal(change: (LocalProfile) -> LocalProfile) {
+        _local.value = change(_local.value ?: LocalProfile()).takeUnless { it.isEmpty }
+        persistLocal()
+    }
+
+    /** Forgets the local name and photo; Google sessions are untouched. */
+    public fun clearLocal() {
+        val photo = _local.value?.photo
+        _local.value = null
+        persistLocal()
+        deletePhoto(photo)
+    }
+
+    /**
+     * Keeps a copy of a picked image in app storage and shows it as the local
+     * photo. A copy, not the picked URI: the grant on that URI can be taken
+     * back, and the photo would go blank with it.
+     */
+    public fun setLocalPhoto(uri: Uri) {
+        val context = appContext ?: return
+        scope.launch {
+            val dir = File(context.filesDir, "profile")
+            dir.mkdirs()
+            val previous = _local.value?.photo
+            var target: File? = null
+            try {
+                // A new name every time: the image library keys its cache by path.
+                val file = File.createTempFile("avatar-", null, dir)
+                target = file
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                } ?: error("No stream for $uri")
+            } catch (e: Exception) {
+                target?.delete()
+                Log.w(TAG, "Couldn't keep the picked photo", e)
+                return@launch
+            }
+            val kept = target ?: return@launch
+            // The old copy goes before the new one shows, so a watcher never sees a path that is gone.
+            deletePhoto(previous)
+            _local.value = (_local.value ?: LocalProfile()).copy(photo = kept.absolutePath)
+            persistLocal()
+        }
+    }
+
+    /** Removes the local photo; the Google one shows again when signed in. */
+    public fun clearLocalPhoto() {
+        val previous = _local.value?.photo ?: return
+        _local.value = _local.value?.copy(photo = null)?.takeUnless { it.isEmpty }
+        persistLocal()
+        deletePhoto(previous)
+    }
+
+    /** Deletes a photo this store kept, and nothing outside its own folder. */
+    private fun deletePhoto(path: String?) {
+        val context = appContext ?: return
+        if (path == null) return
+        val file = File(path)
+        if (file.parentFile == File(context.filesDir, "profile")) file.delete()
+    }
+
+    private fun persistLocal() {
+        prefs?.edit {
+            val l = _local.value
+            putString(K_LOCAL_NAME, l?.name.orEmpty())
+            if (l?.photo != null) putString(K_LOCAL_PHOTO, l.photo) else remove(K_LOCAL_PHOTO)
+        }
+    }
+
+    /** The local profile where it says something, the Google profile for the rest. */
+    private fun identity(local: LocalProfile?, google: Account?): Account? {
+        if (local == null) return google
+        val name = local.name.ifBlank { google?.name.orEmpty() }
+        val photo = local.photo ?: google?.thumbnailUrl
+        if (name.isBlank() && photo == null) return google
+        return Account(name, google?.email.orEmpty(), photo)
     }
 
     /** Points [Innertube] at the active account's cookie and shows its last-known profile. */
