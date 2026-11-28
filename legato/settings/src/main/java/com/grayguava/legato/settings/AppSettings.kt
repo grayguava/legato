@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.edit
+import com.grayguava.legato.base.Http
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -325,6 +326,16 @@ public data class LibrarySettings(
 )
 
 /**
+ * How the app asks the network for names, and what it is willing to fall back
+ * to when a network can't serve the answer it wants.
+ */
+@Serializable
+public data class NetworkSettings(
+    /** Resolve names to IPv4 addresses only, for networks whose IPv6 doesn't connect. */
+    val ipv4Only: Boolean = false,
+)
+
+/**
  * The level loudness normalization aims for, against YouTube's reference
  * (about −14 LUFS). [offsetDb] moves every song by the same amount; [maxGainDb]
  * caps how far a quiet song is lifted. Lifts go through a limiter, so Loud
@@ -457,6 +468,7 @@ public data class SettingsState(
     val lyrics: LyricsSettings = LyricsSettings(),
     val covers: CoverSettings = CoverSettings(),
     val recentSearches: List<String> = emptyList(),
+    val network: NetworkSettings = NetworkSettings(),
 )
 
 /** The colour the app's own scheme starts from when nothing else supplies one. */
@@ -494,6 +506,8 @@ public object AppSettings {
     public val covers: StateFlow<CoverSettings> = _covers.asStateFlow()
     private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
     public val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
+    private val _network = MutableStateFlow(NetworkSettings())
+    public val network: StateFlow<NetworkSettings> = _network.asStateFlow()
 
     /** Read by StreamResolver on every resolve: the ceiling for the network in use. */
     public val effectiveAudioQuality: AudioQuality
@@ -534,6 +548,8 @@ public object AppSettings {
         _lyrics.value = s.lyrics
         _covers.value = s.covers
         _recentSearches.value = s.recentSearches
+        _network.value = s.network
+        Http.ipv4Only = s.network.ipv4Only
     }
 
     private fun update(transform: (SettingsState) -> SettingsState) {
@@ -549,6 +565,7 @@ public object AppSettings {
     public fun updateLibrary(t: (LibrarySettings) -> LibrarySettings): Unit = update { it.copy(library = t(it.library)) }
     public fun updateLyrics(t: (LyricsSettings) -> LyricsSettings): Unit = update { it.copy(lyrics = t(it.lyrics)) }
     public fun updateCovers(t: (CoverSettings) -> CoverSettings): Unit = update { it.copy(covers = t(it.covers)) }
+    public fun updateNetwork(t: (NetworkSettings) -> NetworkSettings): Unit = update { it.copy(network = t(it.network)) }
 
     /** Sets [videoId]'s lyrics offset; 0 clears it, unless [keepZero] (a 0 that overrides the automatic shift). */
     public fun setLyricsOffset(videoId: String, ms: Long, keepZero: Boolean = false): Unit = updateLyrics { l ->

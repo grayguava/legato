@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.ui.icons.SfIcons
@@ -94,6 +95,10 @@ public fun SettingRow(
     beta: Boolean = false,
     /** Overrides the title's colour; a destructive row paints it red. */
     titleColor: Color? = null,
+    /** Room between the leading slot and the text; account rows that show more of it set their own. */
+    leadingGap: Dp = 26.dp,
+    /** Where the below-content starts; a table that needs the width passes 0.dp. */
+    belowStart: Dp? = null,
 ) {
     val alpha = if (enabled) 1f else 0.45f
     Column(
@@ -105,7 +110,7 @@ public fun SettingRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (leading != null) {
                 leading()
-                Box(Modifier.width(26.dp))
+                Box(Modifier.width(leadingGap))
             } else if (icon != null) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha), modifier = Modifier.size(23.dp))
                 Box(Modifier.width(26.dp))
@@ -129,7 +134,7 @@ public fun SettingRow(
             }
         }
         if (below != null) {
-            Column(Modifier.padding(start = if (icon != null || leading != null) 52.dp else 0.dp, top = 12.dp), content = below)
+            Column(Modifier.padding(start = belowStart ?: if (icon != null || leading != null) 52.dp else 0.dp, top = 12.dp), content = below)
         }
     }
 }

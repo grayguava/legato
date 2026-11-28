@@ -1,8 +1,11 @@
 package com.grayguava.legato.base
 
 import android.util.Log
+import java.net.Inet4Address
+import java.net.InetAddress
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
@@ -130,12 +133,35 @@ public object Http {
         }
     }
 
+    /**
+     * Connect over IPv4 only, for networks whose IPv6 is broken. A name that
+     * comes back with a v6 address first otherwise pays a whole connect
+     * timeout before the v4 one is tried, which is the difference between a
+     * song starting and the app looking offline.
+     *
+     * One setting for every request, because all of them go through [client]:
+     * Innertube, the media fetches, covers and lyrics alike. The sign-in page
+     * is not covered; it resolves names inside Chromium, on its own.
+     */
+    @Volatile public var ipv4Only: Boolean = false
+
+    /** The addresses [Dns] hands the client, with v6 dropped when [ipv4Only] is on. */
+    internal fun overIpv4(all: List<InetAddress>): List<InetAddress> {
+        if (!ipv4Only) return all
+        return all.filterIsInstance<Inet4Address>().ifEmpty { all }
+    }
+
+    private object Ipv4FirstDns : Dns {
+        override fun lookup(hostname: String): List<InetAddress> = overIpv4(Dns.SYSTEM.lookup(hostname))
+    }
+
     public val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        .dns(Ipv4FirstDns)
         .addInterceptor(namedForWikimedia)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()
