@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
 import com.composables.sfsymbols.SfSymbols
 import com.composables.sfsymbols.monochrome.SFAirpods
+import com.composables.sfsymbols.monochrome.SFAppConnectedToAppBelowFill
 import com.composables.sfsymbols.monochrome.SFPersonCropCircleFill
 import com.composables.sfsymbols.monochrome.SFHeartFill
 import com.composables.sfsymbols.monochrome.SFHeart
@@ -27,6 +28,7 @@ import com.composables.sfsymbols.monochrome.SFLadybug
 import com.composables.sfsymbols.monochrome.SFCellularbars
 import com.composables.sfsymbols.monochrome.SFChartBar
 import com.composables.sfsymbols.monochrome.SFCheckmark
+import com.composables.sfsymbols.monochrome.SFCheckmarkApp
 import com.composables.sfsymbols.monochrome.SFChevronDown
 import com.composables.sfsymbols.monochrome.SFChevronForward
 import com.composables.sfsymbols.monochrome.SFXmark
@@ -48,10 +50,12 @@ import com.composables.sfsymbols.monochrome.SFEyeSlash
 import com.composables.sfsymbols.monochrome.SFClockArrowTriangleheadCounterclockwiseRotate90
 import com.composables.sfsymbols.monochrome.SFInfoCircle
 import com.composables.sfsymbols.monochrome.SFKeyboard
+import com.composables.sfsymbols.monochrome.SFLock
 import com.composables.sfsymbols.monochrome.SFMusicNoteHouse
 import com.composables.sfsymbols.monochrome.SFQuoteBubble
 import com.composables.sfsymbols.monochrome.SFMusicNote
 import com.composables.sfsymbols.monochrome.SFMusicNoteSlash
+import com.composables.sfsymbols.monochrome.SFNetwork
 import com.composables.sfsymbols.monochrome.SFPaintpalette
 import com.composables.sfsymbols.monochrome.SFPerson
 import com.composables.sfsymbols.monochrome.SFPersonBadgePlus
@@ -60,6 +64,7 @@ import com.composables.sfsymbols.monochrome.SFPlayCircle
 import com.composables.sfsymbols.monochrome.SFPlus
 import com.composables.sfsymbols.monochrome.SFCheckmarkSeal
 import com.composables.sfsymbols.monochrome.SFArrowClockwise
+import com.composables.sfsymbols.monochrome.SFArrowTriangleheadBottomleftCapsulepathClockwise
 import com.composables.sfsymbols.monochrome.SFBackwardFill
 import com.composables.sfsymbols.monochrome.SFForwardFill
 import com.composables.sfsymbols.monochrome.SFMagnifyingglass
@@ -71,6 +76,7 @@ import com.composables.sfsymbols.monochrome.SFServerRack
 import com.composables.sfsymbols.monochrome.SFSquareAndArrowUp
 import com.composables.sfsymbols.monochrome.SFSparkles
 import com.composables.sfsymbols.monochrome.SFSpeakerWave2
+import com.composables.sfsymbols.monochrome.SFRectanglePortraitAndArrowForward
 import com.composables.sfsymbols.monochrome.SFRectangleSplit2x1
 import com.composables.sfsymbols.monochrome.SFStar
 import com.composables.sfsymbols.monochrome.SFInternaldrive
@@ -111,11 +117,13 @@ public object SfIcons {
     val Cellular: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCellularbars) }
     val Chart: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChartBar) }
     val Check: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmark) }
+    val CheckmarkApp: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmarkApp) }
     val ChevronDown: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronDown) }
     val ChevronForward: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronForward) }
     val Close: ImageVector by lazy { bold(SfSymbols.Monochrome.SFXmark) }
     val Code: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronLeftForwardslashChevronRight) }
     val Compass: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCompassDrawing) }
+    val ConnectedApp: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAppConnectedToAppBelowFill) }
     val Dock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDockRectangle) }
     val DragHandle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLine3Horizontal) }
     val Drop: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDrop) }
@@ -137,10 +145,12 @@ public object SfIcons {
     val HouseFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHouseFill) }
     val Info: ImageVector by lazy { bold(SfSymbols.Monochrome.SFInfoCircle) }
     val Keyboard: ImageVector by lazy { bold(SfSymbols.Monochrome.SFKeyboard) }
+    val Lock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLock) }
     val Library: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteHouse) }
     val Lyrics: ImageVector by lazy { bold(SfSymbols.Monochrome.SFQuoteBubble) }
     val MusicNote: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNote) }
     val MusicOff: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteSlash) }
+    val Network: ImageVector by lazy { bold(SfSymbols.Monochrome.SFNetwork) }
     val Palette: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPaintpalette) }
     val Person: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPerson) }
     val PersonAdd: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPersonBadgePlus) }
@@ -156,6 +166,8 @@ public object SfIcons {
     val SafariFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSafariFill) }
     val Search: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMagnifyingglass) }
     val Server: ImageVector by lazy { bold(SfSymbols.Monochrome.SFServerRack) }
+    val ServiceCheck: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowTriangleheadBottomleftCapsulepathClockwise) }
+    val SignOut: ImageVector by lazy { bold(SfSymbols.Monochrome.SFRectanglePortraitAndArrowForward) }
     val Settings: ImageVector by lazy { bold(SfSymbols.Monochrome.SFGear) }
     val Smartphone: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSmartphone) }
     val Sparkles: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSparkles) }
