@@ -1,17 +1,22 @@
 package com.grayguava.legato.ui.settings
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.account.AccountStore
@@ -48,7 +54,16 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
     var resetting by remember { mutableStateOf(false) }
     val photo = local?.photo ?: google?.thumbnailUrl
 
-    Column(Modifier.fillMaxWidth()) {
+    Column(
+        Modifier.fillMaxWidth().then(
+            // With the field open, a tap anywhere in the block that isn't the
+            // field itself closes it; the switches and buttons keep their own taps.
+            if (naming) Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { naming = false } else Modifier,
+        ),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -68,16 +83,32 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 2.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (naming) {
-                OutlinedTextField(
+                BasicTextField(
                     value = local?.name.orEmpty(),
                     onValueChange = { new -> AccountStore.updateLocal { it.copy(name = new) } },
                     singleLine = true,
-                    placeholder = { Text("Your name") },
-                    modifier = Modifier.weight(1f),
+                    textStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(7.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (local?.name.isNullOrBlank()) {
+                                Text(
+                                    "Your name",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            inner()
+                        }
+                    },
                 )
             } else {
                 Text(
@@ -90,7 +121,12 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
                 )
             }
             IconButton(onClick = { naming = !naming }, modifier = Modifier.size(43.dp)) {
-                Icon(SfIcons.Pencil, if (naming) "Done" else "Edit name", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(
+                    if (naming) SfIcons.CheckmarkApp else SfIcons.Pencil,
+                    if (naming) "Save name" else "Edit name",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
         HorizontalDivider(
