@@ -27,7 +27,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         listOf(
             // One card for the whole accounts page, so the local profile sits above
             // the google rows with no heading over either, just the divider between them.
-            "" to listOf("Your Legato account", "YouTube Music account", "Add another account"),
+            "" to listOf("Your Legato account", "YouTube Music account", "Add another account", "Listening history"),
         ),
     ),
     SettingsCategory(
@@ -152,7 +152,7 @@ internal val SETTINGS_CATEGORIES = listOf(
 
 /** How the main Settings page groups its pages: what's yours, how it sounds, how it looks, the app. */
 internal val SETTINGS_HOME = listOf(
-    "You" to listOf("account", "history"),
+    "You" to listOf("account"),
     "Listening" to listOf("quality", "tone", "output", "between", "autoplay", "appbeh", "player", "lyrics"),
     "Look and feel" to listOf("look", "motion"),
     "Your music" to listOf("library", "data"),

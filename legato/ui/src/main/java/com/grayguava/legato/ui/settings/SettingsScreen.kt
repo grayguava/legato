@@ -308,15 +308,7 @@ public fun SettingsScreen(
                                     var started = false
                                     keys.forEach { key ->
                                         when (key) {
-                                        "account" -> FoldRow(
-                                            "Accounts and services",
-                                            SfIcons.Person,
-                                            listOf(
-                                                Fold("Manage accounts", SfIcons.Account) { openKey = "account" },
-                                                Fold("Listening history", SfIcons.History) { openKey = "history" },
-                                            ),
-                                        )
-                                        "history", "autoplay", "appbeh", "tone", "output", "lyrics", "motion" -> {}
+                                        "autoplay", "appbeh", "tone", "output", "lyrics", "motion" -> {}
                                         "quality" -> {
                                             if (started) RowDivider()
                                             FoldRow(
@@ -646,6 +638,9 @@ private fun settingsSections(
                         NavRow("Add another account", onAddAccount, summary = "Sign in to a second YouTube Music account and switch between them", icon = SfIcons.PersonAdd)
                     }
                 } else null,
+                Entry("Listening history", "history replay wrapped sync played clear") {
+                    NavRow("Listening history", { onOpenPage("history") }, summary = "Replay, Wrapped, syncing and clearing what you've played", icon = SfIcons.History)
+                },
             ),
         ),
         Section(

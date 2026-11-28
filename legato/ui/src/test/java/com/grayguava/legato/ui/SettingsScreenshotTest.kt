@@ -79,14 +79,14 @@ class SettingsScreenshotTest {
         save("settings-look-and-feel")
     }
 
-    @Test fun accountsUnfold() {
+    @Test fun accountsOpenDirectly() {
         compose.onNodeWithText("Accounts and services").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        compose.onNodeWithText("Manage accounts").assertIsDisplayed()
+        // The page opens straight away: the row has no dropdown under it any more.
         compose.onNodeWithText("Listening history").assertIsDisplayed()
         save("settings-accounts")
-        compose.onNodeWithText("Accounts and services").performClick()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
     }
@@ -95,6 +95,7 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("Accounts and services").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
+        list().performScrollToNode(hasText("Listening history"))
         compose.onNodeWithText("Listening history").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
@@ -240,9 +241,6 @@ class SettingsScreenshotTest {
             compose.onNodeWithText("Accounts and services").performClick()
             compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
-            compose.onNodeWithText("Manage accounts").performClick()
-            compose.mainClock.advanceTimeBy(600)
-            compose.waitForIdle()
             compose.onNodeWithText("Use Google Account details instead").assertIsDisplayed()
             compose.onNodeWithText("Don't show account name").assertIsDisplayed()
             save("settings-account-local")
@@ -267,23 +265,6 @@ class SettingsScreenshotTest {
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(android.graphics.Canvas(bitmap))
-        val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    /** The page with the sheet over it: a sheet is a dialog window of its own. */
-    private fun saveSheet(name: String) {
-        compose.waitForIdle()
-        val back = compose.activity.window.decorView
-        val bitmap = Bitmap.createBitmap(back.width, back.height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        back.draw(canvas)
-        canvas.drawColor(android.graphics.Color.argb(90, 0, 0, 0))
-        val sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
-        canvas.save()
-        canvas.translate(0f, (back.height - sheet.height).toFloat())
-        sheet.draw(canvas)
-        canvas.restore()
         val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
