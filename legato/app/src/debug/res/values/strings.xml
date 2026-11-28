@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher shows this, so the debug build can be told apart from the
+         release build in the app drawer. -->
+    <string name="app_name" translatable="false">Legato Debug</string>
+</resources>
