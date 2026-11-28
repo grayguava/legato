@@ -3,9 +3,6 @@ package com.grayguava.legato.ui.account
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -36,8 +33,6 @@ class SignInPageScreenshotTest {
             LegatoTheme() {
                 SignInPage(
                     service = "YouTube Music",
-                    brand = YouTubeMusicRed,
-                    icon = Icons.Rounded.PlayCircle,
                     gives = "Your playlists, liked songs, history and recommendations",
                     loading = true,
                     onBack = {},

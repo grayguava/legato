@@ -5,38 +5,30 @@ import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.grayguava.legato.library.account.AccountStore
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayCircle
 
 private const val MUSIC = "https://music.youtube.com"
 private const val DESTROY_AFTER_MS = 1_500L
-private const val SIGN_IN_URL =
-    "https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube&passive=true&continue=" +
-        "https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F"
+private const val CONTINUE =
+    "https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F"
+
+/**
+ * Where the WebView starts. A normal sign-in asks Google for a silent one
+ * when a session already exists; adding an account has to go through
+ * AddSession, or Google hands back the signed-in one and the page closes.
+ */
+internal fun signInUrl(addAccount: Boolean): String = if (addAccount) {
+    "https://accounts.google.com/AddSession?service=youtube&continue=$CONTINUE"
+} else {
+    "https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube&passive=true&continue=$CONTINUE"
+}
 
 /**
  * Google's own sign-in page in a WebView. Once it lands back on YouTube
@@ -45,9 +37,16 @@ private const val SIGN_IN_URL =
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-public fun LoginScreen(onDone: () -> Unit) {
+public fun LoginScreen(addAccount: Boolean = false, onDone: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var finished by remember { mutableStateOf(false) }
+    // Google sometimes parks the flow on a page of its own (verify it's you, add a number)
+    // after the session is already good. A Done button appears once the cookie can sign in,
+    // so those pages never trap the screen.
+    var ready by remember { mutableStateOf(false) }
+    val initialKey = remember {
+        runCatching { CookieManager.getInstance().getCookie(MUSIC) }.getOrNull()?.let { AccountStore.sessionKey(it) }
+    }
     // Set once the screen has gone: a page that finishes loading after that is ignored.
     val gone = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     // Some devices (most TVs, and phones with Android System WebView turned off or mid-update)
@@ -60,6 +59,32 @@ public fun LoginScreen(onDone: () -> Unit) {
     val left = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val leave = { if (!gone.get() && left.compareAndSet(false, true)) onDone() }
     val web = remember { java.util.concurrent.atomic.AtomicReference<WebView?>(null) }
+
+    /** The cookie music would use right now, or null while there isn't a session in it. */
+    fun currentSession(): String? =
+        runCatching { CookieManager.getInstance().getCookie(MUSIC) }.getOrNull()?.takeIf { AccountStore.hasSession(it) }
+
+    /** Adding must have produced a different session; otherwise the old account would be saved again. */
+    fun usable(cookie: String): Boolean = !addAccount || AccountStore.sessionKey(cookie) != initialKey
+
+    fun finish() {
+        if (finished) return
+        val cookie = currentSession() ?: return
+        if (!usable(cookie)) return
+        finished = true
+        CookieManager.getInstance().flush()
+        AccountStore.signIn(cookie)
+        // Closed once this callback has returned: leaving from inside it destroyed
+        // the WebView while it was still running the callback, and on some WebView
+        // versions that crashed the app outright, signed in or not.
+        main.post { leave() }
+    }
+
+    fun lookForSession() {
+        if (gone.get() || finished) return
+        val cookie = currentSession() ?: return
+        if (usable(cookie)) ready = true
+    }
     // Back steps back through Google's pages first, and leaves only from the first one.
     androidx.activity.compose.BackHandler {
         val page = web.get()
@@ -68,11 +93,11 @@ public fun LoginScreen(onDone: () -> Unit) {
 
     SignInPage(
         service = "YouTube Music",
-        brand = YouTubeMusicRed,
-        icon = Icons.Rounded.PlayCircle,
+        title = if (addAccount) "Add account" else "Sign in",
         gives = "Your playlists, liked songs, history and recommendations",
         loading = loading,
         onBack = leave,
+        onDone = if (ready) ({ finish() }) else null,
         unavailable = if (unavailable) {
             "Sign-in needs Android System WebView, which isn't working on this device. Update or turn it on in the " +
                 "Play Store, or sign in on your phone and use Link a device to sign this one in."
@@ -111,32 +136,38 @@ public fun LoginScreen(onDone: () -> Unit) {
                             if (!sentToMusic) { sentToMusic = true; view.loadUrl("$MUSIC/") }
                             return
                         }
-                        finished = true
-                        CookieManager.getInstance().flush()
-                        AccountStore.signIn(cookie)
-                        // Closed once this callback has returned: leaving from inside it destroyed
-                        // the WebView while it was still running the callback, and on some WebView
-                        // versions that crashed the app outright, signed in or not.
-                        main.post { leave() }
+                        finish()
                     }
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                            if (!gone.get()) loading = true
+                            if (!gone.get()) {
+                                loading = true
+                                lookForSession()
+                            }
                         }
 
                         override fun onPageFinished(view: WebView, url: String?) {
                             if (gone.get()) return
                             loading = false
+                            lookForSession()
                             check(view, url)
-                            for (wait in listOf(1_000L, 2_500L, 5_000L)) main.postDelayed({ if (!gone.get()) check(view, view.url) }, wait)
+                            for (wait in listOf(1_000L, 2_500L, 5_000L)) main.postDelayed({
+                                if (!gone.get()) {
+                                    lookForSession()
+                                    check(view, view.url)
+                                }
+                            }, wait)
                         }
 
                         // YouTube's pages change address without loading a new page.
                         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-                            if (!gone.get()) check(view, url)
+                            if (!gone.get()) {
+                                lookForSession()
+                                check(view, url)
+                            }
                         }
                     }
-                    loadUrl(SIGN_IN_URL)
+                    loadUrl(signInUrl(addAccount))
                     web.set(this)
                 }
             },
