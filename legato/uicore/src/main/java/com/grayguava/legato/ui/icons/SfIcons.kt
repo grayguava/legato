@@ -29,6 +29,7 @@ import com.composables.sfsymbols.monochrome.SFCellularbars
 import com.composables.sfsymbols.monochrome.SFChartBar
 import com.composables.sfsymbols.monochrome.SFCheckmark
 import com.composables.sfsymbols.monochrome.SFCheckmarkApp
+import com.composables.sfsymbols.monochrome.SFCheckmarkIcloud
 import com.composables.sfsymbols.monochrome.SFChevronDown
 import com.composables.sfsymbols.monochrome.SFChevronForward
 import com.composables.sfsymbols.monochrome.SFXmark
@@ -56,6 +57,7 @@ import com.composables.sfsymbols.monochrome.SFQuoteBubble
 import com.composables.sfsymbols.monochrome.SFMusicNote
 import com.composables.sfsymbols.monochrome.SFMusicNoteSlash
 import com.composables.sfsymbols.monochrome.SFNetwork
+import com.composables.sfsymbols.monochrome.SFExclamationmarkIcloud
 import com.composables.sfsymbols.monochrome.SFPaintpalette
 import com.composables.sfsymbols.monochrome.SFPerson
 import com.composables.sfsymbols.monochrome.SFPersonBadgePlus
@@ -152,6 +154,8 @@ public object SfIcons {
     val MusicNote: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNote) }
     val MusicOff: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteSlash) }
     val Network: ImageVector by lazy { bold(SfSymbols.Monochrome.SFNetwork) }
+    val Offline: ImageVector by lazy { bold(SfSymbols.Monochrome.SFExclamationmarkIcloud) }
+    val Online: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmarkIcloud) }
     val Palette: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPaintpalette) }
     val Pencil: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPencil) }
     val Person: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPerson) }

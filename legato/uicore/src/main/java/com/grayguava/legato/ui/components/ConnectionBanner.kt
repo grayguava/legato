@@ -7,17 +7,12 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -25,6 +20,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.ui.icons.SfIcons
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.Flow
@@ -87,10 +83,11 @@ public fun ConnectionNoticeLayout(
     statusInsets: WindowInsets = WindowInsets.statusBars,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val face = if (online) { if (dark) Color(0xff183b2e) else Color(0xffc6efdf) }
-        else { if (dark) Color(0xff492b30) else Color(0xffffd8dc) }
-    val ink = if (dark) Color.White else Color(0xff171b19)
+    val colors = MaterialTheme.colorScheme
+    // The app's own tones, not a borrowed wash: red for a broken link, the
+    // accent for a working one.
+    val face = if (online) colors.primary else colors.error
+    val ink = if (online) colors.onPrimary else colors.onError
     SubcomposeLayout(modifier.background(MaterialTheme.colorScheme.background)) { constraints ->
         val banner = subcompose("notice") {
             AnimatedVisibility(visible, Modifier.windowInsetsPadding(statusInsets.only(WindowInsetsSides.Top)),
@@ -102,7 +99,7 @@ public fun ConnectionNoticeLayout(
                 Row(Modifier.fillMaxWidth().background(face).semantics { liveRegion = LiveRegionMode.Polite }
                     .padding(horizontal = 24.dp, vertical = 18.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (online) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff, null, Modifier.size(28.dp), tint = ink)
+                    Icon(if (online) SfIcons.Online else SfIcons.Offline, null, Modifier.size(28.dp), tint = ink)
                     Spacer(Modifier.width(14.dp))
                     Text(if (online) "You're back online." else "You're offline. Check your internet connection.",
                         style = MaterialTheme.typography.titleSmall, color = ink)
