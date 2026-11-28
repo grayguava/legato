@@ -132,6 +132,14 @@ class AccountStoreTest {
     }
 
     @Test
+    fun hidingTheNameAlsoHidesTheGoogleName() {
+        signedInGoogle()
+        AccountStore.updateLocal { it.copy(useGoogleDetails = true, hideName = true) }
+        val shown = runBlocking { AccountStore.display.first { it?.thumbnailUrl == "https://example.com/me.jpg" } }
+        assertEquals("", shown?.name)
+    }
+
+    @Test
     fun theLocalProfileSurvivesARestart() {
         AccountStore.init(context)
         AccountStore.updateLocal { it.copy(name = "Legato") }

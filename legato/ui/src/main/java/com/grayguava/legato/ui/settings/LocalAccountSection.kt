@@ -101,13 +101,11 @@ internal fun LocalAccountSection(onPickPhoto: () -> Unit) {
         SettingRow(
             "Don't show account name",
             summary = "Keeps the photo on the home screen and leaves the name off it",
-            enabled = !(signedIn && local?.useGoogleDetails == true),
             onClick = { AccountStore.updateLocal { it.copy(hideName = !it.hideName) } },
             trailing = {
                 AppSwitch(
                     local?.hideName == true,
                     { on -> AccountStore.updateLocal { it.copy(hideName = on) } },
-                    enabled = !(signedIn && local?.useGoogleDetails == true),
                 )
             },
         )

@@ -270,13 +270,15 @@ public object AccountStore {
     private fun identity(local: LocalProfile?, google: Account?): Account? {
         if (local == null) return google
         // The switch is for signed-in people only: with no Google profile it has nothing to show.
-        if (local.useGoogleDetails && google != null) return google
-        val name = local.name.ifBlank { google?.name.orEmpty() }
-        val photo = local.photo ?: google?.thumbnailUrl
-        // Nothing of its own to show, and nothing hidden either: the Google profile wins.
-        if (name.isBlank() && photo == null && !local.hideName) return google
+        val shown = if (local.useGoogleDetails && google != null) google else {
+            val name = local.name.ifBlank { google?.name.orEmpty() }
+            val photo = local.photo ?: google?.thumbnailUrl
+            // Nothing of its own to show, and nothing hidden either: the Google profile wins.
+            if (name.isBlank() && photo == null && !local.hideName) return google
+            Account(name, google?.email.orEmpty(), photo)
+        }
         // A hidden name leaves the photo and the email behind: the header keeps the mark.
-        return Account(if (local.hideName) "" else name, google?.email.orEmpty(), photo)
+        return Account(if (local.hideName) "" else shown.name, shown.email, shown.thumbnailUrl)
     }
 
     /** Points [Innertube] at the active account's cookie and shows its last-known profile. */
