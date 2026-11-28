@@ -59,6 +59,7 @@ import com.composables.sfsymbols.monochrome.SFNetwork
 import com.composables.sfsymbols.monochrome.SFPaintpalette
 import com.composables.sfsymbols.monochrome.SFPerson
 import com.composables.sfsymbols.monochrome.SFPersonBadgePlus
+import com.composables.sfsymbols.monochrome.SFPencil
 import com.composables.sfsymbols.monochrome.SFIphone
 import com.composables.sfsymbols.monochrome.SFPlayCircle
 import com.composables.sfsymbols.monochrome.SFPlus
@@ -152,6 +153,7 @@ public object SfIcons {
     val MusicOff: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteSlash) }
     val Network: ImageVector by lazy { bold(SfSymbols.Monochrome.SFNetwork) }
     val Palette: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPaintpalette) }
+    val Pencil: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPencil) }
     val Person: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPerson) }
     val PersonAdd: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPersonBadgePlus) }
     val PauseCircle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPauseCircle) }

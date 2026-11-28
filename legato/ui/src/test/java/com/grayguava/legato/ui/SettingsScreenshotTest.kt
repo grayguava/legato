@@ -243,13 +243,12 @@ class SettingsScreenshotTest {
             compose.onNodeWithText("Manage accounts").performClick()
             compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
-            compose.onNodeWithText("Shown on the home screen").assertIsDisplayed()
+            compose.onNodeWithText("Use Google Account details instead").assertIsDisplayed()
             save("settings-account-local")
-            compose.onNodeWithText("Shiv").performClick()
+            compose.onNodeWithContentDescription("Edit name").performClick()
             compose.mainClock.advanceTimeBy(600)
             compose.waitForIdle()
-            compose.onNodeWithText("Choose photo").assertIsDisplayed()
-            saveSheet("settings-local-account-sheet")
+            saveSheet("settings-local-account-name")
         } finally {
             AccountStore.clearLocal()
         }

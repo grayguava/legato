@@ -94,7 +94,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -175,7 +174,7 @@ public fun SettingsScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val signedIn by AccountStore.signedIn.collectAsState()
-    val account by AccountStore.account.collectAsState()
+    val accounts by AccountStore.accounts.collectAsState()
     val sections = settingsSections(onOpenEqualizer, onOpenReplay, onOpenWrapped, onSignIn, onAddAccount, onOpenRemix) { openKey = it }
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
@@ -499,10 +498,7 @@ private fun settingsSections(
     onOpenPage: (String) -> Unit,
 ): List<Section> {
     val signedIn by AccountStore.signedIn.collectAsState()
-    val account by AccountStore.account.collectAsState()
     val accounts by AccountStore.accounts.collectAsState()
-    val local by AccountStore.local.collectAsState()
-    var localSheet by remember { mutableStateOf(false) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) AccountStore.setLocalPhoto(uri)
     }
@@ -602,12 +598,6 @@ private fun settingsSections(
             onDismiss = { folderDialog = false },
         )
     }
-    if (localSheet) {
-        LocalAccountSheet(
-            onDismiss = { localSheet = false },
-            onPickPhoto = { photoPicker.launchSafely(context, arrayOf("image/*")) },
-        )
-    }
     message?.let { m ->
         FloatingDialog(onDismissRequest = { message = null }, confirmButton = { SheetButton("OK", onClick = { message = null }, closes = true) }, text = { Text(m) })
     }
@@ -616,34 +606,8 @@ private fun settingsSections(
         Section(
             "Account",
             listOfNotNull(
-                Entry("Your Legato account", "local profile name photo avatar picture nickname greeting home") {
-                    SettingRow(
-                        title = local?.name?.takeIf { it.isNotBlank() } ?: "Your Legato account",
-                        summary = if (local != null) "Shown on the home screen" else "A name and photo without signing in",
-                        onClick = { localSheet = true },
-                        leadingGap = 18.dp,
-                        leading = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                // The tick slot and gap the Google rows use, so every photo lines up.
-                                Box(Modifier.width(22.dp))
-                                Box(Modifier.width(10.dp))
-                                val photo = local?.photo ?: account?.thumbnailUrl
-                                if (photo != null) {
-                                    Artwork(photo, Modifier.size(40.dp), CircleShape)
-                                } else {
-                                    Box(
-                                        Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(SfIcons.Person, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-                                    }
-                                }
-                            }
-                        },
-                        trailing = {
-                            Icon(SfIcons.ChevronForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        },
-                    )
+                Entry("Your Legato account", "local profile name photo avatar picture nickname greeting home reset google details") {
+                    LocalAccountSection(onPickPhoto = { photoPicker.launchSafely(context, arrayOf("image/*")) })
                 },
                 Entry("YouTube Music account", "sign in login google profile switch add") {
                     if (signedIn) {

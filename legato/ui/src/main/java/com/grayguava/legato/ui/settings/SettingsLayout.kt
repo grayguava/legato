@@ -25,9 +25,9 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "account", "Accounts and services", "YouTube Music account", SfIcons.Person,
         listOf(
-            // The local profile has its own card above Google's, with no heading over it.
-            "" to listOf("Your Legato account"),
-            "YouTube Music" to listOf("YouTube Music account", "Add another account", "Sign out"),
+            // One card for the whole accounts page, so the local profile sits above
+            // the google rows with no heading over either, just the divider between them.
+            "" to listOf("Your Legato account", "YouTube Music account", "Add another account"),
         ),
     ),
     SettingsCategory(

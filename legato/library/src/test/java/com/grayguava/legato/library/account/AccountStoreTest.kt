@@ -98,6 +98,23 @@ class AccountStoreTest {
     }
 
     @Test
+    fun theToggleHandsTheDisplayBackToGoogle() {
+        signedInGoogle()
+        AccountStore.updateLocal { it.copy(name = "Legato") }
+        AccountStore.updateLocal { it.copy(useGoogleDetails = true) }
+        val shown = runBlocking { AccountStore.display.first { it?.name == "Shiv" } }
+        assertEquals("Shiv", shown?.name)
+    }
+
+    @Test
+    fun theToggleWithNobodySignedInKeepsShowingTheLocalProfile() {
+        AccountStore.updateLocal { it.copy(name = "Legato") }
+        AccountStore.updateLocal { it.copy(useGoogleDetails = true) }
+        val shown = runBlocking { AccountStore.display.first { it?.name == "Legato" } }
+        assertEquals("Legato", shown?.name)
+    }
+
+    @Test
     fun theLocalProfileSurvivesARestart() {
         AccountStore.init(context)
         AccountStore.updateLocal { it.copy(name = "Legato") }

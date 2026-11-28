@@ -32,8 +32,13 @@ import kotlinx.serialization.json.Json
 public data class SavedAccount(val id: String, val name: String, val email: String, val thumbnailUrl: String?, val active: Boolean)
 
 /** The local "Your Legato account": a name and a photo with no session behind them. */
-public data class LocalProfile(val name: String = "", val photo: String? = null) {
-    public val isEmpty: Boolean get() = name.isBlank() && photo == null
+public data class LocalProfile(
+    val name: String = "",
+    val photo: String? = null,
+    /** Show the signed-in Google profile instead, for anyone who wants it back. */
+    val useGoogleDetails: Boolean = false,
+) {
+    public val isEmpty: Boolean get() = name.isBlank() && photo == null && !useGoogleDetails
 }
 
 /**
@@ -52,6 +57,7 @@ public object AccountStore {
     // The local profile, separate from every Google session.
     private const val K_LOCAL_NAME = "local_name"
     private const val K_LOCAL_PHOTO = "local_photo"
+    private const val K_LOCAL_GOOGLE = "local_google"
     // Legacy single-account keys, migrated into the list on first run.
     private const val K_COOKIE = "cookie"
     private const val K_NAME = "profile_name"
@@ -102,6 +108,7 @@ public object AccountStore {
         _local.value = LocalProfile(
             name = p.getString(K_LOCAL_NAME, "").orEmpty(),
             photo = p.getString(K_LOCAL_PHOTO, null),
+            useGoogleDetails = p.getBoolean(K_LOCAL_GOOGLE, false),
         ).takeUnless { it.isEmpty }
         activeId = p.getString(K_ACTIVE, null)?.takeIf { id -> saved.any { it.id == id } } ?: saved.firstOrNull()?.id
         applyActive(announce = false)
@@ -250,12 +257,15 @@ public object AccountStore {
             val l = _local.value
             putString(K_LOCAL_NAME, l?.name.orEmpty())
             if (l?.photo != null) putString(K_LOCAL_PHOTO, l.photo) else remove(K_LOCAL_PHOTO)
+            putBoolean(K_LOCAL_GOOGLE, l?.useGoogleDetails == true)
         }
     }
 
     /** The local profile where it says something, the Google profile for the rest. */
     private fun identity(local: LocalProfile?, google: Account?): Account? {
         if (local == null) return google
+        // The switch is for signed-in people only: with no Google profile it has nothing to show.
+        if (local.useGoogleDetails && google != null) return google
         val name = local.name.ifBlank { google?.name.orEmpty() }
         val photo = local.photo ?: google?.thumbnailUrl
         if (name.isBlank() && photo == null) return google
