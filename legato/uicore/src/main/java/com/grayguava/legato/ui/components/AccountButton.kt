@@ -23,7 +23,7 @@ public fun AccountButton(
     /** Inside a glass pill of its own (with other buttons beside it): no glass of its own. */
     plain: Boolean = false,
 ) {
-    val account by AccountStore.account.collectAsState()
+    val account by AccountStore.display.collectAsState()
     if (plain) {
         androidx.compose.foundation.layout.Box(
             Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),

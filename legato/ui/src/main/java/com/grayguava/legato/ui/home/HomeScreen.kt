@@ -145,7 +145,7 @@ public fun HomeScreen(
         com.grayguava.legato.library.history.DailyMixes.build(records, hidden = hidden)
     }
     val signedIn by AccountStore.signedIn.collectAsState()
-    val account by AccountStore.account.collectAsState()
+    val account by AccountStore.display.collectAsState()
     val savedAccounts by AccountStore.accounts.collectAsState()
     val homeAccount = signedIn to savedAccounts.firstOrNull { it.active }?.id
     // Switching between two signed-in accounts must refresh recommendations too.
