@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.test.core.app.ApplicationProvider
 import com.grayguava.legato.library.LibraryStore
+import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.settings.SettingsScreen
 import com.grayguava.legato.ui.theme.LegatoTheme
@@ -231,6 +232,29 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("Check for updates").assertIsNotDisplayed()
     }
 
+    @Test fun theLocalAccountSitsAboveTheGoogleOnes() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        AccountStore.init(context)
+        AccountStore.updateLocal { it.copy(name = "Shiv") }
+        try {
+            compose.onNodeWithText("Accounts and services").performClick()
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
+            compose.onNodeWithText("Manage accounts").performClick()
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
+            compose.onNodeWithText("Shown on the home screen").assertIsDisplayed()
+            save("settings-account-local")
+            compose.onNodeWithText("Shiv").performClick()
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
+            compose.onNodeWithText("Choose photo").assertIsDisplayed()
+            saveSheet("settings-local-account-sheet")
+        } finally {
+            AccountStore.clearLocal()
+        }
+    }
+
     private fun list() = compose.onNode(hasScrollToNodeAction())
 
     private fun save(name: String) {
@@ -238,6 +262,23 @@ class SettingsScreenshotTest {
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(android.graphics.Canvas(bitmap))
+        val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The page with the sheet over it: a sheet is a dialog window of its own. */
+    private fun saveSheet(name: String) {
+        compose.waitForIdle()
+        val back = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(back.width, back.height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        back.draw(canvas)
+        canvas.drawColor(android.graphics.Color.argb(90, 0, 0, 0))
+        val sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        canvas.save()
+        canvas.translate(0f, (back.height - sheet.height).toFloat())
+        sheet.draw(canvas)
+        canvas.restore()
         val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

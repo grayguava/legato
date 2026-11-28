@@ -539,12 +539,16 @@ public fun AppRoot(vm: PlayerViewModel) {
                             onOpenReplay = { nav.navigate("replay") },
                             onOpenWrapped = { nav.navigate("wrapped") },
                             onSignIn = { nav.navigate("login") },
+                            onAddAccount = { nav.navigate("login/add") },
                             onOpenRemix = { nav.navigate("remix") },
                         )
                     }
                     page("login") { entry ->
                         // Only while it's still the page in front: a late second call mustn't close the one under it.
                         LoginScreen(onDone = { if (nav.currentBackStackEntry == entry) nav.popBackStack() })
+                    }
+                    page("login/add") { entry ->
+                        LoginScreen(addAccount = true, onDone = { if (nav.currentBackStackEntry == entry) nav.popBackStack() })
                     }
                     page("playlists") { com.grayguava.legato.ui.library.AllPlaylistsScreen(content, libraryNav, onBack = { nav.popBackStack() }) }
                     page("liked") {

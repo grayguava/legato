@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +42,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -107,6 +107,7 @@ import coil3.SingletonImageLoader
 import com.grayguava.legato.ui.BuildConfig
 import com.grayguava.legato.library.LogExport
 import com.grayguava.legato.library.account.AccountStore
+import com.grayguava.legato.library.account.SavedAccount
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.source.local.LocalMusic
@@ -165,6 +166,7 @@ public fun SettingsScreen(
     onOpenReplay: () -> Unit,
     onOpenWrapped: () -> Unit = {},
     onSignIn: () -> Unit = {},
+    onAddAccount: () -> Unit = {},
     onOpenRemix: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -174,7 +176,7 @@ public fun SettingsScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
-    val sections = settingsSections(onOpenEqualizer, onOpenReplay, onOpenWrapped, onSignIn, onOpenRemix) { openKey = it }
+    val sections = settingsSections(onOpenEqualizer, onOpenReplay, onOpenWrapped, onSignIn, onAddAccount, onOpenRemix) { openKey = it }
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
     androidx.activity.compose.BackHandler(enabled = open != null) { openKey = null }
@@ -491,6 +493,7 @@ private fun settingsSections(
     onOpenReplay: () -> Unit,
     onOpenWrapped: () -> Unit,
     onSignIn: () -> Unit,
+    onAddAccount: () -> Unit,
     onOpenRemix: () -> Unit,
     /** Opens another settings page: the sources pages live behind Lyrics and Player. */
     onOpenPage: (String) -> Unit,
@@ -498,6 +501,11 @@ private fun settingsSections(
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val accounts by AccountStore.accounts.collectAsState()
+    val local by AccountStore.local.collectAsState()
+    var localSheet by remember { mutableStateOf(false) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) AccountStore.setLocalPhoto(uri)
+    }
     var sponsorBlockDialog by remember { mutableStateOf(false) }
     var recommenderDialog by remember { mutableStateOf(false) }
     var historyTargetDialog by remember { mutableStateOf(false) }
@@ -505,10 +513,11 @@ private fun settingsSections(
     val hidden by LibraryStore.hidden.collectAsState()
     val lyricsSettings by AppSettings.lyrics.collectAsState()
     val coverSettings by AppSettings.covers.collectAsState()
-    var confirmSignOut by remember { mutableStateOf(false) }
+    var signOutTarget by remember { mutableStateOf<SavedAccount?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pb by AppSettings.playback.collectAsState()
+    val net by AppSettings.network.collectAsState()
     val sound by AppSettings.sound.collectAsState()
     val ui by AppSettings.ui.collectAsState()
     val lib by AppSettings.library.collectAsState()
@@ -556,20 +565,24 @@ private fun settingsSections(
             onDismiss = { recommenderDialog = false },
         )
     }
-    if (confirmSignOut) {
+    if (signOutTarget != null) {
         FloatingDialog(
-            onDismissRequest = { confirmSignOut = false },
+            onDismissRequest = { signOutTarget = null },
             title = { Text("Sign out?") },
-            text = { Text("Your likes and playlists on this device stay. YouTube Music stops seeing what you play here.") },
+            text = { Text("Sign out of ${signOutTarget?.name?.ifBlank { "this account" } ?: "this account"}? Your likes and playlists on this device stay. YouTube Music stops seeing what you play here.") },
             confirmButton = {
                 SheetButton("Sign out", tone = SheetTone.Danger, onClick = {
-                    confirmSignOut = false
-                    AccountStore.signOut()
-                    // Every cookie goes, so a sign-in has to be done again.
-                    android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                    val target = signOutTarget
+                    signOutTarget = null
+                    val clearsCookies = target?.active != false
+                    target?.let { AccountStore.signOut(it.id) }
+                    if (clearsCookies) {
+                        // Every cookie goes, so a sign-in has to be done again.
+                        android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                    }
                 })
             },
-            dismissButton = { SheetButton("Cancel", onClick = { confirmSignOut = false }, closes = true) },
+            dismissButton = { SheetButton("Cancel", onClick = { signOutTarget = null }, closes = true) },
         )
     }
     if (folderDialog) {
@@ -589,6 +602,12 @@ private fun settingsSections(
             onDismiss = { folderDialog = false },
         )
     }
+    if (localSheet) {
+        LocalAccountSheet(
+            onDismiss = { localSheet = false },
+            onPickPhoto = { photoPicker.launchSafely(context, arrayOf("image/*")) },
+        )
+    }
     message?.let { m ->
         FloatingDialog(onDismissRequest = { message = null }, confirmButton = { SheetButton("OK", onClick = { message = null }, closes = true) }, text = { Text(m) })
     }
@@ -597,6 +616,35 @@ private fun settingsSections(
         Section(
             "Account",
             listOfNotNull(
+                Entry("Your Legato account", "local profile name photo avatar picture nickname greeting home") {
+                    SettingRow(
+                        title = local?.name?.takeIf { it.isNotBlank() } ?: "Your Legato account",
+                        summary = if (local != null) "Shown on the home screen" else "A name and photo without signing in",
+                        onClick = { localSheet = true },
+                        leadingGap = 18.dp,
+                        leading = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                // The tick slot and gap the Google rows use, so every photo lines up.
+                                Box(Modifier.width(22.dp))
+                                Box(Modifier.width(10.dp))
+                                val photo = local?.photo ?: account?.thumbnailUrl
+                                if (photo != null) {
+                                    Artwork(photo, Modifier.size(40.dp), CircleShape)
+                                } else {
+                                    Box(
+                                        Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(SfIcons.Person, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                                    }
+                                }
+                            }
+                        },
+                        trailing = {
+                            Icon(SfIcons.ChevronForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        },
+                    )
+                },
                 Entry("YouTube Music account", "sign in login google profile switch add") {
                     if (signedIn) {
                         Column {
@@ -606,8 +654,22 @@ private fun settingsSections(
                                     acc.name.ifBlank { "Signed in" },
                                     summary = acc.email.ifBlank { "YouTube Music" },
                                     onClick = if (acc.active) null else ({ AccountStore.switchTo(acc.id) }),
-                                    leading = { Artwork(acc.thumbnailUrl, Modifier.size(40.dp), CircleShape) },
-                                    trailing = if (acc.active) ({ Icon(SfIcons.Check, "Active account", tint = MaterialTheme.colorScheme.primary) }) else null,
+                                    leadingGap = 18.dp,
+                                    leading = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            // Same slot for every row, so the photos line up; the tick only shows on the active one.
+                                            Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
+                                                if (acc.active) Icon(SfIcons.CheckmarkApp, "Active account", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                                            }
+                                            Box(Modifier.width(10.dp))
+                                            Artwork(acc.thumbnailUrl, Modifier.size(40.dp), CircleShape)
+                                        }
+                                    },
+                                    trailing = {
+                                        IconButton(onClick = { signOutTarget = acc }, modifier = Modifier.size(43.dp)) {
+                                            Icon(SfIcons.SignOut, "Sign out of ${acc.name.ifBlank { "this account" }}", tint = Color(0xFFFF0033))
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -617,12 +679,7 @@ private fun settingsSections(
                 },
                 if (signedIn) {
                     Entry("Add another account", "add switch google account multiple") {
-                        NavRow("Add another account", onSignIn, summary = "Sign in to a second YouTube Music account and switch between them", icon = SfIcons.PersonAdd)
-                    }
-                } else null,
-                if (signedIn) {
-                    Entry("Sign out", "logout account") {
-                        SettingRow(if (accounts.size > 1) "Sign out of this account" else "Sign out", icon = Icons.AutoMirrored.Rounded.Logout, onClick = { confirmSignOut = true })
+                        NavRow("Add another account", onAddAccount, summary = "Sign in to a second YouTube Music account and switch between them", icon = SfIcons.PersonAdd)
                     }
                 } else null,
             ),
@@ -1027,6 +1084,26 @@ private fun settingsSections(
                 },
                 Entry("Hide song status", "playing from") {
                     ToggleRow("Hide song status", ui.hideSongStatus, { v -> AppSettings.updateUi { it.copy(hideSongStatus = v) } }, summary = "Hides the \"Playing from\" line in the player", icon = SfIcons.Hidden)
+                },
+            ),
+        ),
+        Section(
+            "Network",
+            listOf(
+                Entry("IPv4 only", "ipv4 ipv6 broken network dns connect") {
+                    ToggleRow(
+                        "IPv4 only",
+                        net.ipv4Only,
+                        { v -> AppSettings.updateNetwork { it.copy(ipv4Only = v) } },
+                        summary = "Connect over IPv4, for networks whose IPv6 doesn't connect. Not the sign-in page; it resolves in Chromium.",
+                        icon = SfIcons.Server,
+                    )
+                },
+                Entry("Connection", "dns resolver vpn private dns wifi mobile network") {
+                    ConnectionRow()
+                },
+                Entry("Service check", "dns test diagnose blocked hosts reachability ping service") {
+                    NetworkCheckRow()
                 },
             ),
         ),

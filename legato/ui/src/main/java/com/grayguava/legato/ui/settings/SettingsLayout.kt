@@ -25,6 +25,8 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "account", "Accounts and services", "YouTube Music account", SfIcons.Person,
         listOf(
+            // The local profile has its own card above Google's, with no heading over it.
+            "" to listOf("Your Legato account"),
             "YouTube Music" to listOf("YouTube Music account", "Add another account", "Sign out"),
         ),
     ),
@@ -90,6 +92,12 @@ internal val SETTINGS_CATEGORIES = listOf(
         emptyList(),
     ),
     SettingsCategory(
+        "network", "Network", "Connection, DNS and what the app can reach", SfIcons.Network,
+        listOf(
+            "Connection" to listOf("IPv4 only", "Connection", "Service check"),
+        ),
+    ),
+    SettingsCategory(
         "look", "Appearance", "Glass and how the app looks", SfIcons.Palette,
         listOf(
             "Glass" to listOf("Liquid", "Frosted top edge", "Reduce dynamic blur"),
@@ -148,7 +156,7 @@ internal val SETTINGS_HOME = listOf(
     "Listening" to listOf("quality", "tone", "output", "between", "autoplay", "appbeh", "player", "lyrics"),
     "Look and feel" to listOf("look", "motion"),
     "Your music" to listOf("library", "data"),
-    "App" to listOf("about"),
+    "App" to listOf("network", "about"),
 )
 
 /** For a setting no category names: the page its old section belongs on. */
