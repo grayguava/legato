@@ -210,18 +210,19 @@ public fun PlayerBackdrop(
                         shape = RectangleShape,
                     )
                 }
-                // A light scrim over the status line: solid across the blur, then gone
-                // as the cover's own top comes in.
-                val scrimSolid = (topInset / (topInset + FULL_COVER_RISE)).coerceIn(0f, 1f)
+                // A light scrim over the status line and the cover's own top, eased
+                // out along the same curve as the art: a flat block that then ramps
+                // straight down turns its corner into a line the eye can follow.
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(topInset + FULL_COVER_RISE)
                         .background(
                             Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.35f),
-                                scrimSolid to Color.Black.copy(alpha = 0.35f),
-                                1f to Color.Transparent,
+                                *Array(FADE_CURVE_STOPS + 1) { i ->
+                                    val t = i / FADE_CURVE_STOPS.toFloat()
+                                    t to Color.Black.copy(alpha = 0.35f * (1f - smootherStep(t)))
+                                },
                             ),
                         ),
                 )
@@ -263,10 +264,15 @@ private fun UpgradingArtwork(
 
 /** How long the full-screen cover's fade is, and how far its top fades in under the blur. */
 private val FULL_COVER_FADE = 265.dp
-private val FULL_COVER_RISE = 56.dp
+private val FULL_COVER_RISE = 72.dp
 
-/** How many stops a gradient following [smootherStep] is cut into: enough that the straight spans between them neither band nor show the curve as facets over a tall fade. */
-private const val FADE_CURVE_STOPS = 16
+/**
+ * How many stops a gradient following [smootherStep] is cut into. The curve is
+ * only drawn as straight spans between stops, so a short fade covered by two of
+ * them read as a single straight line: dense enough that even the top's rise
+ * keeps a handful of stops and still eases in.
+ */
+private const val FADE_CURVE_STOPS = 64
 
 /** Smootherstep, for a fade across `t` in 0..1. Its slope and curvature are both zero at either end, so a fade drawn along it eases in from nothing and settles into nothing: no line where it starts or finishes. A straight ramp turns a corner at both, and the eye picks those corners out as edges across whatever is fading. */
 private fun smootherStep(t: Float): Float {
@@ -282,7 +288,12 @@ private fun fadeFrom(seed: Color?): Dp {
     val base = FULL_COVER_FADE
     if (seed == null) return base
     val lum = 0.2126f * seed.red + 0.7152f * seed.green + 0.0722f * seed.blue
-    return (base.value * (0.65f + 0.5f * lum)).coerceIn(0.65f, 1.15f).dp
+    // Scale the length, not the Dp value: a clamp on the length itself once left
+    // every cover with a fade under two pixels, which the stops below drew as one
+    // straight ramp at the very bottom.
+    return (base.value * (0.65f + 0.5f * lum))
+        .coerceIn(base.value * 0.65f, base.value * 1.15f)
+        .dp
 }
 
 /**
