@@ -365,12 +365,18 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
                     },
             )
         }
-        // Darker toward the bottom so the title and controls stay readable. The ramp
-        // steepens where the full cover's fade begins: above it the art hides the
-        // backdrop anyway, and below it the words need the contrast.
+        // Darker toward the bottom so the title and controls stay readable, but only
+        // as far as that needs: the backdrop stays the cover's own colour, so the
+        // full cover fades into a lighter version of itself rather than into a near
+        // black. The top keeps a little shade for the status icons.
         Box(
             Modifier.matchParentSize().background(
-                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.1f), 0.5f to Color.Black.copy(alpha = 0.68f), 1f to Color.Black.copy(alpha = 0.82f)),
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.1f),
+                    0.35f to Color.Black.copy(alpha = 0.16f),
+                    0.6f to Color.Black.copy(alpha = 0.38f),
+                    1f to Color.Black.copy(alpha = 0.58f),
+                ),
             ),
         )
     }
