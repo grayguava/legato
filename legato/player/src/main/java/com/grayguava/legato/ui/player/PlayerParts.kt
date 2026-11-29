@@ -110,8 +110,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
@@ -139,7 +142,9 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import coil3.imageLoader
 import coil3.request.allowHardware
+import coil3.toBitmap
 
 /**
  * The full player's backdrop, in the style chosen in settings. With
@@ -319,14 +324,22 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
         }
     }
     val canBlur = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    // The cover read once per song, here rather than while drawing: a cache keyed
+    // on the painter's state as it draws is built before the image has arrived and
+    // can stay empty, which left the player on its flat theme tone with no art in it.
+    val context = LocalContext.current
+    var small by remember { mutableStateOf<ImageBitmap?>(null) }
+    // The first cover arrives on its own: it snaps in rather than fading up from
+    // the theme tone, so opening the player doesn't start a long, empty fade.
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(artworkUrl) {
+        small = artworkUrl?.let { coverBlurArt(context, it) }
+    }
+    LaunchedEffect(small) { if (small != null) first = false }
+    val settle = if (first) androidx.compose.animation.core.snap<Float>() else tween(900)
     Box(modifier.background(lerp(scheme.surface, scheme.primaryContainer, 0.7f)).clipToBounds()) {
-        androidx.compose.animation.Crossfade(artworkUrl, animationSpec = tween(900), label = "coverBlur") { url ->
-            val context = androidx.compose.ui.platform.LocalContext.current
-            // Drawn below into a small bitmap through a software canvas, which can't read a
-            // hardware bitmap (Coil's default), so this one is decoded as an ordinary one.
-            val painter = coil3.compose.rememberAsyncImagePainter(
-                remember(url) { coil3.request.ImageRequest.Builder(context).data(url.artworkAt(120)).size(96).allowHardware(false).build() },
-            )
+        androidx.compose.animation.Crossfade(small, animationSpec = settle, label = "coverBlur") { img ->
+            if (img == null) return@Crossfade
             Box(
                 Modifier.fillMaxSize()
                     .graphicsLayer {
@@ -335,49 +348,54 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
                         translationX = size.width * 0.05f * sin(t * 0.13f)
                         translationY = size.height * 0.04f * cos(t * 0.11f)
                         // A little of the song's tone under it shows through, so a dark cover isn't black.
-                        alpha = 0.82f
+                        alpha = 0.9f
                     }
                     .then(if (canBlur) Modifier.blur(60.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
-                    .drawWithCache {
-                        // The cover drawn into a tiny image, then stretched over the screen with
-                        // smooth filtering: the stretch itself blends its colours into soft fields,
-                        // whatever the image loader decoded, and the blur smooths what's left.
-                        val small = androidx.compose.ui.graphics.ImageBitmap(COVER_BLUR_PX, COVER_BLUR_PX)
-                        val loaded = painter.state.value is coil3.compose.AsyncImagePainter.State.Success
-                        if (loaded) {
-                            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
-                                this, layoutDirection, androidx.compose.ui.graphics.Canvas(small),
-                                androidx.compose.ui.geometry.Size(COVER_BLUR_PX.toFloat(), COVER_BLUR_PX.toFloat()),
-                            ) { with(painter) { draw(size) } }
-                            // Softened in place too, so even a cover split hard in two comes out as one
-                            // gradual fade, whether or not the blur effect below is there to help.
-                            small.asAndroidBitmap().let { b ->
-                                val px = IntArray(COVER_BLUR_PX * COVER_BLUR_PX)
-                                b.getPixels(px, 0, COVER_BLUR_PX, 0, 0, COVER_BLUR_PX, COVER_BLUR_PX)
-                                softenSquare(px, COVER_BLUR_PX, radius = 5, passes = 3)
-                                b.setPixels(px, 0, COVER_BLUR_PX, 0, 0, COVER_BLUR_PX, COVER_BLUR_PX)
-                            }
-                        }
+                    .drawBehind {
+                        // Stretched over the screen with smooth filtering: the stretch
+                        // itself blends the colours into soft fields, and the blur smooths
+                        // what's left.
                         val side = maxOf(size.width, size.height)
-                        onDrawBehind {
-                            if (!loaded) return@onDrawBehind
-                            drawImage(
-                                small,
-                                dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - side) / 2).toInt(), ((size.height - side) / 2).toInt()),
-                                dstSize = androidx.compose.ui.unit.IntSize(side.toInt(), side.toInt()),
-                                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
-                            )
-                        }
+                        drawImage(
+                            img,
+                            dstOffset = IntOffset(((size.width - side) / 2).toInt(), ((size.height - side) / 2).toInt()),
+                            dstSize = IntSize(side.toInt(), side.toInt()),
+                            filterQuality = FilterQuality.High,
+                        )
                     },
             )
         }
-        // Darker toward the bottom so the title and controls stay readable.
+        // Darker toward the bottom so the title and controls stay readable. The ramp
+        // steepens where the full cover's fade begins: above it the art hides the
+        // backdrop anyway, and below it the words need the contrast.
         Box(
             Modifier.matchParentSize().background(
-                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.12f), 0.5f to Color.Black.copy(alpha = 0.3f), 1f to Color.Black.copy(alpha = 0.58f)),
+                Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.1f), 0.5f to Color.Black.copy(alpha = 0.68f), 1f to Color.Black.copy(alpha = 0.82f)),
             ),
         )
     }
+}
+
+/**
+ * The cover read small and softened once per URL, for [CoverBlur]. Decoded as an
+ * ordinary bitmap, since a hardware one can't be read back into pixels.
+ */
+private suspend fun coverBlurArt(context: android.content.Context, url: String): ImageBitmap? {
+    val request = coil3.request.ImageRequest.Builder(context)
+        .data(url.artworkAt(120))
+        .size(96)
+        .allowHardware(false)
+        .build()
+    val result = context.imageLoader.execute(request) as? coil3.request.SuccessResult ?: return null
+    val bmp = runCatching { result.image.toBitmap() }.getOrNull() ?: return null
+    val small = android.graphics.Bitmap.createScaledBitmap(bmp, COVER_BLUR_PX, COVER_BLUR_PX, true)
+    val px = IntArray(COVER_BLUR_PX * COVER_BLUR_PX)
+    small.getPixels(px, 0, COVER_BLUR_PX, 0, 0, COVER_BLUR_PX, COVER_BLUR_PX)
+    // Softened in place, so even a cover split hard in two comes out as one gradual
+    // fade, whether or not the blur effect below is there to help.
+    softenSquare(px, COVER_BLUR_PX, radius = 5, passes = 3)
+    small.setPixels(px, 0, COVER_BLUR_PX, 0, 0, COVER_BLUR_PX, COVER_BLUR_PX)
+    return small.asImageBitmap()
 }
 
 /**

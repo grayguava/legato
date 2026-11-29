@@ -69,8 +69,11 @@ class LyricsHeaderTest {
         }
         compose.mainClock.advanceTimeBy(32)
         compose.onNodeWithContentDescription("Lyrics").performClick()
-        compose.mainClock.advanceTimeBy(600)
+        // Past the moment the queue is prebuilt behind the words, so a row for the
+        // same song exists too; the details row is the one next to its favourite.
+        compose.mainClock.advanceTimeBy(800)
         compose.waitForIdle()
-        check(compose.onNodeWithText("Test track").fetchSemanticsNode().boundsInRoot)
+        val details = compose.onNode(hasText("Test track") and hasAnySibling(hasContentDescription("Favourite")))
+        check(details.fetchSemanticsNode().boundsInRoot)
     }
 }
