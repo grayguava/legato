@@ -58,7 +58,8 @@ class CoverBlurScreenshotTest {
         for (y in 1 until bitmap.height) jump = maxOf(jump, kotlin.math.abs(lum(y) - lum(y - 1)))
         // The cover's hard edge is gone: no step anywhere down the screen (an edge reads about 0.013).
         assertTrue("brightest row-to-row step $jump", jump < 0.007f)
-        // The dark half still carries some of the song's tone rather than going black.
-        assertTrue("lower third ${lum(bitmap.height * 2 / 3)}", lum(bitmap.height * 2 / 3) > 0.004f)
+        // The backdrop is the art itself now, so a near-black half stays near-black: what
+        // matters is that it still carries some of the song's tone, not the theme's.
+        assertTrue("lower third ${lum(bitmap.height * 2 / 3)}", lum(bitmap.height * 2 / 3) > 0.002f)
     }
 }

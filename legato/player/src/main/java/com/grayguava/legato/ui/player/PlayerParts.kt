@@ -363,10 +363,11 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
                         scaleX = s; scaleY = s
                         translationX = size.width * 0.02f * sin(t * 0.13f)
                         translationY = size.height * 0.015f * cos(t * 0.11f)
-                        // A little of the song's tone under it shows through, so a dark cover isn't black.
-                        alpha = 0.9f
+                        // At full strength: the backdrop is the artwork's own colour, not a
+                        // wash of it over the theme tone, which greyed every cover alike.
+                        alpha = 1f
                     }
-                    .then(if (canBlur) Modifier.blur(60.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
+                    .then(if (canBlur) Modifier.blur(44.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
                     .drawBehind {
                         // Stretched over the screen with smooth filtering: the stretch
                         // itself blends the colours into soft fields, and the blur smooths
