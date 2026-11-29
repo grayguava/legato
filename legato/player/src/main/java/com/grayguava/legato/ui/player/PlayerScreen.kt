@@ -416,6 +416,9 @@ public fun PlayerLayout(
     val coverTopInset = if (docked) 0.dp
     else with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() } + HANDLE_ROOM + STATUS_ROOM + COVER_DROP
     val coverTopPx = with(LocalDensity.current) { coverTopInset.toPx() }
+    // The bottom of the room the cover page gives the art, in the player's own space:
+    // the backdrop's fade must be over by then, not run on under the title.
+    var artBottomPx by remember { mutableStateOf(0f) }
 
     // The plain cover flies, square or edge to edge.
     val fullStyle = !landscape
@@ -695,6 +698,7 @@ public fun PlayerLayout(
                     fullCover = fullStyle,
                     fullCoverVisible = fullCover && !flight.active,
                     topInset = coverTopInset,
+                    coverRoom = with(LocalDensity.current) { (artBottomPx - coverTopPx).coerceAtLeast(0f).toDp() },
                     playing = state.isPlaying,
                     index = state.currentIndex,
                     songId = current.videoId,
@@ -858,7 +862,12 @@ public fun PlayerLayout(
                             val seekBy: (Long) -> Unit = { d -> actions.seekTo((position() + d).coerceIn(0L, state.durationMs.coerceAtLeast(0L))) }
                             // The art fills the page down to the title, so nothing pools into a gap under it.
                             Box(
-                                Modifier.fillMaxWidth().weight(1f).then(if (docked) Modifier.fitSquare() else Modifier),
+                                Modifier.fillMaxWidth().weight(1f)
+                                    .onGloballyPositioned { c ->
+                                        val top = playerCoords?.takeIf { it.isAttached }?.positionInRoot()?.y ?: 0f
+                                        artBottomPx = c.positionInRoot().y + c.size.height - top
+                                    }
+                                    .then(if (docked) Modifier.fitSquare() else Modifier),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 val design: @Composable () -> Unit = {

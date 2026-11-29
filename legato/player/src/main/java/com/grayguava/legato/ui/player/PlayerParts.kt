@@ -170,6 +170,11 @@ public fun PlayerBackdrop(
     fullCoverVisible: Boolean = true,
     /** The artwork's own tone, so the full-cover fade runs on the art rather than a flat ramp. */
     seed: Color? = null,
+    /**
+     * How much height the page actually gives the art below [topInset]. The full
+     * cover's fade has to be finished by the end of it; left zero, the square decides.
+     */
+    coverRoom: Dp = 0.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.background(scheme.surface)) {
@@ -183,10 +188,16 @@ public fun PlayerBackdrop(
                 // lower half into the backdrop.
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = if (fullCoverVisible) 1f else 0f }) {
                 val height = maxWidth
-                val fade = fadeFrom(seed).coerceAtMost(height * 0.5f)
+                // The art the page has room for: the fade has to be over by the end of
+                // it, or a short, wide screen runs the cover on under the title.
+                val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
+                val fade = fadeFrom(seed).coerceAtMost(visible * 0.5f)
                 val share = (fade / height).coerceIn(0f, 0.85f)
-                val solidTo = 1f - share
-                val rise = (FULL_COVER_RISE / height).coerceIn(0f, 0.4f)
+                val solidTo = (visible / height) - share
+                // The top fade runs with the cover rather than at a fixed length, so it
+                // stays a long, slow arrival on a big or low-density screen too.
+                val riseRoom = height * COVER_RISE_FRACTION
+                val rise = (riseRoom / height).coerceIn(0f, 0.4f)
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -200,7 +211,7 @@ public fun PlayerBackdrop(
                                 Brush.verticalGradient(
                                     *Array(FADE_CURVE_STOPS + 1) { i ->
                                         val t = i / FADE_CURVE_STOPS.toFloat()
-                                        val gone = if (share > 0f && t > solidTo) smootherStep((t - solidTo) / share) else 0f
+                                        val gone = if (share > 0f && t > solidTo) smootherStep(((t - solidTo) / share).coerceAtMost(1f)) else 0f
                                         val arriving = if (rise > 0f && t < rise) 1f - smootherStep(t / rise) else 0f
                                         t to Color.Black.copy(alpha = (1f - gone) * (1f - arriving))
                                     },
@@ -221,7 +232,7 @@ public fun PlayerBackdrop(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(topInset + FULL_COVER_RISE)
+                        .height(topInset + riseRoom)
                         .background(
                             Brush.verticalGradient(
                                 *Array(FADE_CURVE_STOPS + 1) { i ->
@@ -269,7 +280,9 @@ private fun UpgradingArtwork(
 
 /** How long the full-screen cover's fade is, and how far its top fades in under the blur. */
 private val FULL_COVER_FADE = 265.dp
-private val FULL_COVER_RISE = 72.dp
+
+/** How much of the cover's own height its top takes to fade in from the backdrop. */
+private const val COVER_RISE_FRACTION = 0.22f
 
 /**
  * How many stops a gradient following [smootherStep] is cut into. The curve is
