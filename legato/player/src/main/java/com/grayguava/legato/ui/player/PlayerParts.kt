@@ -372,10 +372,10 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.1f),
-                    0.35f to Color.Black.copy(alpha = 0.16f),
-                    0.6f to Color.Black.copy(alpha = 0.38f),
-                    1f to Color.Black.copy(alpha = 0.58f),
+                    0f to Color.Black.copy(alpha = 0.08f),
+                    0.35f to Color.Black.copy(alpha = 0.1f),
+                    0.6f to Color.Black.copy(alpha = 0.28f),
+                    1f to Color.Black.copy(alpha = 0.48f),
                 ),
             ),
         )
