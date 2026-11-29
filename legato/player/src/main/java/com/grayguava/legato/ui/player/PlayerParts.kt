@@ -152,6 +152,11 @@ public fun PlayerBackdrop(
     modifier: Modifier = Modifier,
     animate: Boolean = true,
     fullCover: Boolean = false,
+    /**
+     * Room left above the full cover for the status bar, the grab handle and the
+     * "Playing from" line, filled by the blurred backdrop before the cover fades in.
+     */
+    topInset: Dp = 0.dp,
     playing: Boolean = false,
     /** Where the song sits in the queue, so a sharper copy of its cover swaps in place. */
     index: Int = 0,
@@ -168,16 +173,19 @@ public fun PlayerBackdrop(
             CoverSwap(CoverShown(artworkUrl, index, songId)) { url, motion ->
                 // The cover is a square, the shape the art arrives in: full width,
                 // never scaled past it to fill the taller area below, which cut its
-                // sides off. It fades out over its lower half into the backdrop,
-                // with a light scrim at the top so the status line stays readable.
+                // sides off. It starts below the status bar and the "Playing from"
+                // line, fading in from the blur left there, and fades out over its
+                // lower half into the backdrop.
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = if (fullCoverVisible) 1f else 0f }) {
                 val height = maxWidth
                 val fade = fadeFrom(seed).coerceAtMost(height * 0.5f)
                 val share = (fade / height).coerceIn(0f, 0.85f)
                 val solidTo = 1f - share
+                val rise = (FULL_COVER_RISE / height).coerceIn(0f, 0.4f)
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .padding(top = topInset)
                         .height(height)
                         .then(motion)
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -188,7 +196,8 @@ public fun PlayerBackdrop(
                                     *Array(FADE_CURVE_STOPS + 1) { i ->
                                         val t = i / FADE_CURVE_STOPS.toFloat()
                                         val gone = if (share > 0f && t > solidTo) smootherStep((t - solidTo) / share) else 0f
-                                        t to Color.Black.copy(alpha = 1f - gone)
+                                        val arriving = if (rise > 0f && t < rise) 1f - smootherStep(t / rise) else 0f
+                                        t to Color.Black.copy(alpha = (1f - gone) * (1f - arriving))
                                     },
                                 ),
                                 blendMode = BlendMode.DstIn,
@@ -200,8 +209,22 @@ public fun PlayerBackdrop(
                         Modifier.matchParentSize(),
                         shape = RectangleShape,
                     )
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.2f to Color.Transparent)))
                 }
+                // A light scrim over the status line: solid across the blur, then gone
+                // as the cover's own top comes in.
+                val scrimSolid = (topInset / (topInset + FULL_COVER_RISE)).coerceIn(0f, 1f)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(topInset + FULL_COVER_RISE)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.35f),
+                                scrimSolid to Color.Black.copy(alpha = 0.35f),
+                                1f to Color.Transparent,
+                            ),
+                        ),
+                )
                 }
             }
         }
@@ -238,8 +261,9 @@ private fun UpgradingArtwork(
     }
 }
 
-/** How long the full-screen cover's fade is. */
+/** How long the full-screen cover's fade is, and how far its top fades in under the blur. */
 private val FULL_COVER_FADE = 265.dp
+private val FULL_COVER_RISE = 56.dp
 
 /** How many stops a gradient following [smootherStep] is cut into: enough that the straight spans between them neither band nor show the curve as facets over a tall fade. */
 private const val FADE_CURVE_STOPS = 16

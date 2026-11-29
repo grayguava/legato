@@ -411,6 +411,11 @@ public fun PlayerLayout(
     // Full-screen cover only fits the layouts built around a plain square cover.
     val fullCover = !landscape && pane == Pane.COVER
     var playerCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    // The cover starts below the status bar, the grab handle and the "Playing from"
+    // line: the blurred backdrop keeps that room and fades into the cover's top.
+    val coverTopInset = if (docked) 0.dp
+    else with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() } + HANDLE_ROOM + STATUS_ROOM
+    val coverTopPx = with(LocalDensity.current) { coverTopInset.toPx() }
 
     // The plain cover flies, square or edge to edge.
     val fullStyle = !landscape
@@ -457,8 +462,8 @@ public fun PlayerLayout(
     }
     /**
      * The full cover, in the root. An edge-to-edge one is the player's backdrop art: a
-     * square as wide as the screen, across the top, which is how the backdrop draws it,
-     * so the flight starts and ends exactly over it.
+     * square as wide as the screen, below the status bar and the "Playing from" line,
+     * which is how the backdrop draws it, so the flight starts and ends exactly over it.
      */
     fun bigCover(): androidx.compose.ui.geometry.Rect? {
         if (!fullStyle) return (com.grayguava.legato.ui.components.PlayerMorph.playerCover
@@ -466,7 +471,8 @@ public fun PlayerLayout(
         val c = playerCoords?.takeIf { it.isAttached } ?: return null
         val at = c.positionInRoot()
         val w = c.size.width.toFloat()
-        return androidx.compose.ui.geometry.Rect(at.x, at.y, at.x + w, at.y + w)
+        val top = at.y + coverTopPx
+        return androidx.compose.ui.geometry.Rect(at.x, top, at.x + w, top + w)
     }
     fun expandCover() {
         liftSettle?.cancel()
@@ -688,6 +694,7 @@ public fun PlayerLayout(
                     // While it flies the cover is drawn by the flight, not here as well.
                     fullCover = fullStyle,
                     fullCoverVisible = fullCover && !flight.active,
+                    topInset = coverTopInset,
                     playing = state.isPlaying,
                     index = state.currentIndex,
                     songId = current.videoId,
@@ -773,9 +780,9 @@ public fun PlayerLayout(
                     if (!state.ui.hideSongStatus) SongStatus(state.source)
                 }
                 // Grab handle. Docked, there's nothing to pull down: a button at the end folds the pane away.
-                Column(Modifier.fillMaxWidth().padding(top = if (docked) 0.dp else 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().padding(top = if (docked) 0.dp else HANDLE_TOP), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!docked) Box(
-                        Modifier.size(width = 40.dp, height = 5.dp).clip(CircleShape)
+                        Modifier.size(width = 40.dp, height = HANDLE_PILL).clip(CircleShape)
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f))
                             .clickable(onClick = actions.collapse),
                     )
@@ -1520,6 +1527,11 @@ private val DOCKED_ROOMY_HEIGHT = 720.dp
 
 /** Room kept at the top of the cover page for the "Playing from" line over it. */
 private val STATUS_ROOM = 40.dp
+
+/** The grab handle's gap above it and its own height; the cover art starts below both. */
+private val HANDLE_TOP = 6.dp
+private val HANDLE_PILL = 5.dp
+private val HANDLE_ROOM = HANDLE_TOP + HANDLE_PILL
 
 /** How long the lyrics view goes untouched before the controls slide away. */
 private const val LYRICS_FOCUS_MS = 5_000L
