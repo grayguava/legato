@@ -893,20 +893,24 @@ public fun PlayerLayout(
                                     .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f },
                             )
                         } else {
-                            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Artwork(
-                                    current.thumbnailUrl.artworkAt(ROW_ART_PX),
-                                    Modifier.size(64.dp)
-                                        // Not while parked out of sight: that place isn't where it shows.
-                                        .onGloballyPositioned { if (!hidden) { smallCover = it.boundsInRoot(); flight.lastSmall = smallCover } }
-                                        .graphicsLayer { alpha = if (flight.active) 0f else 1f }
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable(onClickLabel = "Show the cover") { expandCover() },
-                                    RoundedCornerShape(10.dp),
-                                )
-                                Spacer(Modifier.width(14.dp))
-                                Row(Modifier.weight(1f).graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }, verticalAlignment = Alignment.CenterVertically) {
-                                    TitleRow(current, isLiked, onLike = { LibraryStore.setLiked(current, !isLiked) }, onMore = { bounds -> menuAnchorRect = bounds; showMenu = true }, compact = true)
+                            // Art, title, like and menu over the lists. On the lyrics
+                            // view it can sit under the words instead, nearer the thumb.
+                            val details: @Composable () -> Unit = {
+                                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Artwork(
+                                        current.thumbnailUrl.artworkAt(ROW_ART_PX),
+                                        Modifier.size(64.dp)
+                                            // Not while parked out of sight: that place isn't where it shows.
+                                            .onGloballyPositioned { if (!hidden) { smallCover = it.boundsInRoot(); flight.lastSmall = smallCover } }
+                                            .graphicsLayer { alpha = if (flight.active) 0f else 1f }
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(onClickLabel = "Show the cover") { expandCover() },
+                                        RoundedCornerShape(10.dp),
+                                    )
+                                    Spacer(Modifier.width(14.dp))
+                                    Row(Modifier.weight(1f).graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }, verticalAlignment = Alignment.CenterVertically) {
+                                        TitleRow(current, isLiked, onLike = { LibraryStore.setLiked(current, !isLiked) }, onMore = { bounds -> menuAnchorRect = bounds; showMenu = true }, compact = true)
+                                    }
                                 }
                             }
                             // Between lyrics and queue the new list slides up from below on a soft
@@ -917,6 +921,8 @@ public fun PlayerLayout(
                             val list = pane.takeIf { it != Pane.COVER }
                                 ?: if (flight.following) returnPane?.let { runCatching { Pane.valueOf(it) }.getOrNull() }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
                                 else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
+                            val detailsBelow = list == Pane.LYRICS && state.ui.lyricsHeaderBottom
+                            if (!detailsBelow) details()
                             val toQueue = remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
                             LaunchedEffect(list, state.ui.reduceAnimation) {
                                 val target = if (list == Pane.QUEUE) 1f else 0f
@@ -986,6 +992,7 @@ public fun PlayerLayout(
                                     }
                                 }
                             }
+                            if (detailsBelow) details()
                         }
                     }
                 }

@@ -931,6 +931,15 @@ private fun settingsSections(
                 Entry("Lyrics take the screen", "hide controls idle focus fullscreen lyrics auto") {
                     ToggleRow("Lyrics take the screen", ui.lyricsFocus, { v -> AppSettings.updateUi { it.copy(lyricsFocus = v) } }, summary = "On the lyrics view, the controls slide away after a few seconds untouched. Touch or swipe to bring them back.", icon = SfIcons.Lyrics)
                 },
+                Entry("Song details at the bottom", "title artist like menu header lyrics under below move") {
+                    ToggleRow(
+                        "Song details at the bottom",
+                        ui.lyricsHeaderBottom,
+                        { v -> AppSettings.updateUi { it.copy(lyricsHeaderBottom = v) } },
+                        summary = "On the lyrics view, the artwork, title, like and menu sit under the words instead of above them",
+                        icon = SfIcons.ChevronDown,
+                    )
+                },
                 Entry("Prioritize word-by-word lyrics", "word synced karaoke exact search order") {
                     ToggleRow(
                         "Prioritize word-by-word lyrics",
