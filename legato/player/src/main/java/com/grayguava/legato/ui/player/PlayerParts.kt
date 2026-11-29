@@ -303,10 +303,11 @@ private fun fadeFrom(seed: Color?): Dp {
 
 /**
  * The cover itself behind the player, blurred smooth, the way the album and
- * playlist pages' headers show it: all of its colours blend into each other
- * rather than a few picked out as patches. It sits on the song's own tone, so
- * a dark cover still carries some colour, drifts and zooms slowly while
- * [moving], and darkens toward the bottom for the title and controls.
+ * playlist pages' headers show it. It keeps the cover's own run of colours from
+ * top to bottom, only softened: a sky stays over the sky and a sunset under it,
+ * rather than one average tone washed over the whole screen. It sits on the
+ * song's own tone, so a dark cover still carries some colour, drifts and zooms
+ * slowly while [moving], and darkens toward the bottom for the title and controls.
  * The cover is drawn tiny and stretched, which blends its colours on its
  * own, then blurred; before Android 12, which has no blur, the stretch alone does it.
  */
@@ -343,10 +344,12 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
             Box(
                 Modifier.fillMaxSize()
                     .graphicsLayer {
-                        val s = 1.45f + 0.07f * sin(t * 0.21f)
+                        // Barely zoomed: the whole cover keeps its place on the screen, so
+                        // its top colours sit at the top and its bottom ones at the bottom.
+                        val s = 1.08f + 0.03f * sin(t * 0.21f)
                         scaleX = s; scaleY = s
-                        translationX = size.width * 0.05f * sin(t * 0.13f)
-                        translationY = size.height * 0.04f * cos(t * 0.11f)
+                        translationX = size.width * 0.02f * sin(t * 0.13f)
+                        translationY = size.height * 0.015f * cos(t * 0.11f)
                         // A little of the song's tone under it shows through, so a dark cover isn't black.
                         alpha = 0.9f
                     }
@@ -397,9 +400,10 @@ private suspend fun coverBlurArt(context: android.content.Context, url: String):
     val small = android.graphics.Bitmap.createScaledBitmap(bmp, COVER_BLUR_PX, COVER_BLUR_PX, true)
     val px = IntArray(COVER_BLUR_PX * COVER_BLUR_PX)
     small.getPixels(px, 0, COVER_BLUR_PX, 0, 0, COVER_BLUR_PX, COVER_BLUR_PX)
-    // Softened in place, so even a cover split hard in two comes out as one gradual
-    // fade, whether or not the blur effect below is there to help.
-    softenSquare(px, COVER_BLUR_PX, radius = 5, passes = 3)
+    // Softened just enough to hide the pixels, not enough to average the whole cover
+    // into one tone: a hard edge still comes out a gradual fade, but the sky and the
+    // sunset under it stay their own colours, whether or not the blur below helps.
+    softenSquare(px, COVER_BLUR_PX, radius = 2, passes = 2)
     small.setPixels(px, 0, COVER_BLUR_PX, 0, 0, COVER_BLUR_PX, COVER_BLUR_PX)
     return small.asImageBitmap()
 }
