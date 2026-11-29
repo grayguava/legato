@@ -410,10 +410,7 @@ public fun PlayerLayout(
     val landscape = !docked && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Full-screen cover only fits the layouts built around a plain square cover.
     val fullCover = !landscape && pane == Pane.COVER
-    // Where the cover area ends, measured from the top of the player, so a
-    // full-screen cover can run down to the title on any screen height.
     var playerCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
-    var coverBottomPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
 
     // The plain cover flies, square or edge to edge.
     val fullStyle = !landscape
@@ -458,11 +455,10 @@ public fun PlayerLayout(
         val at = paneCoords?.takeIf { it.isAttached }?.positionInRoot() ?: return flight.lastSmall
         return androidx.compose.ui.geometry.Rect(at.x, at.y + headerInset, at.x + headerCover, at.y + headerInset + headerCover)
     }
-    val bleedOverlap = with(LocalDensity.current) { 44.dp.toPx() }
     /**
      * The full cover, in the root. An edge-to-edge one is the player's backdrop art: a
-     * square as tall as the art, across the top and cut at the sides by the screen, which
-     * is how the backdrop crops it, so the flight starts and ends exactly over it.
+     * square as wide as the screen, across the top, which is how the backdrop draws it,
+     * so the flight starts and ends exactly over it.
      */
     fun bigCover(): androidx.compose.ui.geometry.Rect? {
         if (!fullStyle) return (com.grayguava.legato.ui.components.PlayerMorph.playerCover
@@ -470,8 +466,7 @@ public fun PlayerLayout(
         val c = playerCoords?.takeIf { it.isAttached } ?: return null
         val at = c.positionInRoot()
         val w = c.size.width.toFloat()
-        val h = maxOf(w / 0.9f, coverBottomPx + bleedOverlap)
-        return androidx.compose.ui.geometry.Rect(at.x + (w - h) / 2f, at.y, at.x + (w + h) / 2f, at.y + h)
+        return androidx.compose.ui.geometry.Rect(at.x, at.y, at.x + w, at.y + w)
     }
     fun expandCover() {
         liftSettle?.cancel()
@@ -693,7 +688,6 @@ public fun PlayerLayout(
                     // While it flies the cover is drawn by the flight, not here as well.
                     fullCover = fullStyle,
                     fullCoverVisible = fullCover && !flight.active,
-                    fullCoverBottom = with(LocalDensity.current) { coverBottomPx.takeIf { it > 0f }?.toDp() },
                     playing = state.isPlaying,
                     index = state.currentIndex,
                     songId = current.videoId,
@@ -867,12 +861,7 @@ public fun PlayerLayout(
                                         ArtworkSwipeArea(
                                             onSwipeNext = actions.next,
                                             onSwipePrevious = actions.previous,
-                                            modifier = Modifier.fillMaxSize().onGloballyPositioned { c ->
-                                                val root = playerCoords ?: return@onGloballyPositioned
-                                                if (root.isAttached && c.isAttached) {
-                                                    coverBottomPx = root.localPositionOf(c, androidx.compose.ui.geometry.Offset(0f, c.size.height.toFloat())).y
-                                                }
-                                            },
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     else ->
                                         ArtworkPane(
@@ -906,8 +895,8 @@ public fun PlayerLayout(
                             val list = pane.takeIf { it != Pane.COVER }
                                 ?: if (flight.following) returnPane?.let { runCatching { Pane.valueOf(it) }.getOrNull() }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
                                 else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
-                            // Art, title, like and menu over the lists. On the lyrics view it
-                            // can sit under the words instead, nearer the thumb.
+                            // Art, title, like and menu over the lists; on the lyrics
+                            // view they sit under the words, nearer the thumb.
                             val details: @Composable () -> Unit = {
                                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Artwork(
@@ -926,8 +915,7 @@ public fun PlayerLayout(
                                     }
                                 }
                             }
-                            val detailsBelow = list == Pane.LYRICS && state.ui.lyricsHeaderBottom
-                            if (!detailsBelow) details()
+                            if (list != Pane.LYRICS) details()
                             val toQueue = remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
                             LaunchedEffect(list, state.ui.reduceAnimation) {
                                 val target = if (list == Pane.QUEUE) 1f else 0f
@@ -999,7 +987,7 @@ public fun PlayerLayout(
                                     }
                                 }
                             }
-                            if (detailsBelow) details()
+                            if (list == Pane.LYRICS) details()
                         }
                     }
                 }
@@ -1077,7 +1065,13 @@ public fun PlayerLayout(
                 val lyricAt: ((Long) -> String?)? = if (state.ui.lyricScrubPreview && synced != null) {
                     { ms -> synced.lines.lastOrNull { it.startMs <= ms + offsetMs }?.text?.takeIf { it.isNotBlank() } }
                 } else null
-                SeekBar(position, buffered, state.durationMs, onSeek = actions.seekTo, modifier = Modifier.padding(top = dims.tight).offset(y = -dims.seekLift), lyricAt = lyricAt)
+                // In the lyrics view the song details hang under the words, so the bar
+                // comes down to keep its gap to them the same as to the transport buttons.
+                SeekBar(
+                    position, buffered, state.durationMs, onSeek = actions.seekTo,
+                    modifier = Modifier.padding(top = dims.tight).offset(y = -dims.seekLift + (if (pane == Pane.LYRICS) 8.dp else 0.dp)),
+                    lyricAt = lyricAt,
+                )
                 Spacer(Modifier.height(dims.afterSeek))
                 PlayerControls(
                     isPlaying = state.isPlaying,

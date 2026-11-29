@@ -278,8 +278,6 @@ public data class InterfaceSettings(
     val blurLyrics: Boolean = true,
     /** On the lyrics view, the controls slide away after a few seconds untouched, leaving the lyrics. */
     val lyricsFocus: Boolean = true,
-    /** On the lyrics view, the artwork, title, like and menu sit under the words instead of above them. */
-    val lyricsHeaderBottom: Boolean = false,
     val statsForNerds: Boolean = false,
     val recentsAsGrid: Boolean = false,
     /** Apple's Liquid Glass on Android 13+; the app's smoke glass otherwise. */

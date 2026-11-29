@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The compact song details row on the lyrics view: over the words, or under them when asked. */
+/** The compact song details row on the lyrics view sits under the words. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
@@ -49,25 +49,18 @@ class LyricsHeaderTest {
         }.coroutineContext(Dispatchers.Unconfined).build())
     }
 
-    @Test fun theDetailsSitOverTheWordsByDefault() = open(lyricsHeaderBottom = false) { title ->
-        assertTrue("Details should be in the top half, not at ${title.top}", title.top < compose.onRoot().fetchSemanticsNode().boundsInRoot.height * 0.5f)
-    }
-
-    @Test fun theDetailsCanSitUnderTheWords() = open(lyricsHeaderBottom = true) { title ->
+    @Test fun theDetailsSitUnderTheWords() = open { title ->
         assertTrue("Details should be in the bottom half, not at ${title.top}", title.top > compose.onRoot().fetchSemanticsNode().boundsInRoot.height * 0.5f)
     }
 
-    private fun open(
-        lyricsHeaderBottom: Boolean,
-        check: (androidx.compose.ui.geometry.Rect) -> Unit,
-    ) {
+    private fun open(check: (androidx.compose.ui.geometry.Rect) -> Unit) {
         val song = Song("test", "Test track", "Test artist", "https://covers.invalid/test.jpg", "3:00")
         val state = PlayerUiState(
             song = song, isPlaying = true, isBuffering = false, hasNext = true,
             shuffle = false, repeatMode = Player.REPEAT_MODE_OFF, durationMs = 180_000,
             lyrics = LyricsState.NotFound, queue = listOf(song), currentIndex = 0, upNext = emptyList(),
             sound = SoundSettings(), source = null,
-            ui = InterfaceSettings(liquidGlass = false, reduceAnimation = true, lyricsHeaderBottom = lyricsHeaderBottom),
+            ui = InterfaceSettings(liquidGlass = false, reduceAnimation = true),
         )
         compose.setContent {
             LegatoTheme {
