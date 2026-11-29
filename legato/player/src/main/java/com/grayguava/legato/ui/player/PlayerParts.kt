@@ -936,25 +936,25 @@ public fun ArtworkSwipeArea(
     modifier: Modifier = Modifier,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
 ) {
-    val threshold = with(LocalDensity.current) { 96.dp.toPx() }
-    var dx by remember { mutableFloatStateOf(0f) }
-    Box(
-        modifier.pointerInput(Unit) {
-            detectHorizontalDragGestures(
-                onDragStart = { dx = 0f },
-                onDragEnd = {
-                    when {
-                        dx < -threshold -> onSwipeNext()
-                        dx > threshold -> onSwipePrevious()
-                    }
-                },
-            ) { change, amount ->
-                change.consume()
-                dx += amount
+    Box(modifier.swipeTracks(onNext = onSwipeNext, onPrevious = onSwipePrevious), content = content)
+}
+
+/** A sideways drag past a thumb's reach skips tracks: left is next, right is the one before. */
+internal fun Modifier.swipeTracks(onNext: () -> Unit, onPrevious: () -> Unit): Modifier = pointerInput(onNext, onPrevious) {
+    val threshold = 96.dp.toPx()
+    var dx = 0f
+    detectHorizontalDragGestures(
+        onDragStart = { dx = 0f },
+        onDragEnd = {
+            when {
+                dx < -threshold -> onNext()
+                dx > threshold -> onPrevious()
             }
         },
-        content = content,
-    )
+    ) { change, amount ->
+        change.consume()
+        dx += amount
+    }
 }
 
 /**

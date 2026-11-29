@@ -504,6 +504,9 @@ public fun PlayerLayout(
             else -> paneName = next.name
         }
     }
+    // Back from the words or the queue goes to the cover, not out of the player:
+    // the mini player is the next back from there.
+    androidx.activity.compose.BackHandler(enabled = pane != Pane.COVER) { expandCover() }
     // Flies the cover to wherever its new place turns out to be, once that's laid out.
     LaunchedEffect(flight.runs) {
         if (flight.runs == 0) return@LaunchedEffect
@@ -729,6 +732,8 @@ public fun PlayerLayout(
                                 synced = state.ui.syncedLyrics,
                                 blur = state.ui.blurLyrics,
                                 shareSong = current,
+                                onSwipeNext = actions.next,
+                                onSwipePrevious = actions.previous,
                                 onSyncLine = syncLine,
                                 playing = lyricsPlaying,
                                 seeks = lyricsSeeks,
@@ -893,26 +898,6 @@ public fun PlayerLayout(
                                     .graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f },
                             )
                         } else {
-                            // Art, title, like and menu over the lists. On the lyrics
-                            // view it can sit under the words instead, nearer the thumb.
-                            val details: @Composable () -> Unit = {
-                                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Artwork(
-                                        current.thumbnailUrl.artworkAt(ROW_ART_PX),
-                                        Modifier.size(64.dp)
-                                            // Not while parked out of sight: that place isn't where it shows.
-                                            .onGloballyPositioned { if (!hidden) { smallCover = it.boundsInRoot(); flight.lastSmall = smallCover } }
-                                            .graphicsLayer { alpha = if (flight.active) 0f else 1f }
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable(onClickLabel = "Show the cover") { expandCover() },
-                                        RoundedCornerShape(10.dp),
-                                    )
-                                    Spacer(Modifier.width(14.dp))
-                                    Row(Modifier.weight(1f).graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }, verticalAlignment = Alignment.CenterVertically) {
-                                        TitleRow(current, isLiked, onLike = { LibraryStore.setLiked(current, !isLiked) }, onMore = { bounds -> menuAnchorRect = bounds; showMenu = true }, compact = true)
-                                    }
-                                }
-                            }
                             // Between lyrics and queue the new list slides up from below on a soft
                             // spring while the old one lifts a little and fades, under a still header.
                             // Both stay composed once shown, and only their layers move: switching
@@ -921,6 +906,38 @@ public fun PlayerLayout(
                             val list = pane.takeIf { it != Pane.COVER }
                                 ?: if (flight.following) returnPane?.let { runCatching { Pane.valueOf(it) }.getOrNull() }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
                                 else runCatching { Pane.valueOf(lastList) }.getOrDefault(Pane.LYRICS)
+                            // Art, title, like and menu over the lists. On the lyrics view it can
+                            // sit under the words instead, nearer the thumb; the words' source
+                            // stays just above it either way.
+                            val lyricsSource = (state.lyrics as? LyricsState.Found)?.lyrics?.source
+                            val details: @Composable () -> Unit = {
+                                Column(Modifier.fillMaxWidth()) {
+                                    if (list == Pane.LYRICS && !lyricsSource.isNullOrBlank()) {
+                                        Text(
+                                            "Lyrics from $lyricsSource",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                    }
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Artwork(
+                                            current.thumbnailUrl.artworkAt(ROW_ART_PX),
+                                            Modifier.size(64.dp)
+                                                // Not while parked out of sight: that place isn't where it shows.
+                                                .onGloballyPositioned { if (!hidden) { smallCover = it.boundsInRoot(); flight.lastSmall = smallCover } }
+                                                .graphicsLayer { alpha = if (flight.active) 0f else 1f }
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable(onClickLabel = "Show the cover") { expandCover() },
+                                            RoundedCornerShape(10.dp),
+                                        )
+                                        Spacer(Modifier.width(14.dp))
+                                        Row(Modifier.weight(1f).graphicsLayer { alpha = if (flight.active && bigTitle != null) 0f else 1f }, verticalAlignment = Alignment.CenterVertically) {
+                                            TitleRow(current, isLiked, onLike = { LibraryStore.setLiked(current, !isLiked) }, onMore = { bounds -> menuAnchorRect = bounds; showMenu = true }, compact = true)
+                                        }
+                                    }
+                                }
+                            }
                             val detailsBelow = list == Pane.LYRICS && state.ui.lyricsHeaderBottom
                             if (!detailsBelow) details()
                             val toQueue = remember { androidx.compose.animation.core.Animatable(if (list == Pane.QUEUE) 1f else 0f) }
@@ -968,6 +985,8 @@ public fun PlayerLayout(
                                             synced = state.ui.syncedLyrics,
                                             blur = state.ui.blurLyrics,
                                             shareSong = current,
+                                            onSwipeNext = actions.next,
+                                            onSwipePrevious = actions.previous,
                                             onSyncLine = syncLine,
                                             playing = lyricsPlaying,
                                             seeks = lyricsSeeks,

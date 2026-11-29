@@ -31,6 +31,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Close
@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.lyrics.LyricGap
@@ -120,8 +121,11 @@ public fun LyricsView(
     blur: Boolean = true,
     /** Long-press on a line: it's being sung now, so the song's lyrics move to match. */
     onSyncLine: ((Long) -> Unit)? = null,
-    /** The song, for sharing its lines as a lyric card; no share button without it. */
+    /** The song, for sharing its lines as a lyric card; no picking without it. */
     shareSong: com.grayguava.legato.base.model.Song? = null,
+    /** A sideways swipe skips tracks, as on the cover: left is next, right the one before. */
+    onSwipeNext: () -> Unit = {},
+    onSwipePrevious: () -> Unit = {},
     /** The intent to play (true through a buffer stall), so the sync clock coasts rather than snapping back. */
     playing: () -> Boolean = { true },
     /** Rises on each seek or skip, so the sync clock takes those jumps cleanly. */
@@ -134,12 +138,12 @@ public fun LyricsView(
     var sharing by remember { mutableStateOf<Pair<com.grayguava.legato.base.model.Song, List<String>>?>(null) }
     var shareStartAt by remember { mutableStateOf(-1) }
     // Synced lines picked for a lyric card, by index; picking starts with a
-    // long press on a line (or the share button) and ends with Cancel or Share.
+    // long press on a line and ends with Cancel or Share.
     val syncedLines = ((state as? LyricsState.Found)?.lyrics as? Lyrics.Synced)?.lines
     val selection = remember(syncedLines) { androidx.compose.runtime.mutableStateListOf<Int>() }
     // The picked lines handed to the card sheet, frozen when Share was pressed.
     var sharingPicked by remember { mutableStateOf<Pair<com.grayguava.legato.base.model.Song, List<String>>?>(null) }
-    Box(modifier) {
+    Box(modifier.swipeTracks(onNext = onSwipeNext, onPrevious = onSwipePrevious)) {
         when (state) {
             is LyricsState.Loading -> Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 SettingUpBadge()
@@ -159,7 +163,7 @@ public fun LyricsView(
             is LyricsState.Found -> when (val lyrics = state.lyrics) {
                 is Lyrics.Synced ->
                     if (synced) SyncedLyrics(
-                        lyrics.lines, position, onSeek, blur, lyrics.source, onSyncLine, playing, seeks,
+                        lyrics.lines, position, onSeek, blur, onSyncLine, playing, seeks,
                         selection = selection.takeIf { shareSong != null },
                         onShareSelection = shareSong?.let { song ->
                             {
@@ -169,12 +173,32 @@ public fun LyricsView(
                             }
                         },
                     )
-                    else PlainLyrics(lyrics.lines.joinToString("\n") { it.text }, lyrics.source, note = null)
-                is Lyrics.Plain -> PlainLyrics(lyrics.text, lyrics.source)
+                    else PlainLyrics(
+                        lyrics.lines.joinToString("\n") { it.text },
+                        note = null,
+                        // No lines to pick here: a long press shares the song's words whole.
+                        onLongPress = shareSong?.let { song ->
+                            {
+                                val timed = lyrics.lines.filter { it.text.isNotBlank() }.map { it.text.trim() to it.startMs }
+                                shareStartAt = timed.indexOfLast { it.second <= position() }
+                                sharing = song to timed.map { it.first }
+                            }
+                        },
+                    )
+                is Lyrics.Plain -> PlainLyrics(
+                    lyrics.text,
+                    onLongPress = shareSong?.let { song ->
+                        {
+                            shareStartAt = -1
+                            sharing = song to lyrics.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        }
+                    },
+                )
             }
         }
         val found = (state as? LyricsState.Found)?.lyrics
-        if (found != null) {
+        // The one button the page keeps: romanization, for synced words in another script.
+        if (found is Lyrics.Synced && Romanizer.available) {
             AnimatedVisibility(
                 visible = controlsVisible,
                 enter = fadeIn(tween(220)),
@@ -184,34 +208,9 @@ public fun LyricsView(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // Turn romanized lines (Latin letters under another script) on or off from the page.
-                    if (found is Lyrics.Synced && Romanizer.available) {
-                        val romanizeOn = AppSettings.lyrics.collectAsState().value.romanize
-                        LyricActionButton(Icons.Rounded.Translate, if (romanizeOn) "Turn off romanization" else "Show romanized lyrics", active = romanizeOn) {
-                            AppSettings.updateLyrics { it.copy(romanize = !it.romanize) }
-                        }
-                    }
-                    if (shareSong != null) {
-                        // Lines with words in them (synced lyrics carry empty ones for the gaps), with
-                        // their start times so the sheet can open on the line being sung.
-                        val timed = remember(found) {
-                            when (found) {
-                                is Lyrics.Synced -> found.lines.filter { it.text.isNotBlank() }.map { it.text.trim() to it.startMs }
-                                is Lyrics.Plain -> found.text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { it to -1L }
-                            }
-                        }
-                        val lines = remember(timed) { timed.map { it.first } }
-                        LyricActionButton(Icons.Rounded.FormatQuote, "Share lyrics") {
-                            val now = position()
-                            if (found is Lyrics.Synced && synced) {
-                                // Start picking on the page itself, from the line being sung.
-                                selection.clear()
-                                selection.add(found.lines.indexOfLast { it.startMs <= now }.coerceAtLeast(0))
-                            } else {
-                                shareStartAt = if (found is Lyrics.Synced) timed.indexOfLast { it.second <= now } else -1
-                                sharing = shareSong to lines
-                            }
-                        }
+                    val romanizeOn = AppSettings.lyrics.collectAsState().value.romanize
+                    LyricActionButton(Icons.Rounded.Translate, if (romanizeOn) "Turn off romanization" else "Show romanized lyrics", active = romanizeOn) {
+                        AppSettings.updateLyrics { it.copy(romanize = !it.romanize) }
                     }
                 }
             }
@@ -270,8 +269,19 @@ private fun LyricActionButton(icon: ImageVector, description: String, active: Bo
 }
 
 @Composable
-private fun PlainLyrics(text: String, source: String, note: String? = "These lyrics aren't synced to the music.") {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp)) {
+private fun PlainLyrics(
+    text: String,
+    note: String? = "These lyrics aren't synced to the music.",
+    /** A long press opens the lyric card for the whole song. */
+    onLongPress: (() -> Unit)? = null,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp).then(
+            if (onLongPress != null) Modifier.pointerInput(onLongPress) {
+                detectTapGestures(onLongPress = { onLongPress() })
+            } else Modifier,
+        ),
+    ) {
         if (note != null) {
             Text(
                 note,
@@ -305,7 +315,6 @@ private fun PlainLyrics(text: String, source: String, note: String? = "These lyr
             }
         }
         Text(shown, Modifier.fillMaxWidth(), style = style.copy(fontSize = style.fontSize * 0.8f, lineHeight = style.lineHeight * 0.85f))
-        Credit(source)
     }
 }
 
@@ -322,7 +331,6 @@ private fun SyncedLyrics(
     position: () -> Long,
     onSeek: (Long) -> Unit,
     blur: Boolean,
-    source: String,
     onSyncLine: ((Long) -> Unit)? = null,
     playing: () -> Boolean = { true },
     seeks: () -> Long = { 0L },
@@ -489,7 +497,6 @@ private fun SyncedLyrics(
                 }
                 }
             }
-            item(key = "credit") { Credit(source) }
         }
 
         AnimatedVisibility(
@@ -1066,22 +1073,6 @@ private fun IntroDots(visible: Boolean) {
             }
         }
     }
-}
-
-@Composable
-private fun Credit(source: String) {
-    Spacer(Modifier.height(24.dp))
-    Text(
-        "Lyrics from $source",
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        "Long-press a line to share it on a card. Out of time? Pick the line being sung and tap sync.",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-        modifier = Modifier.padding(top = 4.dp),
-    )
 }
 
 private const val RESUME_FOLLOW_MS = 3_000L
