@@ -143,8 +143,8 @@ import coil3.request.allowHardware
 
 /**
  * The full player's backdrop, in the style chosen in settings. With
- * [fullCover] the artwork itself runs edge to edge across the top and fades
- * into the background below it.
+ * [fullCover] the artwork itself runs edge to edge across the top, a square
+ * as the covers arrive, and fades into the background below it.
  */
 @Composable
 public fun PlayerBackdrop(
@@ -152,8 +152,6 @@ public fun PlayerBackdrop(
     modifier: Modifier = Modifier,
     animate: Boolean = true,
     fullCover: Boolean = false,
-    /** Where the player's cover area ends, from the top; the full cover runs a little past it. */
-    fullCoverBottom: Dp? = null,
     playing: Boolean = false,
     /** Where the song sits in the queue, so a sharper copy of its cover swaps in place. */
     index: Int = 0,
@@ -168,13 +166,13 @@ public fun PlayerBackdrop(
         CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize())
         if (fullCover) {
             CoverSwap(CoverShown(artworkUrl, index, songId)) { url, motion ->
-                // The cover runs from the top down to just behind the title and
-                // fades out there into whatever backdrop is below it, with a light
-                // scrim at the top so the status line stays readable. It's never
-                // shorter than it is wide; taller, it's cropped at the sides.
+                // The cover is a square, the shape the art arrives in: full width,
+                // never scaled past it to fill the taller area below, which cut its
+                // sides off. It fades out over its lower half into the backdrop,
+                // with a light scrim at the top so the status line stays readable.
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = if (fullCoverVisible) 1f else 0f }) {
-                val height = maxOf(maxWidth / 0.9f, (fullCoverBottom ?: 0.dp) + FULL_COVER_OVERLAP)
-                val fade = fadeFrom(seed)
+                val height = maxWidth
+                val fade = fadeFrom(seed).coerceAtMost(height * 0.5f)
                 val share = (fade / height).coerceIn(0f, 0.85f)
                 val solidTo = 1f - share
                 Box(
@@ -240,8 +238,7 @@ private fun UpgradingArtwork(
     }
 }
 
-/** How far a full-screen cover runs past its area, under the title, and how long its fade is. */
-private val FULL_COVER_OVERLAP = 44.dp
+/** How long the full-screen cover's fade is. */
 private val FULL_COVER_FADE = 265.dp
 
 /** How many stops a gradient following [smootherStep] is cut into: enough that the straight spans between them neither band nor show the curve as facets over a tall fade. */
