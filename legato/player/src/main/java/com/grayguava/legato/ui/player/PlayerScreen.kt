@@ -414,7 +414,7 @@ public fun PlayerLayout(
     // The cover starts below the status bar, the grab handle and the "Playing from"
     // line: the blurred backdrop keeps that room and fades into the cover's top.
     val coverTopInset = if (docked) 0.dp
-    else with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() } + HANDLE_ROOM + STATUS_ROOM
+    else with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() } + HANDLE_ROOM + STATUS_ROOM + COVER_DROP
     val coverTopPx = with(LocalDensity.current) { coverTopInset.toPx() }
 
     // The plain cover flies, square or edge to edge.
@@ -1527,6 +1527,9 @@ private val DOCKED_ROOMY_HEIGHT = 720.dp
 
 /** Room kept at the top of the cover page for the "Playing from" line over it. */
 private val STATUS_ROOM = 40.dp
+
+/** How far the full cover sits below the "Playing from" line, giving the top a longer fade. */
+private val COVER_DROP = 14.dp
 
 /** The grab handle's gap above it and its own height; the cover art starts below both. */
 private val HANDLE_TOP = 6.dp
