@@ -198,14 +198,17 @@ public data class PlaybackSettings(
      * Carry the signal to the output as 32-bit float. With float output on, the
      * decoder is asked for high-res PCM rather than 16-bit (Android 12+ FLAC
      * decoders oblige), so a 24-bit source keeps its precision to the mixer
-     * instead of being cut to 16-bit at the decoder. On by default for
-     * end-to-end hi-res; a device whose mixer dislikes float can turn it off and
-     * fall back to dithered 16-bit.
+     * instead of being cut to 16-bit at the decoder. Off by default: 16-bit PCM
+     * is what every mixer takes without a fuss, and a device that plays nice
+     * with float can turn it on.
      */
-    val floatOutput: Boolean = true,
+    val floatOutput: Boolean = false,
     val preferUsbDac: Boolean = true,
-    /** Slowly level every track toward the same loudness. */
-    val loudnessNormalization: Boolean = true,
+    /**
+     * Slowly level every track toward the same loudness. Off by default: the
+     * song as mastered, until someone asks for it.
+     */
+    val loudnessNormalization: Boolean = false,
     /**
      * Level songs on the phone's own speaker too. Off by default: there it
      * mostly turns loud masters down, and a small speaker needs the level.
