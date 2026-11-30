@@ -191,7 +191,7 @@ public fun PlayerBackdrop(
                 // The art the page has room for: the fade has to be over by the end of
                 // it, or a short, wide screen runs the cover on under the title.
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
-                val fade = fadeFrom(seed).coerceAtMost(visible * 0.42f)
+                val fade = fadeFrom(seed).coerceAtMost(visible * 0.36f)
                 val share = (fade / height).coerceIn(0f, 0.85f)
                 val solidTo = (visible / height) - share
                 // The top arrives from the blur over the same length as the bottom
