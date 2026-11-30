@@ -191,7 +191,7 @@ public fun PlayerBackdrop(
                 // The art the page has room for: the fade has to be over by the end of
                 // it, or a short, wide screen runs the cover on under the title.
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
-                val fade = fadeFrom(seed).coerceAtMost(visible * 0.36f)
+                val fade = fadeFrom(seed).coerceAtMost(visible * 0.16f)
                 // Each end is a share of that run: the top leaves a little quicker
                 // than the bottom, which has the title to clear. Both trimmed by
                 // the same further 15% on top of that.
