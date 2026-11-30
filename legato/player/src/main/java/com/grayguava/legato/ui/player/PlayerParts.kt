@@ -192,12 +192,14 @@ public fun PlayerBackdrop(
                 // it, or a short, wide screen runs the cover on under the title.
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
                 val fade = fadeFrom(seed).coerceAtMost(visible * 0.36f)
-                val share = (fade / height).coerceIn(0f, 0.85f)
+                // Each end is a share of that run: the top leaves a little quicker
+                // than the bottom, which has the title to clear.
+                val leave = fade * 0.90f
+                val arrive = fade * 0.85f
+                val share = (leave / height).coerceIn(0f, 0.85f)
                 val solidTo = (visible / height) - share
-                // The top arrives from the blur over the same length as the bottom
-                // leaves: the same long, eased run at both ends of the cover.
-                val riseRoom = fade
-                val rise = share
+                val riseRoom = arrive
+                val rise = (arrive / height).coerceIn(0f, 0.85f)
                 Box(
                     Modifier
                         .fillMaxWidth()
