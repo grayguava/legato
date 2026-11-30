@@ -1112,7 +1112,10 @@ public fun PlayerLayout(
                         second = inQueueNow,
                         animate = !state.ui.reduceAnimation,
                         firstFill = Color.Transparent,
-                        secondFill = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        // No fill of its own: the modes keep the cover behind them and
+                        // just wear a hairline, where a grey slab sat on every cover.
+                        secondFill = Color.Transparent,
+                        outline = Color.White.copy(alpha = 0.22f),
                         modifier = Modifier.weight(1f),
                         // Just where the sound is going: the icon, nothing to press,
                         // with the device named under it.

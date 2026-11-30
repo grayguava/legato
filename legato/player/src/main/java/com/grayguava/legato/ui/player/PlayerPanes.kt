@@ -407,6 +407,8 @@ public fun MorphPill(
     firstFill: Color,
     secondFill: Color,
     modifier: Modifier = Modifier,
+    /** A hairline round the pill while [second] shows, for a set that has no fill of its own. */
+    outline: Color = Color.Transparent,
     first: @Composable (enabled: Boolean) -> Unit,
     secondContent: @Composable (enabled: Boolean) -> Unit,
 ) {
@@ -428,6 +430,15 @@ public fun MorphPill(
             }
             drawPath(path, androidx.compose.ui.graphics.lerp(firstFill, secondFill, p))
             clipPath(path) { this@drawWithContent.drawContent() }
+            // The outline comes in with the second set and sits over the buttons' edge,
+            // so a transparent pill still reads as a pill on any cover.
+            if (outline.alpha > 0f && p > 0f) {
+                drawPath(
+                    path,
+                    color = outline.copy(alpha = outline.alpha * p),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                )
+            }
         },
         contentAlignment = Alignment.Center,
     ) {
