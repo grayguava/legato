@@ -191,13 +191,13 @@ public fun PlayerBackdrop(
                 // The art the page has room for: the fade has to be over by the end of
                 // it, or a short, wide screen runs the cover on under the title.
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
-                val fade = fadeFrom(seed).coerceAtMost(visible * 0.5f)
+                val fade = fadeFrom(seed).coerceAtMost(visible * 0.42f)
                 val share = (fade / height).coerceIn(0f, 0.85f)
                 val solidTo = (visible / height) - share
-                // The top fade runs with the cover rather than at a fixed length, so it
-                // stays a long, slow arrival on a big or low-density screen too.
-                val riseRoom = height * COVER_RISE_FRACTION
-                val rise = (riseRoom / height).coerceIn(0f, 0.4f)
+                // The top arrives from the blur over the same length as the bottom
+                // leaves: the same long, eased run at both ends of the cover.
+                val riseRoom = fade
+                val rise = share
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -280,9 +280,6 @@ private fun UpgradingArtwork(
 
 /** How long the full-screen cover's fade is, and how far its top fades in under the blur. */
 private val FULL_COVER_FADE = 265.dp
-
-/** How much of the cover's own height its top takes to fade in from the backdrop. */
-private const val COVER_RISE_FRACTION = 0.22f
 
 /**
  * How many stops a gradient following [smootherStep] is cut into. The curve is
