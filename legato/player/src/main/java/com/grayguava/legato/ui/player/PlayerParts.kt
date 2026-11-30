@@ -193,9 +193,10 @@ public fun PlayerBackdrop(
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
                 val fade = fadeFrom(seed).coerceAtMost(visible * 0.36f)
                 // Each end is a share of that run: the top leaves a little quicker
-                // than the bottom, which has the title to clear.
-                val leave = fade * 0.90f
-                val arrive = fade * 0.85f
+                // than the bottom, which has the title to clear. Both trimmed by
+                // the same further 15% on top of that.
+                val leave = fade * 0.90f * 0.85f
+                val arrive = fade * 0.85f * 0.85f
                 val share = (leave / height).coerceIn(0f, 0.85f)
                 val solidTo = (visible / height) - share
                 val riseRoom = arrive
