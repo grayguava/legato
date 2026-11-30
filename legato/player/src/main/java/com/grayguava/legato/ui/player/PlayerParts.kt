@@ -213,8 +213,8 @@ public fun PlayerBackdrop(
                                 Brush.verticalGradient(
                                     *Array(FADE_CURVE_STOPS + 1) { i ->
                                         val t = i / FADE_CURVE_STOPS.toFloat()
-                                        val gone = if (share > 0f && t > solidTo) thicken(((t - solidTo) / share).coerceAtMost(1f)) else 0f
-                                        val arriving = if (rise > 0f && t < rise) 1f - thicken(t / rise) else 0f
+                                        val gone = if (share > 0f && t > solidTo) smootherStep(((t - solidTo) / share).coerceAtMost(1f)) else 0f
+                                        val arriving = if (rise > 0f && t < rise) 1f - smootherStep(t / rise) else 0f
                                         t to Color.Black.copy(alpha = (1f - gone) * (1f - arriving))
                                     },
                                 ),
@@ -291,21 +291,10 @@ private val FULL_COVER_FADE = 265.dp
  */
 private const val FADE_CURVE_STOPS = 256
 
-/** Smootherstep, for the scrim across `t` in 0..1. Its slope and curvature are both zero at either end, so a fade drawn along it eases in from nothing and settles into nothing: no line where it starts or finishes. */
+/** Smootherstep, for the mask across `t` in 0..1. Its slope and curvature are both zero at either end, so a fade drawn along it eases in from nothing and settles into nothing: no line where it starts or finishes. A straight ramp turns a corner at both, and the eye picks those corners out as edges across whatever is fading. */
 private fun smootherStep(t: Float): Float {
     val x = t.coerceIn(0f, 1f)
     return x * x * x * (x * (x * 6f - 15f) + 10f)
-}
-
-/**
- * How much of the art the mask takes away, `t` of the way through its fade:
- * dark, darker, darkest. Each step eats more than the one before, so the fade
- * starts as a whisper at the solid part and thickens into the edge instead of
- * thinning out of it. The flat start also keeps the boundary invisible.
- */
-private fun thicken(t: Float): Float {
-    val x = t.coerceIn(0f, 1f)
-    return x * x
 }
 
 /**
