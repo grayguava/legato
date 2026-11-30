@@ -191,11 +191,11 @@ public fun PlayerBackdrop(
                 // The art the page has room for: the fade has to be over by the end of
                 // it, or a short, wide screen runs the cover on under the title.
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
-                val fade = fadeFrom(seed).coerceAtMost(visible * 0.13f)
-                // Each end is a share of that run: the top leaves a little quicker
-                // than the bottom, which has the title to clear.
-                val leave = fade * 0.90f
-                val arrive = fade * 0.85f
+                // The top only has to melt into the blur it sits on, so its run is
+                // short. The bottom has the artwork's own titles to bury before the
+                // edge, and too short a run leaves them legible right up to a line.
+                val arrive = fadeFrom(seed).coerceAtMost(visible * 0.13f) * 0.85f
+                val leave = fadeFrom(seed).coerceAtMost(visible * 0.24f) * 0.90f
                 val share = (leave / height).coerceIn(0f, 0.85f)
                 val solidTo = (visible / height) - share
                 val riseRoom = arrive
@@ -213,7 +213,7 @@ public fun PlayerBackdrop(
                                 Brush.verticalGradient(
                                     *Array(FADE_CURVE_STOPS + 1) { i ->
                                         val t = i / FADE_CURVE_STOPS.toFloat()
-                                        val gone = if (share > 0f && t > solidTo) thickenThenLand(((t - solidTo) / share).coerceAtMost(1f)) else 0f
+                                        val gone = if (share > 0f && t > solidTo) thicken(((t - solidTo) / share).coerceAtMost(1f)) else 0f
                                         val arriving = if (rise > 0f && t < rise) 1f - thicken(t / rise) else 0f
                                         t to Color.Black.copy(alpha = (1f - gone) * (1f - arriving))
                                     },
@@ -306,16 +306,6 @@ private fun smootherStep(t: Float): Float {
 private fun thicken(t: Float): Float {
     val x = t.coerceIn(0f, 1f)
     return x * x
-}
-
-/**
- * The same thickening, but landing flat: most of the art goes late in the run,
- * and the last of it goes gently rather than stopping dead at the edge, which
- * left a straight cut where the bottom of the cover met the backdrop.
- */
-private fun thickenThenLand(t: Float): Float {
-    val x = t.coerceIn(0f, 1f)
-    return x * x * x * (4f - 3f * x)
 }
 
 /**
