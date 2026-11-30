@@ -191,12 +191,11 @@ public fun PlayerBackdrop(
                 // The art the page has room for: the fade has to be over by the end of
                 // it, or a short, wide screen runs the cover on under the title.
                 val visible = if (coverRoom > 0.dp) coverRoom.coerceAtMost(height) else height
-                val fade = fadeFrom(seed).coerceAtMost(visible * 0.16f)
+                val fade = fadeFrom(seed).coerceAtMost(visible * 0.13f)
                 // Each end is a share of that run: the top leaves a little quicker
-                // than the bottom, which has the title to clear. Both trimmed by
-                // the same further 15% on top of that.
-                val leave = fade * 0.90f * 0.85f
-                val arrive = fade * 0.85f * 0.85f
+                // than the bottom, which has the title to clear.
+                val leave = fade * 0.90f
+                val arrive = fade * 0.85f
                 val share = (leave / height).coerceIn(0f, 0.85f)
                 val solidTo = (visible / height) - share
                 val riseRoom = arrive
@@ -286,11 +285,11 @@ private val FULL_COVER_FADE = 265.dp
 
 /**
  * How many stops a gradient following [smootherStep] is cut into. The curve is
- * only drawn as straight spans between stops, so a short fade covered by two of
- * them read as a single straight line: dense enough that even the top's rise
- * keeps a handful of stops and still eases in.
+ * only drawn as straight spans between stops, so a short fade covered by a
+ * handful of them reads as a straight ramp: dense enough that even a fade of a
+ * tenth of the height keeps a couple of dozen stops and still eases in.
  */
-private const val FADE_CURVE_STOPS = 64
+private const val FADE_CURVE_STOPS = 256
 
 /** Smootherstep, for a fade across `t` in 0..1. Its slope and curvature are both zero at either end, so a fade drawn along it eases in from nothing and settles into nothing: no line where it starts or finishes. A straight ramp turns a corner at both, and the eye picks those corners out as edges across whatever is fading. */
 private fun smootherStep(t: Float): Float {
