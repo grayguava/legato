@@ -213,7 +213,7 @@ public fun PlayerBackdrop(
                                 Brush.verticalGradient(
                                     *Array(FADE_CURVE_STOPS + 1) { i ->
                                         val t = i / FADE_CURVE_STOPS.toFloat()
-                                        val gone = if (share > 0f && t > solidTo) thicken(((t - solidTo) / share).coerceAtMost(1f)) else 0f
+                                        val gone = if (share > 0f && t > solidTo) thickenThenLand(((t - solidTo) / share).coerceAtMost(1f)) else 0f
                                         val arriving = if (rise > 0f && t < rise) 1f - thicken(t / rise) else 0f
                                         t to Color.Black.copy(alpha = (1f - gone) * (1f - arriving))
                                     },
@@ -306,6 +306,16 @@ private fun smootherStep(t: Float): Float {
 private fun thicken(t: Float): Float {
     val x = t.coerceIn(0f, 1f)
     return x * x
+}
+
+/**
+ * The same thickening, but landing flat: most of the art goes late in the run,
+ * and the last of it goes gently rather than stopping dead at the edge, which
+ * left a straight cut where the bottom of the cover met the backdrop.
+ */
+private fun thickenThenLand(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return x * x * x * (4f - 3f * x)
 }
 
 /**
