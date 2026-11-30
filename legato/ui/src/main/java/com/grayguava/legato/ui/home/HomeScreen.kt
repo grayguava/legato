@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -32,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -50,12 +47,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.library.history.History
@@ -67,7 +62,6 @@ import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.uicore.R
-import com.grayguava.legato.ui.browse.SongActions
 import com.grayguava.legato.ui.components.SongRowPlaceholder
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.ErrorState
@@ -79,7 +73,6 @@ import com.grayguava.legato.ui.components.Shelf
 import com.grayguava.legato.ui.components.ShelfPlaceholder
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.rememberLoader
-import com.grayguava.legato.ui.theme.rememberArtworkSeed
 import com.grayguava.legato.ui.toSong
 import com.grayguava.legato.ui.type
 import com.grayguava.legato.ui.cardMenu
@@ -88,7 +81,6 @@ import com.grayguava.legato.ui.cardMenu
 @Composable
 public fun HomeScreen(
     contentPadding: PaddingValues,
-    actions: SongActions,
     onItemClick: (ShelfItem) -> Unit,
     onOpenSettings: () -> Unit,
     /** The full player is open over the page, so nothing on it needs to move. */
@@ -117,7 +109,7 @@ public fun HomeScreen(
     val moreAll by MusicRepository.homeMore.collectAsState()
     val library by AppSettings.library.collectAsState()
     val hideExplicit = library.hideExplicit
-    // What the user hid is taken off every song shelf and out of the mixes.
+    // What the user hid is taken off every song shelf.
     val hidden by com.grayguava.legato.library.LibraryStore.hidden.collectAsState()
     val more = remember(moreAll, hideExplicit, hidden) { hidden.shelves(ContentFilter.shelves(moreAll, hideExplicit)) }
     val records by History.records.collectAsState()
@@ -139,10 +131,6 @@ public fun HomeScreen(
         val firstPage = arrangeHomeShelves(first)
         val rest = arrangeHomeShelves(allShelves)
         rest.copy(quickPicks = firstPage.quickPicks ?: rest.quickPicks)
-    }
-    // What the user hid is taken off every song shelf and out of the mixes.
-    val mixes = remember(records, hidden) {
-        com.grayguava.legato.library.history.DailyMixes.build(records, hidden = hidden)
     }
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.display.collectAsState()
@@ -230,12 +218,6 @@ public fun HomeScreen(
                     }
                     if (picks != null) item(key = "line:quick-picks") { HomeLine() }
                 }
-                "mixes" -> if (mixes.isNotEmpty()) {
-                    item(key = "mixes") {
-                        MixesShelf(mixes, actions, MIXES_LINE, title = "Made for you today")
-                    }
-                    item(key = "line:mixes") { HomeLine() }
-                }
                 "recommendations" -> {
                     when (val s = state) {
                         is UiState.Loading -> items(3) { ShelfPlaceholder() }
@@ -278,7 +260,7 @@ private fun HomeShelf.isQuickPicks(): Boolean =
 internal data class HomeSections(val quickPicks: HomeShelf?, val cards: List<HomeShelf>)
 
 /** The shelves Home shows, in order. */
-private val HOME_SECTIONS = listOf("quick-picks", "mixes", "recommendations")
+private val HOME_SECTIONS = listOf("quick-picks", "recommendations")
 
 /**
  * One track list, then the collection shelves: playlists and mixes first, then
@@ -359,84 +341,6 @@ private fun QuickPicks(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit) {
         }
     }
 }
-
-private const val MIXES_LINE = "Daily mixes from what you play, new each day"
-
-/** Today's mixes from this phone's listening, each a card of four covers. */
-@Composable
-internal fun MixesShelf(
-    mixes: List<com.grayguava.legato.library.history.DailyMixes.Mix>,
-    actions: SongActions,
-    line: String = MIXES_LINE,
-    title: String = "Made for you today",
-) {
-    Column(Modifier.padding(top = 18.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        Text(
-            line,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        androidx.compose.foundation.lazy.LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-        ) {
-            items(mixes.size, key = { mixes[it].id }) { i ->
-                val mix = mixes[i]
-                MixCard(mix) { actions.playAll(mix.songs, 0, false, mix.title) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MixCard(mix: com.grayguava.legato.library.history.DailyMixes.Mix, onClick: () -> Unit) {
-    // A tall chip: the cover square on top, its name and artists below on a band
-    // of the cover's own colour, darkened so the words stay readable.
-    val seed = rememberArtworkSeed(mix.covers.firstOrNull()) ?: MaterialTheme.colorScheme.primary
-    val band = androidx.compose.ui.graphics.Brush.verticalGradient(
-        listOf(
-            androidx.compose.ui.graphics.lerp(seed, androidx.compose.ui.graphics.Color.Black, 0.12f),
-            androidx.compose.ui.graphics.lerp(seed, androidx.compose.ui.graphics.Color.Black, 0.62f),
-        ),
-    )
-    Column(
-        Modifier.width(50.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Artwork(mix.covers.firstOrNull(), Modifier.size(50.dp), androidx.compose.ui.graphics.RectangleShape)
-        Column(
-            Modifier.fillMaxWidth().height(20.dp).background(band).padding(horizontal = 3.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                mix.title,
-                fontSize = 8.sp,
-                lineHeight = 9.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                color = androidx.compose.ui.graphics.Color.White,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(
-                mix.subtitle,
-                fontSize = 7.sp,
-                lineHeight = 8.sp,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 
 /** The activity's own lifecycle, apart from the page's (which also stops when another page covers it). */
 @Composable

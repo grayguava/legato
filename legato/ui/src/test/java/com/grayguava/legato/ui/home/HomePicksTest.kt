@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import com.grayguava.legato.base.model.HomeShelf
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.ui.ScreenCache
-import com.grayguava.legato.ui.browse.SongActions
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +30,7 @@ class HomePicksTest {
         compose.setContent {
             MaterialTheme(darkColorScheme()) {
                 Surface {
-                    HomeScreen(PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), {}, {})
+                    HomeScreen(PaddingValues(), {}, {})
                 }
             }
         }

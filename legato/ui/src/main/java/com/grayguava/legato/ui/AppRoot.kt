@@ -502,7 +502,6 @@ public fun AppRoot(vm: PlayerViewModel) {
                     page(Tab.HOME.route) {
                         HomeScreen(
                             contentPadding = content,
-                            actions = actions,
                             onItemClick = openItem,
                             onOpenSettings = { nav.navigate("settings") },
                             covered = playerCovers,
