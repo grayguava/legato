@@ -87,7 +87,7 @@ public fun checksumFor(text: String, apk: ReleaseFile): String? {
         if (parts.size != 2) continue
         val hash = parts[0].lowercase()
         if (!hash.isSha256()) continue
-        if (parts[1].trim().removePrefix("./").removePrefix("*") == apk.name) return hash
+        if (fileNameIn(parts[1]) == apk.name) return hash
     }
     val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
     if (lines.size == 1) {
@@ -96,6 +96,10 @@ public fun checksumFor(text: String, apk: ReleaseFile): String? {
     }
     return null
 }
+
+/** The file a checksum line names, without the `./` or `*` sha256sum may put in front of it. */
+private fun fileNameIn(field: String): String =
+    field.trim().removePrefix("*").removePrefix("./").removePrefix("*")
 
 internal fun String.isSha256(): Boolean = length == 64 && all { it in "0123456789abcdef" }
 

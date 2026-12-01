@@ -126,6 +126,13 @@ class ReleaseTest {
     }
 
     @Test
+    fun `a binary marker in front of the relative path still matches`() {
+        val hash = "f".repeat(64)
+
+        assertEquals(hash, checksumFor("$hash *./legato-1.2.3-arm64-v8a.apk", ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")))
+    }
+
+    @Test
     fun `the apk's own checksum file is preferred over one listing every apk`() {
         val apk = ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")
         val release = Release(
