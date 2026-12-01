@@ -396,7 +396,7 @@ public fun IosMenu(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
-                    .drawBehind { drawRect(Color.Black.copy(alpha = 0.60f), size = size) }
+                    .drawBehind { drawRect(Color.Black.copy(alpha = 0.72f), size = size) }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             )
             // The pressed item, lifted over the dim on a plate: the menu shows
