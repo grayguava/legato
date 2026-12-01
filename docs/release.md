@@ -55,6 +55,12 @@ or by hand from the Actions tab.
    the signatures, and collects the assets.
 4. It creates a **draft** release with the apks attached.
 
+Publishing that draft runs `.github/workflows/download-link.yml`, which points
+the README's download button at this release's arm64 apk and commits the change
+on `main`. The link names its tag, so it keeps working while the next version is
+only a draft, and it is rewritten when that one is published. The commit is
+ordinary, so pull before pushing by hand.
+
 Nothing is published automatically. `/releases/latest` only moves when a person
 publishes the draft, and that endpoint is the feed the in-app updater reads. So
 a broken build leaves a draft, not a bad latest.

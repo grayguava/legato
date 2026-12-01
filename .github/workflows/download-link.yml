@@ -1,0 +1,46 @@
+name: Download link
+
+# Moves the README's download button to the apk of every release the moment it is
+# published. The link names its tag, so it keeps working while the next version
+# is only a draft; on publish, this rewrites it to the new one.
+#
+# The push this makes is a normal commit on main. Pull before your next push.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  relink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Point the download link at this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)}"
+          url="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" \
+            --jq '.assets[] | select(.name | test("arm64-v8a")) | .browser_download_url' | head -n 1)"
+          if [ -z "$url" ]; then
+            echo "::error::the release ${tag} has no arm64-v8a apk to link to"
+            exit 1
+          fi
+          sed -i -E "s#https://github\.com/${GITHUB_REPOSITORY}/releases/(latest/download|download/[^/]+)/legato[^)]*\.apk#${url}#g" README.md
+          if git diff --quiet; then
+            echo "README already points at ${url}"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "docs: point the download button at ${tag}"
+          git push
