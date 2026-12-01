@@ -91,11 +91,11 @@ class DockScreenshotTest {
             }
         }
         for (liquid in listOf(false, true)) {
-            com.grayguava.legato.settings.AppSettings.updateUi { it.copy(liquidGlass = liquid) }
+            com.grayguava.legato.settings.AppSettings.setGlassMode(if (liquid) com.grayguava.legato.settings.GlassMode.LIQUID else com.grayguava.legato.settings.GlassMode.DEFAULT)
             compose.mainClock.advanceTimeBy(1_000)
             save("glass/${if (liquid) "liquid" else "smoke"}")
         }
-        com.grayguava.legato.settings.AppSettings.updateUi { it.copy(liquidGlass = false) }
+        com.grayguava.legato.settings.AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.DEFAULT)
     }
 
     /**

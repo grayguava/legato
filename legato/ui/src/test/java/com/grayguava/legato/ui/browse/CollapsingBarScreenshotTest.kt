@@ -37,7 +37,7 @@ class CollapsingBarScreenshotTest {
     @Test fun collapsedBar() {
         // Robolectric can't run Haze's blur, so this draws the reduced-blur wash and checks the layout.
         AppSettings.init(ApplicationProvider.getApplicationContext())
-        AppSettings.updateUi { it.copy(reduceBlur = true) }
+        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
         val hues = listOf(0xFFE0457B, 0xFF3A7BD5, 0xFF2BB673, 0xFFF2A93B)
         compose.setContent {
             MaterialTheme(darkColorScheme()) {

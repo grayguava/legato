@@ -62,7 +62,7 @@ class PlayerMatrixScreenshotTest {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         AppSettings.init(context)
         LibraryStore.init(context)
-        AppSettings.updateUi { it.copy(liquidGlass = false) }
+        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.DEFAULT)
         val engine = FakeImageLoaderEngine.Builder().apply {
             art!!.listFiles { f -> f.extension == "jpg" }!!.forEach { f ->
                 val bmp = BitmapFactory.decodeFile(f.path)
