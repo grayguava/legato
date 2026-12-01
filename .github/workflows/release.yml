@@ -173,7 +173,9 @@ jobs:
             echo "signed: $(basename "$apk")"
           done
 
-      # The build makes one APK per ABI plus one that runs anywhere.
+      # The build makes one APK per ABI plus one that runs anywhere. Each is
+      # published with its own sha256 next to it, so a download can be checked
+      # against the one file it belongs to.
       - name: Collect the release assets
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
@@ -184,17 +186,21 @@ jobs:
             name="$(basename "$apk")"
             abi="${name#app-}"
             abi="${abi%-release.apk}"
-            cp "$apk" "release/legato-${VERSION}-${abi}.apk"
+            cp "$apk" "release/legato_${VERSION}_${abi}.apk"
           done
           cd release
-          sha256sum ./*.apk > "legato-${VERSION}.sha256"
-          cat "legato-${VERSION}.sha256"
+          for apk in ./*.apk; do
+            sha256sum "$apk" > "${apk#./}.sha256"
+          done
+          cat ./*.apk.sha256
 
       - name: Verify the checksums
         run: |
           set -euo pipefail
           cd release
-          sha256sum -c "legato-${{ needs.preflight.outputs.version }}.sha256"
+          for sum in ./*.apk.sha256; do
+            sha256sum -c "$sum"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -225,7 +231,9 @@ jobs:
         run: |
           set -euo pipefail
           cd artifacts
-          sha256sum -c "legato-${{ needs.preflight.outputs.version }}.sha256"
+          for sum in ./*.apk.sha256; do
+            sha256sum -c "$sum"
+          done
 
       - name: Create draft release
         env:
