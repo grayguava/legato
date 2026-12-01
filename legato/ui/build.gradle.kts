@@ -24,6 +24,15 @@ android {
         buildConfigField("String", "VERSION_NAME", "\"${rootProject.extra["legato.versionName"]}\"")
         buildConfigField("int", "VERSION_CODE", rootProject.extra["legato.versionCode"].toString())
     }
+    buildTypes {
+        // Debug builds call themselves 0.0.1 so every published release reads as
+        // newer, letting the update flow be walked without publishing 1.0.1. The
+        // apk the build produces still carries the version file's own name and code.
+        getByName("debug") {
+            buildConfigField("String", "VERSION_NAME", "\"0.0.1\"")
+            buildConfigField("int", "VERSION_CODE", "1")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
