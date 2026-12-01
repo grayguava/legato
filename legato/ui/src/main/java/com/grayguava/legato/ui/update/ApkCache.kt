@@ -1,0 +1,200 @@
+package com.grayguava.legato.ui.update
+
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import com.grayguava.legato.base.Http
+import com.grayguava.legato.ui.BuildConfig
+import java.io.File
+import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+
+/** What can go wrong between tapping "Download" and having an apk that will install. */
+public enum class UpdateError {
+    /** No connection, or the release's host could not be reached. */
+    OFFLINE,
+
+    /** The phone does not have room for the apk. */
+    NO_SPACE,
+
+    /** The release published no checksum for its apk, so its bytes can't be trusted. */
+    NO_CHECKSUM,
+
+    /** The bytes that arrived were not the bytes the release published. */
+    CHECKSUM,
+
+    /** A package that isn't Legato, or a version not newer than this one. */
+    BAD_APK,
+
+    /** An apk signed with a different key than the installed app: Android will refuse it. */
+    SIGNATURE,
+
+    /** The transfer stopped partway. */
+    DOWNLOAD,
+}
+
+/** How a download ended: the apk's file in the cache, or why there isn't one. */
+public sealed interface DownloadResult {
+    public data class Done(val file: File) : DownloadResult
+
+    public data class Failed(val reason: UpdateError) : DownloadResult
+}
+
+/**
+ * The apks the update check keeps on disk: one file per release and
+ * architecture, named as the release named it, so a retry costs no data.
+ */
+public object ApkCache {
+    private const val FOLDER = "update_apks"
+
+    /** Room left over after the apk, so a nearly full phone has somewhere to write its parts. */
+    private const val SLACK = 16L * 1024 * 1024
+
+    /** The folder the downloaded apks wait in. */
+    public fun directory(context: Context): File = File(context.cacheDir, FOLDER)
+
+    /** Where [apk] of [release] is kept, whether or not it has been downloaded yet. */
+    public fun file(context: Context, apk: ReleaseFile): File = File(directory(context), apk.name)
+
+    /** Every apk the cache holds, in bytes. */
+    public fun usedBytes(context: Context): Long =
+        directory(context).listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+
+    /** Deletes every apk the cache holds. A download in flight is left to fail on its own. */
+    public fun clear(context: Context) {
+        directory(context).listFiles()?.forEach { it.delete() }
+    }
+
+    /**
+     * Deletes apks of [installedVersion] or older. Called at startup so the
+     * file from the update just installed doesn't sit in the cache for months.
+     */
+    public fun prune(context: Context, installedVersion: String) {
+        val installed = versionCodeOf(installedVersion)
+        directory(context).listFiles()?.forEach { file ->
+            val version = versionCodeOf(file.name.removePrefix("legato-").substringBefore('-'))
+            // A file whose name holds no version stays: it isn't ours to judge.
+            if (version != 0 && version <= installed) file.delete()
+        }
+    }
+
+    /**
+     * Downloads [apk] into the cache and checks it against the release's own
+     * sha256 before it is given the file's real name. A file that fails any
+     * check is deleted, and every launch starts from a cache that only holds
+     * an apk that would install.
+     */
+    public suspend fun download(
+        context: Context,
+        release: Release,
+        apk: ReleaseFile,
+        onProgress: (downloaded: Long, total: Long) -> Unit = { _, _ -> },
+    ): DownloadResult {
+        val checksumAsset = release.files.firstOrNull { it.name.endsWith(".sha256") }
+            ?: return DownloadResult.Failed(UpdateError.NO_CHECKSUM)
+        val published = fetchChecksum(checksumAsset.url)
+            ?.let { checksumFor(it, apk) }
+            ?: return DownloadResult.Failed(UpdateError.NO_CHECKSUM)
+
+        val folder = directory(context).apply { mkdirs() }
+        val target = File(folder, apk.name)
+        val part = File(folder, "${apk.name}.part")
+        part.delete()
+
+        return withContext(Dispatchers.IO) {
+            val call = Http.client.newCall(Request.Builder().url(apk.url).build())
+            coroutineContext[Job]?.invokeOnCompletion { if (it is CancellationException) call.cancel() }
+            try {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) return@withContext DownloadResult.Failed(UpdateError.OFFLINE)
+                    val body = response.body
+                    val total = body.contentLength()
+                    if (total > 0 && folder.usableSpace < total + SLACK) {
+                        return@withContext DownloadResult.Failed(UpdateError.NO_SPACE)
+                    }
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var written = 0L
+                    body.byteStream().use { input ->
+                        part.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                output.write(buffer, 0, read)
+                                digest.update(buffer, 0, read)
+                                written += read
+                                onProgress(written, total)
+                            }
+                        }
+                    }
+                    if (total > 0 && written != total) {
+                        part.delete()
+                        return@withContext DownloadResult.Failed(UpdateError.DOWNLOAD)
+                    }
+                    val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                    if (actual != published) {
+                        part.delete()
+                        return@withContext DownloadResult.Failed(UpdateError.CHECKSUM)
+                    }
+                    when (val fault = faultOf(context, part)) {
+                        null -> Unit
+                        else -> {
+                            part.delete()
+                            return@withContext DownloadResult.Failed(fault)
+                        }
+                    }
+                    if (!part.renameTo(target)) {
+                        part.delete()
+                        return@withContext DownloadResult.Failed(UpdateError.DOWNLOAD)
+                    }
+                    DownloadResult.Done(target)
+                }
+            } catch (e: CancellationException) {
+                part.delete()
+                throw e
+            } catch (e: Exception) {
+                part.delete()
+                DownloadResult.Failed(UpdateError.OFFLINE)
+            }
+        }
+    }
+
+    /** What is wrong with [apk], if anything: a package of the wrong name, an old version, another key. */
+    private fun faultOf(context: Context, apk: File): UpdateError? {
+        val archive = runCatching { context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_META_DATA) }
+            .getOrNull() ?: return UpdateError.BAD_APK
+        if (archive.packageName != context.packageName) return UpdateError.BAD_APK
+        if (!isNewerVersion(versionNameOf(archive), BuildConfig.VERSION_NAME)) return UpdateError.BAD_APK
+        val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, signatureFlags()) }.getOrNull()
+        return if (installed != null && !sameSigner(installed, archive)) UpdateError.SIGNATURE else null
+    }
+
+    private fun versionNameOf(info: PackageInfo): String = info.versionName.orEmpty()
+
+    private fun signatureFlags(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES
+        else PackageManager.GET_SIGNATURES
+
+    /** Whether the apk carries the same signing certificate as the app already installed. */
+    private fun sameSigner(installed: PackageInfo, apk: PackageInfo): Boolean {
+        val left = signerOf(installed) ?: return true
+        val right = signerOf(apk) ?: return true
+        return left.contentEquals(right)
+    }
+
+    private fun signerOf(info: PackageInfo): ByteArray? {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        } ?: return null
+        val first = signatures.firstOrNull() ?: return null
+        return MessageDigest.getInstance("SHA-256").digest(first.toByteArray())
+    }
+}
