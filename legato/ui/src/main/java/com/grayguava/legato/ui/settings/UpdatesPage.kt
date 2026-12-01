@@ -50,44 +50,20 @@ internal fun UpdatesPage() {
     }
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
 
-    GroupLabel("This build")
-    GroupCard {
-        SettingRow(
-            "Version",
+    // The build's facts as one table: no icons, so every name starts at the card's
+    // left edge and every answer lines up on the right.
+    GroupCard(Modifier.padding(top = 24.dp)) {
+        InfoRow(
+            "App version",
+            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             summary = lastLook(settings.lastCheckedAt),
-            icon = SfIcons.CheckmarkApp,
-            trailing = {
-                Text(
-                    "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
         )
-        RowDivider()
-        SettingRow(
-            "Android",
-            icon = SfIcons.Phone,
-            trailing = {
-                Text(
-                    "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
-        RowDivider()
-        SettingRow(
-            "Architecture",
-            icon = SfIcons.Smartphone,
-            trailing = {
-                Text(
-                    Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
+        RowDivider(start = 20.dp)
+        InfoRow("Android version", androidVersion())
+        RowDivider(start = 20.dp)
+        InfoRow("API level", Build.VERSION.SDK_INT.toString())
+        RowDivider(start = 20.dp)
+        InfoRow("CPU architecture", Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
     }
 
     GroupLabel("Update")
@@ -100,15 +76,15 @@ internal fun UpdatesPage() {
                 enabled = false,
             )
             is UpdatePhase.Available -> NavRow(
-                "Download ${current.release.version}",
+                "Download v${current.release.version}",
                 { UpdateStore.download() },
                 summary = "${size(current.apk.bytes)} - you choose when to install it",
-                icon = SfIcons.Restart,
+                icon = SfIcons.Download,
             )
             is UpdatePhase.Downloading -> SettingRow(
                 "Downloading ${current.release.version}",
                 summary = "${size(current.done)} of ${size(current.total)}",
-                icon = SfIcons.Restart,
+                icon = SfIcons.Download,
                 enabled = false,
                 trailing = {
                     Text(
@@ -128,7 +104,7 @@ internal fun UpdatesPage() {
                 "Install ${current.release.version}",
                 { UpdateStore.install(context) },
                 summary = "Android asks before it replaces the app",
-                icon = SfIcons.CheckmarkApp,
+                icon = SfIcons.Install,
             )
             is UpdatePhase.Failed -> {
                 NavRow(
@@ -194,6 +170,45 @@ internal fun UpdatesPage() {
             )
         }
     }
+}
+
+/** One line of a settings table: a name on the left, its value on the right. */
+@Composable
+private fun InfoRow(label: String, value: String, summary: String? = null) {
+    SettingRow(
+        label,
+        summary = summary,
+        trailing = {
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+    )
+}
+
+/** The Android release and the codename it was made under, when there is one. */
+private fun androidVersion(): String =
+    androidName(Build.VERSION.SDK_INT)?.let { "${Build.VERSION.RELEASE} ($it)" } ?: Build.VERSION.RELEASE
+
+/**
+ * The dessert each API level was developed under, from the oldest release the app
+ * runs on. Google stopped printing the name on the home screen with Android 10,
+ * but every level has one.
+ */
+private fun androidName(api: Int): String? = when (api) {
+    26, 27 -> "Oreo"
+    28 -> "Pie"
+    29 -> "Quince Tart"
+    30 -> "Red Velvet Cake"
+    31, 32 -> "Snow Cone"
+    33 -> "Tiramisu"
+    34 -> "Upside Down Cake"
+    35 -> "Vanilla Ice Cream"
+    36 -> "Baklava"
+    37 -> "Cinnamon Bun"
+    else -> null
 }
 
 /** How far a download has got, in whole percent. */

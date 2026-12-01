@@ -1124,7 +1124,7 @@ private fun settingsSections(
                         "Updates",
                         { onOpenPage("updates") },
                         summary = "Check for a newer release and install it",
-                        icon = SfIcons.Restart,
+                        icon = SfIcons.Phone,
                         value = BuildConfig.VERSION_NAME,
                     )
                 },

@@ -72,9 +72,9 @@ public fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnS
 }
 
 @Composable
-public fun RowDivider() {
+public fun RowDivider(start: Dp = 69.dp) {
     HorizontalDivider(
-        modifier = Modifier.padding(start = 69.dp),
+        modifier = Modifier.padding(start = start),
         thickness = 0.75.dp,
         color = MaterialTheme.colorScheme.outlineVariant,
     )

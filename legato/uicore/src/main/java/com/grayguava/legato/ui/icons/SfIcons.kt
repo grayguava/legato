@@ -67,6 +67,8 @@ import com.composables.sfsymbols.monochrome.SFPlayCircle
 import com.composables.sfsymbols.monochrome.SFPlus
 import com.composables.sfsymbols.monochrome.SFCheckmarkSeal
 import com.composables.sfsymbols.monochrome.SFArrowClockwise
+import com.composables.sfsymbols.monochrome.SFArrowDown
+import com.composables.sfsymbols.monochrome.SFArrowTrianglehead2Clockwise
 import com.composables.sfsymbols.monochrome.SFArrowTriangleheadBottomleftCapsulepathClockwise
 import com.composables.sfsymbols.monochrome.SFBackwardFill
 import com.composables.sfsymbols.monochrome.SFForwardFill
@@ -128,6 +130,7 @@ public object SfIcons {
     val Compass: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCompassDrawing) }
     val ConnectedApp: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAppConnectedToAppBelowFill) }
     val Dock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDockRectangle) }
+    val Download: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowDown) }
     val DragHandle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLine3Horizontal) }
     val Drop: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDrop) }
     val DropHalf: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDropHalffull) }
@@ -147,6 +150,7 @@ public object SfIcons {
     val House: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHouse) }
     val HouseFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHouseFill) }
     val Info: ImageVector by lazy { bold(SfSymbols.Monochrome.SFInfoCircle) }
+    val Install: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowTrianglehead2Clockwise) }
     val Keyboard: ImageVector by lazy { bold(SfSymbols.Monochrome.SFKeyboard) }
     val Lock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLock) }
     val Library: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteHouse) }
