@@ -179,6 +179,26 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
 }
 
 /**
+ * The Haze style matching the glass layer being drawn, for surfaces that blur
+ * with Haze instead of the backdrop: the dock's smoke in Dynamic blur,
+ * Liquid's thinner film in Liquid. Tints and blur radius come from the same
+ * [SMOKE_LOOK] / [LIQUID_LOOK] the glass modifier uses.
+ */
+@Composable
+public fun glassHazeStyle(backgroundColor: Color = MaterialTheme.colorScheme.background): HazeStyle {
+    val liquid = liquidGlassOn()
+    val look = if (liquid) LIQUID_LOOK else SMOKE_LOOK
+    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+    val film = if (liquid) surface else smokeTint(surface, MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
+    return HazeStyle(
+        backgroundColor = backgroundColor,
+        tint = HazeTint(film.copy(alpha = look.tintAlpha)),
+        blurRadius = if (liquid) look.liquidBlur else look.blur,
+        noiseFactor = look.noise,
+    )
+}
+
+/**
  * A page whose [overlay] (a top bar, floating buttons) is glass over the
  * page's own [content]. Glass drawn inside the layer it samples gets nothing
  * to blur, so the content is recorded here on its own and the overlay,

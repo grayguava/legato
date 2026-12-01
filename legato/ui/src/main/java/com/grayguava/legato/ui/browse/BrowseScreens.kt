@@ -7,7 +7,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawBehind
 import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 import androidx.compose.runtime.getValue
@@ -152,12 +151,8 @@ internal fun CollapsingBar(
                                 drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0.96f), 0.7f to page.copy(alpha = 0.9f), 1f to page.copy(alpha = 0f)))
                             }
                         } else {
-                            Modifier.hazeEffect(haze) {
+                            Modifier.hazeEffect(haze, com.grayguava.legato.ui.components.glassHazeStyle(page)) {
                                 alpha = frost
-                                backgroundColor = page
-                                tints = listOf(HazeTint(page.copy(alpha = 0.6f)))
-                                blurRadius = 26.dp
-                                noiseFactor = 0.03f
                                 progressive = HazeProgressive.verticalGradient(
                                     easing = androidx.compose.animation.core.EaseIn,
                                     startY = tall - FROST_TAIL.value * density * 1.6f,
