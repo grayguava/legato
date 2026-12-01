@@ -182,7 +182,7 @@ public object Http {
             val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-                val stream = response.body?.byteStream() ?: throw IOException("Empty answer from $url")
+                val stream = response.body.byteStream()
                 val answer = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(16 * 1024)
                 var read = 0L
