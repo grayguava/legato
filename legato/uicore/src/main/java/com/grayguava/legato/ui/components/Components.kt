@@ -290,8 +290,9 @@ public fun SongListItem(
     val actions = LocalSongMenu.current
     val hasMenu = onPlayNext != null || onAddToQueue != null || actions != null
     val at = anchor.rect
+    val lift = rememberMenuLift(contextOpen, RoundedCornerShape(14.dp))
     if (contextOpen && at != null) {
-        MenuPanelHost(anchor = at, onDismiss = { menuVisible = false }) { where ->
+        MenuPanelHost(anchor = at, onDismiss = { menuVisible = false }, lift = lift) { where ->
             MenuPanelView(
                 visible = menuVisible,
                 anchor = where,
@@ -315,10 +316,8 @@ public fun SongListItem(
     infoSong?.let { SongInfoDialog(it, it.durationMillis(), onDismiss = { infoSong = null }) }
     Row(
         modifier = modifier.fillMaxWidth()
-            .menuAnchor(anchor, view)
+            .menuAnchor(anchor, view, lift)
             .clip(RoundedCornerShape(14.dp))
-            // The row whose panel is open stays marked while the menu is up.
-            .background(if (contextOpen) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent)
             .menuClickable(onClick = onClick, onLongClick = {
                 if (hasMenu) {
                     contextOpen = true
@@ -368,39 +367,10 @@ public fun SongListItem(
     }
 }
 
-/** The row as it shows lifted out over its long-press menu. */
-@Composable
-internal fun SongPreview(song: Song) {
-    Row(
-        Modifier.fillMaxSize().padding(start = 14.dp, end = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Artwork(song.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(52.dp))
-        Column(Modifier.weight(1f)) {
-            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            SubtitleLine(listOfNotNull(song.artist.takeIf { it.isNotBlank() }, song.durationText).joinToString(" • "), explicit = song.isExplicit == true)
-        }
-        Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 /** What a card's long press opens: a song's menu or an album's or playlist's. */
 public sealed interface CardMenu {
     public class ForSong(public val song: Song) : CardMenu
     public class ForList(public val list: MenuList) : CardMenu
-}
-
-/** A small mark on a row: a ring while downloading, a tick once saved. */
-/** A card as it shows lifted out over its long-press menu. */
-@Composable
-internal fun CardPreview(title: String, subtitle: String, thumbnailUrl: String?, round: Boolean) {
-    Column(Modifier.fillMaxSize().padding(10.dp)) {
-        Artwork(thumbnailUrl.artworkAt(CARD_ART_PX), Modifier.fillMaxWidth().aspectRatio(1f), shape = if (round) CircleShape else MaterialTheme.shapes.medium)
-        Spacer(Modifier.height(6.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }
 
 /** A card in a horizontal shelf: square art (round for artists), title, subtitle. */
@@ -433,6 +403,8 @@ public fun ItemCard(
     var playlistSong by remember { mutableStateOf<Song?>(null) }
     var ringtoneSong by remember { mutableStateOf<Song?>(null) }
     val at = anchor.rect
+    // The card's own drawing, lifted out over its menu.
+    val lift = rememberMenuLift(contextOpen, MaterialTheme.shapes.medium)
     // The song's panel: the host decides where it's drawn, the card owns its state.
     val songPanel: (@Composable (Rect) -> Unit)? = (menu as? CardMenu.ForSong)?.let { card ->
         val song = card.song
@@ -493,9 +465,9 @@ public fun ItemCard(
         content
     }
     if (contextOpen && songPanel != null) {
-        MenuPanelHost(anchor = at, onDismiss = { menuVisible = false }) { where -> songPanel.invoke(where) }
+        MenuPanelHost(anchor = at, onDismiss = { menuVisible = false }, lift = lift) { where -> songPanel.invoke(where) }
     } else if (contextOpen && at != null && menu is CardMenu.ForList) {
-        MenuPanelHost(anchor = at, onDismiss = { contextOpen = false }) { where ->
+        MenuPanelHost(anchor = at, onDismiss = { contextOpen = false }, lift = lift) { where ->
             MenuPanelView(
                 visible = menuVisible,
                 anchor = where,
@@ -512,10 +484,8 @@ public fun ItemCard(
     Column(
         modifier = modifier
             .width(width)
-            .menuAnchor(anchor, view)
+            .menuAnchor(anchor, view, lift)
             .clip(MaterialTheme.shapes.medium)
-            // The card whose panel is open stays marked while the menu is up.
-            .background(if (contextOpen) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent)
             .then(
                 if (menu == null) Modifier.clickable(onClick = onClick)
                 else Modifier.menuClickable(onClick = onClick, onLongClick = { contextOpen = true; menuVisible = true }),

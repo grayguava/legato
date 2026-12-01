@@ -25,15 +25,20 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -73,9 +78,36 @@ public class MenuAnchor {
     public var rect: Rect? = null
 }
 
-/** Reports this element's place on the screen to [anchor]. */
-public fun Modifier.menuAnchor(anchor: MenuAnchor, view: View): Modifier = onGloballyPositioned { c ->
-    val at = IntArray(2)
-    view.rootView.getLocationOnScreen(at)
-    anchor.rect = c.boundsInWindow().translate(at[0].toFloat(), at[1].toFloat())
+/**
+ * An item's own drawing, recorded so its menu can lift a copy out over the dim.
+ * [shape] is the shape the item is clipped to, so the copy ends where the item does.
+ */
+public class MenuLift(public val layer: GraphicsLayer, public val shape: Shape)
+
+/**
+ * The layer [Modifier.menuAnchor] records an item into. Held only while its menu
+ * is open: the other rows in a list record nothing and keep no layer.
+ */
+@Composable
+public fun rememberMenuLift(open: Boolean, shape: Shape): MenuLift? {
+    // Only while the menu is up: a list's other rows never allocate a layer.
+    if (!open) return null
+    val layer = rememberGraphicsLayer()
+    return remember(layer, shape) { MenuLift(layer, shape) }
+}
+
+/** Reports this element's place on the screen to [anchor], recording it for [lift]. */
+public fun Modifier.menuAnchor(anchor: MenuAnchor, view: View, lift: MenuLift? = null): Modifier {
+    val placed = onGloballyPositioned { c ->
+        val at = IntArray(2)
+        view.rootView.getLocationOnScreen(at)
+        anchor.rect = c.boundsInWindow().translate(at[0].toFloat(), at[1].toFloat())
+    }
+    if (lift == null) return placed
+    // The item's own clip sits inside this, so the copy has the item's corners
+    // already and the menu only has to draw it.
+    return placed.drawWithContent {
+        lift.layer.record { this@drawWithContent.drawContent() }
+        drawContent()
+    }
 }

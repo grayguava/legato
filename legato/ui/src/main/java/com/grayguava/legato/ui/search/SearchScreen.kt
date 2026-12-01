@@ -463,10 +463,11 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit) {
     var menuOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
     var menuVisible by remember { androidx.compose.runtime.mutableStateOf(false) }
     val at = anchor.rect
+    val lift = com.grayguava.legato.ui.components.rememberMenuLift(menuOpen, RoundedCornerShape(14.dp))
     val round = item.type == BrowseType.ARTIST
     if (menuOpen && list != null && at != null) {
         // Collection menu in the shared player-style panel.
-        MenuPanelHost(anchor = at, onDismiss = { menuOpen = false }) { where ->
+        MenuPanelHost(anchor = at, onDismiss = { menuOpen = false }, lift = lift) { where ->
             MenuPanelView(
                 visible = menuVisible,
                 anchor = where,
@@ -478,10 +479,8 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit) {
     }
     Row(
         Modifier.fillMaxWidth()
-            .then(if (list != null) Modifier.menuAnchor(anchor, view) else Modifier)
+            .then(if (list != null) Modifier.menuAnchor(anchor, view, lift) else Modifier)
             .clip(RoundedCornerShape(14.dp))
-            // The row whose panel is open stays marked while the menu is up.
-            .background(if (menuOpen) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent)
             .then(Modifier.menuClickable(onClick = onClick, onLongClick = list?.let { { menuVisible = true; menuOpen = true } }))
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

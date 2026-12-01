@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -146,6 +148,9 @@ public class MenuLayer {
 /** Null outside the app shell — the player's own window, previews — where a page keeps its older menu. */
 public val LocalMenuLayer: ProvidableCompositionLocal<MenuLayer?> = staticCompositionLocalOf { null }
 
+/** The item the menu above lifts out over its dim; null where there's nothing to lift. */
+private val LocalMenuLift = staticCompositionLocalOf<MenuLift?> { null }
+
 /** Safe-area edges in px for a menu drawn where insets don't reach (a popup window). */
 private val LocalMenuInsets = staticCompositionLocalOf<Pair<Int, Int>> { Pair(0, 0) }
 
@@ -153,12 +158,14 @@ private val LocalMenuInsets = staticCompositionLocalOf<Pair<Int, Int>> { Pair(0,
  * Puts a menu on screen: the shell's own layer when there is one, so the panel
  * frosts the page the way the player's does, and a window of its own otherwise.
  * The content gets the anchor's place on screen and keeps its own open/close
- * state; the host only decides where it is drawn.
+ * state; the host only decides where it is drawn. [lift] is the pressed item's
+ * own drawing, drawn above the dim so the menu shows what it belongs to.
  */
 @Composable
 public fun MenuPanelHost(
     anchor: Rect?,
     onDismiss: () -> Unit,
+    lift: MenuLift? = null,
     content: @Composable (Rect) -> Unit,
 ) {
     val at = anchor ?: return
@@ -166,7 +173,7 @@ public fun MenuPanelHost(
     if (layer != null) {
         val holder = remember { Any() }
         DisposableEffect(layer, at) {
-            layer.show(holder) { content(at) }
+            layer.show(holder) { CompositionLocalProvider(LocalMenuLift provides lift) { content(at) } }
             onDispose { layer.hide(holder) }
         }
     } else {
@@ -178,7 +185,10 @@ public fun MenuPanelHost(
             properties = PopupProperties(focusable = true, usePlatformDefaultWidth = false, clippingEnabled = false),
             onDismissRequest = onDismiss,
         ) {
-            CompositionLocalProvider(LocalMenuInsets provides (insets.getTop(density) to insets.getBottom(density))) {
+            CompositionLocalProvider(
+                LocalMenuInsets provides (insets.getTop(density) to insets.getBottom(density)),
+                LocalMenuLift provides lift,
+            ) {
                 content(at)
             }
         }
@@ -358,6 +368,7 @@ public fun IosMenu(
 ) {
     val insets = WindowInsets.safeDrawing
     val forced = LocalMenuInsets.current
+    val lift = LocalMenuLift.current
     // The anchor arrives in screen px, so the overlay's own screen position comes
     // off it: in the player both windows start at zero, in a popup they don't.
     val view = androidx.compose.ui.platform.LocalView.current
@@ -385,22 +396,34 @@ public fun IosMenu(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
-                    .drawBehind {
-                        // The dim fills the scrim, but not the song the menu is for, so it stays clearly visible.
-                        val canvas = drawContext.canvas
-                        canvas.save()
-                        canvas.clipRect(0f, 0f, size.width, size.height)
-                        drawRect(Color.Black.copy(alpha = 0.60f), size = size)
-                        canvas.restore()
-                        if (placeBesideAnchor) {
-                            val at = anchor?.translate(-overlayOffset) ?: return@drawBehind
-                            canvas.save()
-                            canvas.clipRect(at.left, at.top, at.right, at.bottom)
-                            canvas.restore()
-                        }
-                    }
+                    .drawBehind { drawRect(Color.Black.copy(alpha = 0.60f), size = size) }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             )
+            // The pressed item, lifted over the dim on a plate: the menu shows
+            // which card or song it belongs to instead of leaving it anonymous.
+            if (lift != null) {
+                Box(
+                    Modifier
+                        .graphicsLayer {
+                            alpha = progress.value.coerceIn(0f, 1f)
+                            val s = lerp(0.96f, 1.02f, progress.value)
+                            scaleX = s
+                            scaleY = s
+                        }
+                        .shadow(
+                            20.dp, lift.shape,
+                            ambientColor = Color.Black.copy(alpha = 0.32f),
+                            spotColor = Color.Black.copy(alpha = 0.32f),
+                        )
+                        .background(MaterialTheme.colorScheme.surface)
+                        .drawWithContent {
+                            drawContent()
+                            drawLayer(lift.layer)
+                        },
+                )
+            } else {
+                Box(Modifier)
+            }
             Box(Modifier.shadow(24.dp, RoundedCornerShape(30.dp), ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.30f)))
             Box(Modifier.menuPanel().pointerInputNoScroll()) {
                 Column(
@@ -418,11 +441,17 @@ public fun IosMenu(
         val margin = 14.dp.roundToPx()
         val top = (forced.first + 8.dp.roundToPx()) + insets.getTop(this)
         val bottom = height - (forced.second + 12.dp.roundToPx()) - insets.getBottom(this)
-        val scrim = measurables[0].measure(Constraints.fixed(width, height))
-        val panelWidth = MenuWidth.roundToPx().coerceAtMost(width - margin * 2)
-        val panel = measurables[2].measure(Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)))
-        val shadowPlate = measurables[1].measure(Constraints.fixed(panel.width, panel.height))
         val bounds = anchor?.translate(-overlayOffset)
+        val scrim = measurables[0].measure(Constraints.fixed(width, height))
+        val plate = measurables[1].measure(
+            Constraints.fixed(
+                (bounds?.width ?: 0f).roundToInt().coerceAtLeast(0),
+                (bounds?.height ?: 0f).roundToInt().coerceAtLeast(0),
+            ),
+        )
+        val panelWidth = MenuWidth.roundToPx().coerceAtMost(width - margin * 2)
+        val panel = measurables[3].measure(Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)))
+        val shadowPlate = measurables[2].measure(Constraints.fixed(panel.width, panel.height))
         val right = bounds?.right?.roundToInt() ?: (width - margin)
         val x = (right - panel.width).coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
         // Page panels sit beside the pressed item: below it when there's room,
@@ -444,6 +473,7 @@ public fun IosMenu(
         }
         layout(width, height) {
             scrim.place(0, 0)
+            plate.place(bounds?.left?.roundToInt() ?: 0, bounds?.top?.roundToInt() ?: 0)
             val growth: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
                 alpha = progress.value.coerceIn(0f, 1f)
                 val s = lerp(0.6f, 1f, progress.value)
