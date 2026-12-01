@@ -30,8 +30,8 @@ public fun AccountButton(
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
             val photo = account?.thumbnailUrl
-            if (photo != null) Artwork(photo, Modifier.size(40.dp), CircleShape)
-            else Icon(SfIcons.Settings, "Settings", Modifier.size(24.dp))
+            if (photo != null) Artwork(photo, Modifier.size(44.dp), CircleShape)
+            else Icon(SfIcons.Settings, "Settings", Modifier.size(26.dp))
         }
         return
     }

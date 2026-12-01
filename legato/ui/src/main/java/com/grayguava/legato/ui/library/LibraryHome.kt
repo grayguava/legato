@@ -253,9 +253,10 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         item {
             PageHeader("Library", inlineTitle = true, actions = {
-                // The account in one glass pill.
+                // The account in one glass pill, sized like the bare button the
+                // other tabs use so the photo lands at the same 44dp.
                 Row(
-                    Modifier.height(54.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 5.dp),
+                    Modifier.height(56.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true)
