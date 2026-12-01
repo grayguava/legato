@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,6 +17,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -29,14 +30,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grayguava.legato.ui.icons.SfIcons
 
 /** Small gray uppercase label above a group. */
@@ -186,7 +191,11 @@ public fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boo
     LiquidSwitch(checked, onChange, enabled)
 }
 
-/** A segmented choice drawn as a sliding light pill on a dark track. */
+/**
+ * A segmented choice in iOS's clothes: a grey track, a light raised pill, hairline
+ * separators between the rest, and no bounce as the choice moves. 48dp stays the
+ * touch target; iOS's 32pt control would be too short to tap here.
+ */
 @Composable
 public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
@@ -194,29 +203,53 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.surfaceContainerHighest.copy(alpha = 0.7f))
-            .padding(5.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .background(c.surfaceContainer)
+            .padding(3.dp),
     ) {
         val index = options.indexOf(selected).coerceAtLeast(0)
         val segment = maxWidth / options.size
-        val x by animateDpAsState(segment * index, spring(dampingRatio = 0.8f, stiffness = 500f), label = "pill")
+        val x by animateDpAsState(segment * index, spring(dampingRatio = 1f, stiffness = 500f), label = "pill")
+        // Between segments, except beside the pill, where iOS drops them.
+        options.indices.drop(1).forEach { i ->
+            val beside = i == index || i - 1 == index
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset { IntOffset((segment * i - 0.25.dp).roundToPx(), 0) }
+                    .width(0.5.dp)
+                    .fillMaxHeight(0.54f)
+                    .alpha(if (beside) 0f else 1f)
+                    .background(c.onSurface.copy(alpha = 0.10f)),
+            )
+        }
         Box(
             Modifier
                 .offset { IntOffset(x.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(12.dp))
-                .background(c.onSurface),
+                .clip(RoundedCornerShape(9.dp))
+                .background(c.onSurface.copy(alpha = 0.18f)),
         )
-        Row(Modifier.fillMaxWidth().fillMaxHeight(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
             options.forEachIndexed { i, option ->
-                val color by animateColorAsState(if (i == index) c.background else c.onSurfaceVariant, label = "pillText")
+                val color by animateColorAsState(if (i == index) c.onSurface else c.onSurfaceVariant, label = "pillText")
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable { onSelect(option) },
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(9.dp))
+                        .selectable(selected = i == index, role = Role.RadioButton) { onSelect(option) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label(option), color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1)
+                    Text(
+                        label(option),
+                        color = color,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
