@@ -218,8 +218,8 @@ public fun FloatingCard(
         val windowFrost = FrostBehind(enabled = blurring, standIn = frost != Frost.FAILED)
         val frosted = windowFrost || frost == Frost.READY
         val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-        val iosFill = if (dark) Color(0xFF1C1C1E).copy(alpha = if (frosted) 0.80f else 0.96f)
-                      else Color(0xFFF2F2F2).copy(alpha = if (frosted) 0.86f else 0.98f)
+        val iosFill = if (dark) Color(0xFF1C1C1E).copy(alpha = if (frosted) 0.72f else 0.96f)
+                      else Color(0xFFF2F2F2).copy(alpha = if (frosted) 0.78f else 0.98f)
         val shown by animateFloatAsState(
             if (open) 1f else 0f,
             // No bounce: a card that overshoots its place and comes back reads as a shudder.
@@ -393,8 +393,8 @@ public fun FloatingCard(
                                     .background(
                                         MaterialTheme.colorScheme.surfaceContainerHigh.copy(
                                             alpha = if (liquid) (if (dark) 0.34f else 0.46f)
-                                            else if (frost == Frost.READY) (if (dark) 0.62f else 0.72f)
-                                            else if (dark) 0.88f else 0.9f,
+                                            else if (frost == Frost.READY) (if (dark) 0.54f else 0.64f)
+                                            else if (dark) 0.80f else 0.82f,
                                         ),
                                     )
                                     .background(Brush.verticalGradient(0f to Color.White.copy(alpha = if (dark) 0.07f else 0.18f), 0.35f to Color.White.copy(alpha = 0f)))

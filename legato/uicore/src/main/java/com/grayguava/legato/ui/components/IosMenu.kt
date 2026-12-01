@@ -209,7 +209,7 @@ public fun Modifier.menuPanel(): Modifier {
                     blur(MenuBlur.toPx())
                 },
                 shadow = null,
-                onDrawSurface = { drawRect(MenuFill.copy(alpha = 0.48f)) },
+                onDrawSurface = { drawRect(MenuFill.copy(alpha = 0.40f)) },
             )
         }
     } else null

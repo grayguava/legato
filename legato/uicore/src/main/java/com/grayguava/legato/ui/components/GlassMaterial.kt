@@ -246,7 +246,7 @@ internal data class GlassLook(
 )
 
 /** The app's glass: dark smoked glass with deep contrast. */
-internal val SMOKE_LOOK = GlassLook(34.dp, 0.70f, 0.04f, 26.dp, 1.1f)
+internal val SMOKE_LOOK = GlassLook(34.dp, 0.62f, 0.04f, 26.dp, 1.1f)
 
 /**
  * Apple's Liquid Glass. Its own blur (the fourth figure) is heavy enough that
