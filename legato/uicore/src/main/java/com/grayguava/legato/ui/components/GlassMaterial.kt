@@ -77,6 +77,12 @@ public fun backdropBlurOn(): Boolean = backdropBlurSupported && blurOn()
 public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == GlassMode.LIQUID
 
 /**
+ * The charcoal iOS panels use. The dock and menus keep it for their solid
+ * Static fill, where there is no blur to colour them.
+ */
+public val iosPanelFill: Color = Color(0xFF1C1C1E)
+
+/**
  * Glass for floating controls, by the app's glass layer ([GlassMode]):
  *
  * - [GlassMode.LIQUID] (setting on, Android 13+): the content behind is blurred a
@@ -88,10 +94,12 @@ public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == Gla
  * - [GlassMode.STATIC]: solid fills - the static style, or inside the very layer
  *   glass would sample (a page's own buttons), where there's nothing to blur.
  *
- * Every layer keeps a hairline edge so the shape reads on any background.
+ * [solid] is the fill used wherever there's no blur: Static, or a surface with
+ * nothing to sample. Every layer keeps a hairline edge so the shape reads on
+ * any background.
  */
 @Composable
-public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh): Modifier {
+public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh, solid: Color? = null): Modifier {
     val mode = glassMode()
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
@@ -155,7 +163,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     }
     val base = this.clip(shape)
     val filled = if (haze == null || mode == GlassMode.STATIC) {
-        base.background(if (tint.alpha < 1f) tint else colour.copy(alpha = 0.96f))
+        base.background(solid ?: if (tint.alpha < 1f) tint else colour.copy(alpha = 0.96f))
     } else {
         base.hazeEffect(
             state = haze,

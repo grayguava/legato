@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -82,23 +81,17 @@ import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.SavedList
 import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.share.ListShare
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
 import kotlin.math.roundToInt
 
 // BitChord's IosMenu (app/src/main/java/com/music/bitchord/ui/components/IosMenu.kt):
 // a frosted charcoal slab with iOS colours, grown out of the corner nearest the button.
 
-private val MenuFill = Color(0xFF1C1C1E)
 private val MenuLabel = Color.White.copy(alpha = 0.75f)
 private val MenuSecondary = Color.White.copy(alpha = 0.60f)
 private val MenuSeparator = Color.White.copy(alpha = 0.10f)
 private val MenuPressed = Color.White.copy(alpha = 0.10f)
-private val MenuRim = Color.White.copy(alpha = 0.10f)
 private val MenuWidth = 256.dp
 private val MenuShape: Shape = RoundedCornerShape(30.dp)
-private val MenuBlur = 18.dp
 
 /**
  * Item model for [MenuPanel] — each surface builds its own list.
@@ -193,29 +186,12 @@ public fun MenuPanelHost(
 }
 
 /**
- * A lighter frost than the app's smoke glass: less blur, no lens or grain, and
- * a thinner fill so the player reads through the panel. With dynamic blur off
- * (the app's static glass mode) it is a solid charcoal panel instead.
+ * The app's own glass in the menu's shape: smoke with Dynamic blur, Liquid
+ * Glass when chosen, a solid charcoal panel with Static. Same material as the
+ * dock, so the modes match across the two.
  */
 @Composable
-public fun Modifier.menuPanel(): Modifier {
-    val frosted = if (backdropBlurOn()) {
-        LocalBackdrop.current?.let { backdrop ->
-            drawBackdrop(
-                backdrop = backdrop,
-                shape = { MenuShape },
-                effects = {
-                    colorControls(saturation = 1.2f)
-                    blur(MenuBlur.toPx())
-                },
-                shadow = null,
-                onDrawSurface = { drawRect(MenuFill.copy(alpha = 0.40f)) },
-            )
-        }
-    } else null
-    val panel = frosted ?: clip(MenuShape).background(MenuFill.copy(alpha = 0.96f))
-    return panel.clip(MenuShape).border(0.5.dp, MenuRim, MenuShape)
-}
+public fun Modifier.menuPanel(): Modifier = glass(MenuShape, solid = iosPanelFill).clip(MenuShape)
 
 /** A hairline between groups, inset from the panel's edges with air either side. */@Composable
 public fun MenuSeparatorLine() {

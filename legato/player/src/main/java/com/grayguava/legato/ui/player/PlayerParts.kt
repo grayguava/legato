@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.grayguava.legato.ui.components.glass
+import com.grayguava.legato.ui.components.iosPanelFill
 import com.grayguava.legato.ui.components.pressable
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.FastForward
@@ -716,9 +717,9 @@ public fun MiniPlayer(
     val threshold = with(LocalDensity.current) { 72.dp.toPx() }
     val accent = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
-    // The same glass as the dock: solid with Static, frosted with Dynamic blur,
-    // Liquid Glass when chosen.
-    val replicaFace = MaterialTheme.colorScheme.surfaceContainerHigh
+    // The same glass as the dock: solid charcoal with Static, frosted with
+    // Dynamic blur, Liquid Glass when chosen.
+    val replicaFace = iosPanelFill
     val landing: Modifier = if (replica) Modifier else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
         Box(
@@ -726,7 +727,7 @@ public fun MiniPlayer(
                 .then(
                     if (replica) Modifier.clip(CircleShape).background(replicaFace)
                     else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = true).miniUnderCard() }
-                        .glass(CircleShape)
+                        .glass(CircleShape, solid = iosPanelFill)
                         .pullToOpen(round = true, onOpen = onClick)
                         .clickable(onClick = onClick),
                 )
@@ -752,7 +753,7 @@ public fun MiniPlayer(
         modifier = modifier
             .then(with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = false).miniUnderCard() })
             .graphicsLayer { translationX = offsetX.value }
-            .glass(shape)
+            .glass(shape, solid = iosPanelFill)
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(

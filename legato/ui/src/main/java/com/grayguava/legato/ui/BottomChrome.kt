@@ -334,7 +334,7 @@ private fun DockPill(c: ChromeContent, full: Dp, folded: Boolean, fold: () -> Fl
     Box(
         modifier
             .dockShadow(pill)
-            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = com.grayguava.legato.ui.components.iosPanelFill)
             .dockHighlight(pill)
             .clip(pill),
     ) {
@@ -475,7 +475,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
             .aspectRatio(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape)
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = com.grayguava.legato.ui.components.iosPanelFill)
             .dockHighlight(CircleShape)
             .padding(DOCK_INSET)
             .clip(CircleShape)
