@@ -449,7 +449,7 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, onClear: 
     LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
     Row(
         modifier.fillMaxWidth().height(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-            .background(colors.surfaceContainerHigh.copy(alpha = 0.85f)).padding(horizontal = 16.dp),
+            .glass(androidx.compose.foundation.shape.RoundedCornerShape(20.dp), solid = colors.surfaceContainerHigh).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant)

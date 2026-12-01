@@ -76,6 +76,7 @@ import com.grayguava.legato.ui.components.PageHeader
 import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.SongRowPlaceholder
+import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.share.ReplayShareSheet
 import java.util.concurrent.TimeUnit
 
@@ -244,7 +245,7 @@ public fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onB
         }
         item {
             // Weekly, Monthly, Yearly, Lifetime, the chosen one on a light pill.
-            Row(Modifier.fillMaxWidth().padding(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f)).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp).glass(CircleShape, solid = MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp)) {
                 ReplayRange.entries.forEach { r ->
                     val chosen = r == range
                     Box(
@@ -265,7 +266,7 @@ public fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onB
         item {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(12.6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
+                    .glass(RoundedCornerShape(12.6.dp), solid = MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable { story = true }.padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

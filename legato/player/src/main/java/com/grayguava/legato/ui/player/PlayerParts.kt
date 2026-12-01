@@ -1065,7 +1065,7 @@ private fun BoxScope.ScrubLyric(dragFraction: Float?, durationMs: Long, lyricAt:
                 translationY = (1f - shown) * 8.dp.toPx()
             }
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f))
+            .glass(androidx.compose.foundation.shape.RoundedCornerShape(14.dp), solid = MaterialTheme.colorScheme.surfaceContainerHighest)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         androidx.compose.animation.AnimatedContent(
