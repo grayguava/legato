@@ -9,9 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.ui.icons.SfIcons
+
+/** The account circle, the photo in it, the cog in its place, and the ring a pill gives it. */
+public val AccountButtonSize: Dp = 53.2.dp
+public val AccountButtonPhoto: Dp = 41.8.dp
+public val AccountButtonGlyph: Dp = 24.7.dp
+public val AccountButtonInset: Dp = 5.7.dp
 
 /**
  * The button at the top of a tab's page that opens Settings: the account's
@@ -26,18 +33,18 @@ public fun AccountButton(
     val account by AccountStore.display.collectAsState()
     if (plain) {
         androidx.compose.foundation.layout.Box(
-            Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+            Modifier.size(AccountButtonPhoto).clip(CircleShape).clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
             val photo = account?.thumbnailUrl
-            if (photo != null) Artwork(photo, Modifier.size(44.dp), CircleShape)
-            else Icon(SfIcons.Settings, "Settings", Modifier.size(26.dp))
+            if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
+            else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonGlyph))
         }
         return
     }
-    GlassIconButton(SfIcons.Settings, "Settings", onClick) {
+    GlassIconButton(SfIcons.Settings, "Settings", onClick, size = AccountButtonSize) {
         val photo = account?.thumbnailUrl
-        if (photo != null) Artwork(photo, Modifier.size(44.dp), CircleShape)
-        else Icon(SfIcons.Settings, "Settings", Modifier.size(26.dp))
+        if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
+        else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonGlyph))
     }
 }
