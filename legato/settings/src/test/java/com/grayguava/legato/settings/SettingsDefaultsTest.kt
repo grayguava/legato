@@ -26,7 +26,7 @@ class SettingsDefaultsTest {
             assertFalse(settings.playback.pauseListeningHistory)
             assertEquals(com.grayguava.legato.settings.ListeningHistoryTarget.YOUTUBE_MUSIC, settings.playback.listeningHistoryTarget)
             assertTrue(settings.lyrics.preferWordSynced)
-            assertTrue(settings.lyrics.romanize)
+            assertFalse(settings.lyrics.romanize)
             assertEquals(LyricsSource.entries.toList(), settings.lyrics.ordered.map { it.source })
             assertTrue(settings.lyrics.ordered.all { it.enabled })
         }

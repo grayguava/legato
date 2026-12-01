@@ -273,12 +273,12 @@ public data class InterfaceSettings(
     val reduceAnimation: Boolean = false,
     /** Solid fills instead of frosted glass. */
     val reduceBlur: Boolean = false,
-    val hideVolumeBar: Boolean = false,
+    val hideVolumeBar: Boolean = true,
     val hideSongStatus: Boolean = false,
     /** Show the current lyric above the controls, independently of the player layout. */
     val lyricsPreview: Boolean = true,
     val syncedLyrics: Boolean = true,
-    val blurLyrics: Boolean = true,
+    val blurLyrics: Boolean = false,
     /** On the lyrics view, the controls slide away after a few seconds untouched, leaving the lyrics. */
     val lyricsFocus: Boolean = true,
     val statsForNerds: Boolean = false,
@@ -292,7 +292,7 @@ public data class InterfaceSettings(
     /** Pages blur and fade out as they scroll under the status bar. */
     val frostedTopEdge: Boolean = true,
     /** High performance mode: ask for a fast refresh rate while the app is open. */
-    val highRefreshRate: Boolean = true,
+    val highRefreshRate: Boolean = false,
     /** The rate high performance mode asks for, in Hz; 0 for the screen's fastest. */
     val refreshRateHz: Int = 0,
     /** On wide windows (tablets, unfolded phones, phones on their side): the tabs in a rail and pages in a readable column. */
@@ -322,10 +322,10 @@ public data class LibrarySettings(
     val hideExplicit: Boolean = false,
     /**
      * Whether Library's "On device" shelf shows the Cached songs folder: the
-     * YouTube Music tracks the song cache is holding. Off by default, since the
-     * cache is an implementation detail most people never need to look inside.
+     * YouTube Music tracks the song cache is holding. On by default now, since
+     * it's the user's own cache and easy to find in Settings.
      */
-    val showCachedSongs: Boolean = false,
+    val showCachedSongs: Boolean = true,
 )
 
 /**
@@ -400,8 +400,8 @@ public data class LyricsSettings(
     val preferWordSynced: Boolean = true,
     /** Per-song timing shift in ms, set from the player's "Lyrics offset". */
     val offsets: Map<String, Long> = emptyMap(),
-    /** A line in Latin letters under each one in another script. */
-    val romanize: Boolean = true,
+    /** A line in Latin letters under each one in another script; off by default, as most sources don't have a romanization. */
+    val romanize: Boolean = false,
     /** Per-song source picked from the player's "Lyrics source"; the others aren't asked first. */
     val chosen: Map<String, LyricsSource> = emptyMap(),
 ) {
