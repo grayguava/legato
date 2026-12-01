@@ -152,7 +152,7 @@ public fun FloatingCard(
     icon: ImageVector? = null,
     subtitle: String? = null,
     dismissible: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     actions: (@Composable RowScope.() -> Unit)? = null,
     /** Stays put above [content] and, like the handle, pulls the card up and down. */
     header: (@Composable ColumnScope.() -> Unit)? = null,
@@ -223,7 +223,7 @@ public fun FloatingCard(
         val shown by animateFloatAsState(
             if (open) 1f else 0f,
             // No bounce: a card that overshoots its place and comes back reads as a shudder.
-            if (still) snap() else if (open) (enter ?: spring(dampingRatio = 1f, stiffness = 340f)) else (exit ?: tween(EXIT_MS.toInt())),
+            if (still) snap() else if (open) (enter ?: spring(dampingRatio = 1f, stiffness = 300f)) else (exit ?: tween(EXIT_MS.toInt())),
             label = "card",
         )
         if (frost != Frost.FAILED) {
@@ -250,7 +250,7 @@ public fun FloatingCard(
                 contentAlignment = if (centered) Alignment.Center else Alignment.BottomCenter,
             ) {
                 val maxCard = maxHeight
-                val corner = if (alert) 14.dp else if (centered) 22.dp else 18.dp
+                val corner = if (alert) 14.dp else if (centered) 22.dp else 24.dp
                 // A sheet runs to the screen's bottom edge, so only its top corners round.
                 val shape = if (centered || alert) RoundedCornerShape(corner)
                             else RoundedCornerShape(topStart = corner, topEnd = corner)
@@ -274,7 +274,7 @@ public fun FloatingCard(
                             velocity > FLING -> 0f
                             else -> if (extra > range / 2) range else 0f
                         }
-                        launch { animate(drag, 0f, velocity, spring(dampingRatio = 0.75f, stiffness = 500f)) { v, _ -> drag = v } }
+                        launch { animate(drag, 0f, velocity, spring(dampingRatio = 1f, stiffness = 500f)) { v, _ -> drag = v } }
                         if (expandable) animate(extra, target, -velocity, spring(dampingRatio = 0.85f, stiffness = 420f)) { v, _ -> extra = v.coerceIn(0f, range) }
                     }
                 }
@@ -331,7 +331,7 @@ public fun FloatingCard(
                         .padding(
                             if (alert) PaddingValues(0.dp)
                             else if (centered) PaddingValues(20.dp)
-                            else PaddingValues(top = 12.dp),
+                            else PaddingValues(top = 8.dp),
                         )
                         .then(if (alert) Modifier.width(270.dp) else Modifier.widthIn(max = if (centered) 340.dp else 560.dp))
                         .then(if (centered) Modifier else Modifier.fillMaxWidth())
@@ -423,7 +423,7 @@ public fun FloatingCard(
                         .then(if (centered || alert) Modifier else Modifier.navigationBarsPadding())
                         // Taps on the card stay on the card.
                         .pointerInput(Unit) { detectTapGestures { } }
-                        .padding(if (alert) 0.dp else 10.dp)
+                        .padding(if (alert) 0.dp else 8.dp)
                         .padding(bottom = if (alert) 0.dp else 4.dp),
                 ) {
                     // The handle and title pull the card down; content below keeps its own gestures.
@@ -447,21 +447,21 @@ public fun FloatingCard(
                         if (!centered) {
                             Box(
                                 Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp)
-                                    .size(width = 36.dp, height = 4.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+                                    .size(width = 36.dp, height = 5.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
                             )
                         }
                         if (title != null) {
-                            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (icon != null) {
                                     Box(
-                                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                                         contentAlignment = Alignment.Center,
-                                    ) { Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
+                                    ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary) }
                                     Spacer(Modifier.width(14.dp))
                                 }
                                 Column(Modifier.weight(1f)) {
-                                    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     if (subtitle != null) {
                                         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
@@ -469,10 +469,10 @@ public fun FloatingCard(
                                 if (dismissible) {
                                     Box(
                                         Modifier.size(40.dp).clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
                                             .clickable(onClickLabel = "Close", role = Role.Button) { card.close() },
                                         contentAlignment = Alignment.Center,
-                                    ) { Icon(Icons.Rounded.Close, "Close", Modifier.size(20.dp)) }
+                                    ) { Icon(Icons.Rounded.Close, "Close", Modifier.size(17.dp)) }
                                 }
                             }
                         } else {
@@ -738,7 +738,7 @@ public fun FrostBehind(
     return blurring
 }
 
-private const val EXIT_MS = 200L
+private const val EXIT_MS = 240L
 private const val KEPT_MS = 120L
 /** The longest a card waits for the blur behind it before rising without it. */
 private const val FROST_WAIT_MS = 180L

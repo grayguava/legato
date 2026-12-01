@@ -20,7 +20,7 @@ public fun ShellSheet(
     title: String? = null,
     icon: ImageVector? = null,
     subtitle: String? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     header: (@Composable ColumnScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     expandable: Boolean = false,
