@@ -35,7 +35,10 @@ public enum class UpdateError {
     CHECKSUM,
 
     /** A package that isn't Legato, or a version not newer than this one. */
-    BAD_APK,
+    WRONG_PACKAGE,
+
+    /** A Legato apk, but not a newer one: an update never goes backwards. */
+    OLD_APK,
 
     /** An apk signed with a different key than the installed app: Android will refuse it. */
     SIGNATURE,
@@ -185,9 +188,9 @@ public object ApkCache {
     /** What is wrong with [apk], if anything: a package of the wrong name, an old version, another key. */
     private fun faultOf(context: Context, apk: File): UpdateError? {
         val archive = runCatching { context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_META_DATA) }
-            .getOrNull() ?: return UpdateError.BAD_APK
-        if (archive.packageName != context.packageName) return UpdateError.BAD_APK
-        if (!isNewerVersion(versionNameOf(archive), BuildConfig.VERSION_NAME)) return UpdateError.BAD_APK
+            .getOrNull() ?: return UpdateError.WRONG_PACKAGE
+        if (archive.packageName != context.packageName) return UpdateError.WRONG_PACKAGE
+        if (!isNewerVersion(versionNameOf(archive), BuildConfig.VERSION_NAME)) return UpdateError.OLD_APK
         val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, signatureFlags()) }.getOrNull()
         return if (installed != null && !sameSigner(installed, archive)) UpdateError.SIGNATURE else null
     }
