@@ -203,7 +203,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(13.2f.dp))
             .background(c.surfaceContainer)
             .padding(3.dp),
     ) {
@@ -228,7 +228,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
                 .offset { IntOffset(x.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(9.9f.dp))
                 .background(c.onSurface.copy(alpha = 0.18f)),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
@@ -238,7 +238,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(9.9f.dp))
                         .selectable(selected = i == index, role = Role.RadioButton) { onSelect(option) },
                     contentAlignment = Alignment.Center,
                 ) {
