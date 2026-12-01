@@ -141,9 +141,15 @@ internal val SETTINGS_CATEGORIES = listOf(
             "" to listOf("Clear listening history"),
         ),
     ),
+    // Reached from the About page: the app's own version and its downloaded apk.
+    SettingsCategory(
+        "updates", "Updates", "The app's own version and the apk it keeps", SfIcons.Restart,
+        emptyList(),
+    ),
     SettingsCategory(
         "about", "About", "Updates, source code and diagnostics", SfIcons.Info,
         listOf(
+            "Version" to listOf("Updates"),
             "Community" to listOf("Star on GitHub", "Source code"),
             "Help" to listOf("Export diagnostics"),
         ),

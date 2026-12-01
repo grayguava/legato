@@ -174,9 +174,11 @@ public fun SettingsScreen(
     onSignIn: () -> Unit = {},
     onAddAccount: () -> Unit = {},
     onOpenRemix: () -> Unit = {},
+    /** The page to open at once, as when Home's update offer brings someone here. */
+    initialPage: String? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var openKey by rememberSaveable { mutableStateOf(initialPage) }
     // Search waits behind its icon in the header; opened with a tap, left with Cancel or back.
     var searching by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -193,7 +195,9 @@ public fun SettingsScreen(
     ) { openKey = it }
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
-    androidx.activity.compose.BackHandler(enabled = open != null) { openKey = null }
+    // Updates is a page under About, so leaving it goes back there.
+    val parentKey = if (openKey == "updates") "about" else null
+    androidx.activity.compose.BackHandler(enabled = open != null) { openKey = parentKey }
     androidx.activity.compose.BackHandler(enabled = open == null && searching) {
         searching = false
         query = ""
@@ -238,13 +242,15 @@ public fun SettingsScreen(
                     ),
             ) {
                 if (page != null) {
-                    item { PageHeader(page.title, onBack = { openKey = null }) }
+                    item { PageHeader(page.title, onBack = { openKey = parentKey }) }
                     if (page.key == "sources") {
                         // Sources carry their own switch and drag handle, so the page
                         // is drawn as one card of live rows rather than placed settings.
                         item(key = "sources") { LyricsSourcesPage() }
                     } else if (page.key == "covers") {
                         item(key = "covers") { CoverSourcesPage() }
+                    } else if (page.key == "updates") {
+                        item(key = "updates") { UpdatesPage() }
                     } else {
                         placed.filter { it.category == page }.groupBy { it.group }.forEach { (group, rows) ->
                             item(key = "label:$group") {
@@ -455,7 +461,7 @@ private fun SubRow(title: String, icon: androidx.compose.ui.graphics.vector.Imag
  * with what goes and what stays.
  */
 @Composable
-private fun ClearDangerRow(
+internal fun ClearDangerRow(
     title: String,
     summary: String,
     confirmLabel: String,
@@ -1113,6 +1119,15 @@ private fun settingsSections(
         Section(
             "Advanced",
             listOf(
+                Entry("Updates", "update upgrade version apk newer release check install") {
+                    NavRow(
+                        "Updates",
+                        { onOpenPage("updates") },
+                        summary = "Check for a newer release and install it",
+                        icon = SfIcons.Restart,
+                        value = BuildConfig.VERSION_NAME,
+                    )
+                },
                 Entry("Star on GitHub", "star github rate like") {
                     NavRow("Star on GitHub", {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, com.grayguava.legato.ui.components.Support.REPO.toUri())) }

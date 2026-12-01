@@ -105,9 +105,19 @@ public object UpdateStore {
     /** Downloads the offered release's apk into the cache. */
     public fun download(context: Context? = null) {
         val appContext = context?.applicationContext ?: app ?: return
-        val offered = _phase.value as? UpdatePhase.Available ?: return
+        val release = when (val current = _phase.value) {
+            is UpdatePhase.Available -> current.release
+            is UpdatePhase.Failed -> current.release
+            else -> null
+        } ?: return
         if (busy?.isActive == true) return
-        busy = scope.launch { fetch(appContext, offered) }
+        busy = scope.launch {
+            val apk = release.apkFor(Build.SUPPORTED_ABIS.toList()) ?: run {
+                _phase.value = UpdatePhase.Failed(UpdateError.NO_APK, release)
+                return@launch
+            }
+            fetch(appContext, UpdatePhase.Available(release, apk))
+        }
     }
 
     /** Hands the downloaded apk to the system installer, asking for the permission first when it is missing. */

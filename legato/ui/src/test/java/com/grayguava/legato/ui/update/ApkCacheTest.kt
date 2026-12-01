@@ -2,6 +2,7 @@ package com.grayguava.legato.ui.update
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.grayguava.legato.base.update.ReleaseFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

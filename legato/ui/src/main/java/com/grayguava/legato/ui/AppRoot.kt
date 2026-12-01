@@ -530,7 +530,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                             }),
                         )
                     }
-                    page("settings") {
+                    page("settings?page={page}", listOf(navArgument("page") { type = NavType.StringType; defaultValue = "" })) { entry ->
                         SettingsScreen(
                             contentPadding = content,
                             onBack = { nav.popBackStack() },
@@ -540,6 +540,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                             onSignIn = { nav.navigate("login") },
                             onAddAccount = { nav.navigate("login/add") },
                             onOpenRemix = { nav.navigate("remix") },
+                            initialPage = entry.arguments?.getString("page")?.takeIf { it.isNotBlank() },
                         )
                     }
                     page("login") { entry ->
