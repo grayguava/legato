@@ -213,8 +213,9 @@ public fun FloatingCard(
         ),
     ) {
         // The screen behind frosted by the app itself; the window's blur only where that can't be done.
-        var frost by remember { mutableStateOf(if (ui.reduceBlur) Frost.FAILED else Frost.PENDING) }
-        val windowFrost = FrostBehind(enabled = !ui.reduceBlur, standIn = frost != Frost.FAILED)
+        val blurring = blurOn()
+        var frost by remember { mutableStateOf(if (!blurring) Frost.FAILED else Frost.PENDING) }
+        val windowFrost = FrostBehind(enabled = blurring, standIn = frost != Frost.FAILED)
         val frosted = windowFrost || frost == Frost.READY
         val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
         val iosFill = if (dark) Color(0xFF1C1C1E).copy(alpha = if (frosted) 0.80f else 0.96f)

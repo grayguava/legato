@@ -33,6 +33,33 @@ class SettingsDefaultsTest {
         // Smoke glass by default.
         val ui = json.decodeFromString<SettingsState>("{}").ui
         assertFalse(ui.liquidGlass)
+        assertEquals(GlassMode.DEFAULT, ui.glassMode)
+    }
+
+    @Test fun aGlassModeSavedTodayReadsBack() {
+        for (mode in GlassMode.entries) {
+            val chosen = SettingsState(ui = InterfaceSettings().withGlassMode(mode))
+            assertEquals(mode, json.decodeFromString<SettingsState>(json.encodeToString(chosen)).ui.glassMode)
+        }
+    }
+
+    @Test fun glassFlagsFromOlderSavesBecomeTheMode() {
+        fun mode(body: String) = json.decodeFromString<SettingsState>(body).ui.glassMode
+        assertEquals(GlassMode.DEFAULT, mode("{}"))
+        assertEquals(GlassMode.STATIC, mode("""{"ui":{"reduceBlur":true}}"""))
+        assertEquals(GlassMode.LIQUID, mode("""{"ui":{"liquidGlass":true}}"""))
+        // Solid fills won whenever both old flags were on.
+        assertEquals(GlassMode.STATIC, mode("""{"ui":{"reduceBlur":true,"liquidGlass":true}}"""))
+    }
+
+    @Test fun choosingAGlassModeKeepsTheOldFlagsInStep() {
+        val static = InterfaceSettings().withGlassMode(GlassMode.STATIC)
+        assertTrue(static.reduceBlur)
+        assertFalse(static.liquidGlass)
+
+        val liquid = InterfaceSettings().withGlassMode(GlassMode.LIQUID)
+        assertFalse(liquid.reduceBlur)
+        assertTrue(liquid.liquidGlass)
     }
 
     @Test fun aThemeThatWasDroppedIsIgnored() {

@@ -58,18 +58,23 @@ public val liquidGlassSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.
 /** Blurring a recorded layer needs RenderEffect, which arrived in Android 12. */
 public val backdropBlurSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** Whether glass blurs a recorded copy of what's behind it: Android 12+, blur not reduced. */
+/** The glass layer the app is drawing now: static fills, smoke glass, or Liquid Glass. */
 @Composable
-public fun backdropBlurOn(): Boolean {
+public fun glassMode(): GlassMode {
     val ui by AppSettings.ui.collectAsState()
-    return backdropBlurSupported && !ui.reduceBlur
+    return ui.glassMode
 }
 
+/** Whether surfaces blur what's behind them: every mode but [GlassMode.STATIC]. */
 @Composable
-public fun liquidGlassOn(): Boolean {
-    val ui by AppSettings.ui.collectAsState()
-    return liquidGlassSupported && ui.glassMode == GlassMode.LIQUID
-}
+public fun blurOn(): Boolean = glassMode() != GlassMode.STATIC
+
+/** Whether glass blurs a recorded copy of what's behind it: Android 12+, blur not reduced. */
+@Composable
+public fun backdropBlurOn(): Boolean = backdropBlurSupported && blurOn()
+
+@Composable
+public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == GlassMode.LIQUID
 
 /**
  * Glass for floating controls, by the app's glass layer ([GlassMode]):
@@ -80,20 +85,19 @@ public fun liquidGlassOn(): Boolean {
  * - [GlassMode.DEFAULT] (the default): a recorded copy of what's behind, blurred
  *   and tinted with a dark film; through Haze where only that is provided
  *   (older phones too).
- * - [GlassMode.STATIC]: solid fills — with "Reduce dynamic blur" on, or inside
- *   the very layer glass would sample (a page's own buttons), where there's
- *   nothing to blur.
+ * - [GlassMode.STATIC]: solid fills - the static style, or inside the very layer
+ *   glass would sample (a page's own buttons), where there's nothing to blur.
  *
  * Every layer keeps a hairline edge so the shape reads on any background.
  */
 @Composable
 public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh): Modifier {
-    val ui by AppSettings.ui.collectAsState()
+    val mode = glassMode()
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
     val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
-    val liquid = ui.glassMode == GlassMode.LIQUID
+    val liquid = mode == GlassMode.LIQUID
     val look = if (liquid) LIQUID_LOOK else SMOKE_LOOK
     // A caller's own see-through tint wins; otherwise the look colours the glass.
     val colour = if (tint.alpha < 1f) tint else if (liquid) tint else smokeTint(tint, dark)
@@ -150,7 +154,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
         ).border(0.75.dp, edge, shape)
     }
     val base = this.clip(shape)
-    val filled = if (haze == null || ui.reduceBlur) {
+    val filled = if (haze == null || mode == GlassMode.STATIC) {
         base.background(if (tint.alpha < 1f) tint else colour.copy(alpha = 0.96f))
     } else {
         base.hazeEffect(
@@ -174,7 +178,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
  */
 @Composable
 public fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScope.() -> Unit, content: @Composable BoxScope.() -> Unit) {
-    val ui by AppSettings.ui.collectAsState()
+    val mode = glassMode()
     val haze = rememberHazeState()
     val backdrop = rememberLayerBackdrop()
     val sampled = backdropBlurOn()
@@ -188,7 +192,7 @@ public fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScop
             content = content,
         )
         CompositionLocalProvider(
-            LocalHazeState provides haze.takeIf { !ui.reduceBlur },
+            LocalHazeState provides haze.takeIf { mode != GlassMode.STATIC },
             LocalBackdrop provides backdrop.takeIf { sampled },
         ) { overlay() }
     }

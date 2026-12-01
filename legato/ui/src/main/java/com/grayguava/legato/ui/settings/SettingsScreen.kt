@@ -118,6 +118,7 @@ import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.AudioQuality
+import com.grayguava.legato.settings.GlassMode
 import com.grayguava.legato.settings.Recommender
 import com.grayguava.legato.settings.RemixPreset
 import com.grayguava.legato.settings.VolumeLevel
@@ -882,12 +883,12 @@ private fun settingsSections(
                 Entry("Liquid", "glass liquid refraction apple lens smoke frosted blur") {
                     ToggleRow(
                         "Liquid",
-                        ui.liquidGlass && liquidGlassSupported,
-                        { v -> AppSettings.updateUi { it.copy(liquidGlass = v) } },
+                        ui.glassMode == GlassMode.LIQUID && liquidGlassSupported,
+                        { v -> AppSettings.updateUi { it.copy(glassModeChoice = null, liquidGlass = v) } },
                         summary = if (liquidGlassSupported) "Apple's Liquid Glass, everywhere: softly frosted, the edges bend and split the light, with a bright rim"
                         else "Needs Android 13 or newer; smoke glass is used instead",
                         icon = SfIcons.Sparkles,
-                        enabled = liquidGlassSupported && !ui.reduceBlur,
+                        enabled = liquidGlassSupported && ui.glassMode != GlassMode.STATIC,
                     )
                 },
                 Entry("Frosted top edge", "status bar blur fade top scroll glass") {
@@ -915,7 +916,7 @@ private fun settingsSections(
                     )
                 },
                 Entry("Reduce dynamic blur", "glass frosted performance") {
-                    ToggleRow("Reduce dynamic blur", ui.reduceBlur, { v -> AppSettings.updateUi { it.copy(reduceBlur = v) } }, summary = "Swaps frosted glass for solid fills across the app", icon = SfIcons.Drop)
+                    ToggleRow("Reduce dynamic blur", ui.glassMode == GlassMode.STATIC, { v -> AppSettings.updateUi { it.copy(glassModeChoice = null, reduceBlur = v) } }, summary = "Swaps frosted glass for solid fills across the app", icon = SfIcons.Drop)
                 },
             ),
         ),

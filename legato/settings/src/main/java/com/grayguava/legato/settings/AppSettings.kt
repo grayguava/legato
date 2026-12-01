@@ -271,7 +271,7 @@ public data class InterfaceSettings(
     /** Playlists pinned to the top of Library, first pinned first: a local playlist's id, or a YouTube Music browse id. */
     val pinnedPlaylists: List<String> = emptyList(),
     val reduceAnimation: Boolean = false,
-    /** Solid fills instead of frosted glass. */
+    /** Solid fills instead of frosted glass; [glassModeChoice] wins when set. */
     val reduceBlur: Boolean = false,
     val hideVolumeBar: Boolean = true,
     val hideSongStatus: Boolean = false,
@@ -285,6 +285,8 @@ public data class InterfaceSettings(
     val recentsAsGrid: Boolean = false,
     /** Apple's Liquid Glass on Android 13+; the app's smoke glass otherwise. */
     val liquidGlass: Boolean = false,
+    /** The chosen glass layer; null in saves made before the three-way choice, where the old flags decide. */
+    val glassModeChoice: GlassMode? = null,
     /** While the seek bar is dragged, the lyric line at that point shows above the finger. */
     val lyricScrubPreview: Boolean = true,
     /** Sharp album covers from Apple Music, Deezer or the Cover Art Archive in the player. */
@@ -304,13 +306,23 @@ public data class InterfaceSettings(
     /** Your top songs play behind the Wrapped story; off is its mute button, kept for next time. */
     val wrappedMusic: Boolean = true,
 ) {
-    /** The glass layer the app draws: [GlassMode.LIQUID] when liquid glass is on and blur isn't reduced, else [GlassMode.STATIC] when it is. */
+    /**
+     * The glass layer the app draws: the saved three-way choice, or the old
+     * [reduceBlur] / [liquidGlass] pair for saves made before it existed.
+     */
     public val glassMode: GlassMode
-        get() = when {
+        get() = glassModeChoice ?: when {
             reduceBlur -> GlassMode.STATIC
             liquidGlass -> GlassMode.LIQUID
             else -> GlassMode.DEFAULT
         }
+
+    /** The same settings with [mode] chosen; the old pair follows so older versions read the same choice. */
+    public fun withGlassMode(mode: GlassMode): InterfaceSettings = copy(
+        glassModeChoice = mode,
+        reduceBlur = mode == GlassMode.STATIC,
+        liquidGlass = mode == GlassMode.LIQUID,
+    )
 }
 
 @Serializable
@@ -565,6 +577,9 @@ public object AppSettings {
     public fun updateEqualizer(t: (EqualizerSettings) -> EqualizerSettings): Unit = update { it.copy(equalizer = t(it.equalizer)) }
     public fun updatePlayback(t: (PlaybackSettings) -> PlaybackSettings): Unit = update { it.copy(playback = t(it.playback)) }
     public fun updateUi(t: (InterfaceSettings) -> InterfaceSettings): Unit = update { it.copy(ui = t(it.ui)) }
+
+    /** Chooses the glass layer, keeping the old flags in step for saves an older version may read. */
+    public fun setGlassMode(mode: GlassMode): Unit = updateUi { it.withGlassMode(mode) }
     public fun updateLibrary(t: (LibrarySettings) -> LibrarySettings): Unit = update { it.copy(library = t(it.library)) }
     public fun updateLyrics(t: (LyricsSettings) -> LyricsSettings): Unit = update { it.copy(lyrics = t(it.lyrics)) }
     public fun updateCovers(t: (CoverSettings) -> CoverSettings): Unit = update { it.copy(covers = t(it.covers)) }

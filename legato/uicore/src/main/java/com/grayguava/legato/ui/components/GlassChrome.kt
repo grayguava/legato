@@ -45,6 +45,7 @@ import dev.chrisbanes.haze.hazeEffect
 public fun TopEdgeFrost(modifier: Modifier = Modifier) {
     val ui by AppSettings.ui.collectAsState()
     if (!ui.frostedTopEdge) return
+    val blurring = blurOn()
     val haze = LocalHazeState.current
     val page = MaterialTheme.colorScheme.background
     val liquid = LocalBackdrop.current != null && liquidGlassOn()
@@ -55,7 +56,7 @@ public fun TopEdgeFrost(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(height)
             .then(
-                if (haze == null || ui.reduceBlur) Modifier else Modifier.hazeEffect(haze) {
+                if (haze == null || !blurring) Modifier else Modifier.hazeEffect(haze) {
                     backgroundColor = page
                     tints = emptyList()
                     blurRadius = blur
