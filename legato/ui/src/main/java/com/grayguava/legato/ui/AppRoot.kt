@@ -504,6 +504,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                             contentPadding = content,
                             onItemClick = openItem,
                             onOpenSettings = { nav.navigate("settings") },
+                            onOpenUpdate = { nav.navigate("settings?page=updates") },
                             covered = playerCovers,
                         )
                     }

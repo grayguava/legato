@@ -208,6 +208,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
     val library by AppSettings.library.collectAsState()
+    val updateWaiting by com.grayguava.legato.ui.update.UpdateStore.waiting.collectAsState()
     LaunchedEffect(signedIn, account?.email) {
         if (signedIn) runCatching { MusicRepository.libraryPlaylists() }
     }
@@ -262,7 +263,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         .padding(horizontal = com.grayguava.legato.ui.components.AccountButtonInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true)
+                    com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true, badge = updateWaiting)
                 }
             })
         }

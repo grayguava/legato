@@ -159,7 +159,10 @@ internal fun UpdatesPage() {
                 summary = "Using ${size(cacheBytes)}",
                 confirmLabel = "Clear cache",
                 whatGoes = "The downloaded update apk goes back to free space. Nothing else changes.",
-                onClear = { UpdateStore.clearCache(context) },
+                onClear = {
+                    UpdateStore.clearCache(context)
+                    cacheBytes = 0L
+                },
             )
         }
     }

@@ -74,8 +74,9 @@ public fun ExploreScreen(
     /** False inside the Search page, which has its own bar at the top. */
     showHeader: Boolean = true,
 ) {
+    val updateWaiting by com.grayguava.legato.ui.update.UpdateStore.waiting.collectAsState()
     val header: (@Composable () -> Unit)? = if (!showHeader) null else ({
-        PageHeader("Explore", actions = onOpenSettings?.let { open -> { com.grayguava.legato.ui.components.AccountButton(open) } }, inlineTitle = true)
+        PageHeader("Explore", actions = onOpenSettings?.let { open -> { com.grayguava.legato.ui.components.AccountButton(open, badge = updateWaiting) } }, inlineTitle = true)
     })
     val loader = rememberLoader("explore:canvas") { ExploreFeed.load() }
     val state by loader.state.collectAsState()

@@ -83,6 +83,8 @@ public fun HomeScreen(
     contentPadding: PaddingValues,
     onItemClick: (ShelfItem) -> Unit,
     onOpenSettings: () -> Unit,
+    /** Opens Settings on its Updates page, from the update offer. */
+    onOpenUpdate: () -> Unit = {},
     /** The full player is open over the page, so nothing on it needs to move. */
     covered: Boolean = false,
 ) {
@@ -146,6 +148,13 @@ public fun HomeScreen(
         }
     }
 
+    val updatePhase by com.grayguava.legato.ui.update.UpdateStore.phase.collectAsState()
+    val updateWaiting by com.grayguava.legato.ui.update.UpdateStore.waiting.collectAsState()
+    val updateSettings by AppSettings.updates.collectAsState()
+    // The one offer Home makes: a newer release whose Later wasn't tapped.
+    val updateOffer = (updatePhase as? com.grayguava.legato.ui.update.UpdatePhase.Available)?.takeIf {
+        !covered && updateSettings.postponedVersion != com.grayguava.legato.base.update.versionCodeOf(it.release.version)
+    }
     val listState = rememberLazyListState()
     // Home tapped again: back up to the top, and the page refreshes with its pull mark.
     LaunchedEffect(listState) {
@@ -203,7 +212,7 @@ public fun HomeScreen(
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
-                        com.grayguava.legato.ui.components.AccountButton(onOpenSettings)
+                        com.grayguava.legato.ui.components.AccountButton(onOpenSettings, badge = updateWaiting)
                     }
                 }
             }
@@ -236,6 +245,31 @@ public fun HomeScreen(
                 }
             }
         }
+    }
+    if (updateOffer != null) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        com.grayguava.legato.ui.components.FloatingDialog(
+            onDismissRequest = { com.grayguava.legato.ui.update.UpdateStore.postpone() },
+            title = { Text("Legato ${updateOffer.release.version} is out") },
+            text = {
+                Text(
+                    "A newer release installs over this one. It's " +
+                        android.text.format.Formatter.formatShortFileSize(context, updateOffer.apk.bytes) +
+                        " and keeps your music, likes and settings.",
+                )
+            },
+            confirmButton = {
+                com.grayguava.legato.ui.components.SheetButton("See update", onClick = {
+                    com.grayguava.legato.ui.update.UpdateStore.postpone()
+                    onOpenUpdate()
+                }, closes = true)
+            },
+            dismissButton = {
+                com.grayguava.legato.ui.components.SheetButton("Later", onClick = {
+                    com.grayguava.legato.ui.update.UpdateStore.postpone()
+                }, closes = true)
+            },
+        )
     }
 }
 
