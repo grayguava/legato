@@ -1,0 +1,89 @@
+# Release
+
+## The version
+
+`version` at the root holds three numbers, nothing else. The `versionCode` is
+derived from them so it always rises with the version:
+
+```
+8.2.11 -> 8 * 10_000 + 2 * 100 + 11 = 80211
+0.0.0  -> 1  (Android rejects a versionCode of 0)
+```
+
+`0.0.0` is the development version; the workflow refuses to release it.
+`LEGATO_VERSION` overrides the file for a local build without touching it, which
+is how the updater is tried without publishing.
+
+## Debug builds
+
+A debug build installs under `com.grayguava.legato.debug`, so it sits beside a
+released copy: two apps signed with different keys cannot update one another. It
+reports version 0.0.1 (`BuildConfig.VERSION_NAME` in `:legato:ui`), so every
+published release reads as newer.
+
+It accepts a release apk and skips the signing comparison it cannot win. Android
+still refuses to install a release-signed apk over it, and the app reports that
+as `UpdateError.SIGNATURE`. That is the expected outcome, not a bug.
+
+## Signing
+
+`assembleRelease` reads the key from four environment variables:
+
+- `LEGATO_KEYSTORE` — path to the keystore.
+- `LEGATO_KEYSTORE_PASSWORD`
+- `LEGATO_KEY_ALIAS`
+- `LEGATO_KEY_PASSWORD`
+
+With none of them, a release build falls back to the debug key. It installs, but
+it can neither update a published release nor be updated by one. CI decodes the
+key from repository secrets in `.github/scripts/release/sign-env.sh`; the key
+itself is not in the tree.
+
+The release build shrinks unused code and resources and renames nothing, because
+stream resolution reaches NewPipe, Rhino and Ktor by reflection. See
+`legato/app/proguard-rules.pro`.
+
+## The workflow
+
+`.github/workflows/release.yml` runs on a push to `main` that changes `version`,
+or by hand from the Actions tab.
+
+1. **Preflight** reads the version, refuses `0.0.0`, and refuses a tag that
+   already exists.
+2. **Test** runs `./gradlew testDebugUnitTest`.
+3. **Release** decodes the key, builds `:legato:app:assembleRelease`, verifies
+   the signatures, and collects the assets.
+4. It creates a **draft** release with the apks attached.
+
+Nothing is published automatically. `/releases/latest` only moves when a person
+publishes the draft, and that endpoint is the feed the in-app updater reads. So
+a broken build leaves a draft, not a bad latest.
+
+## Assets
+
+One apk per architecture plus the universal one, named by
+`.github/scripts/release/assets.sh`:
+
+```
+legato_<version>_arm64-v8a.apk
+legato_<version>_armeabi-v7a.apk
+legato_<version>_x86_64.apk
+legato_<version>_universal.apk
+```
+
+Each apk has one checksum asset beside it, `<apk>.sha256`, holding that apk's
+SHA-256. Nothing else is attached. `verify-checksums.sh` checks the set after a
+build; run it locally if you want to see what the updater will compare against.
+
+## What the updater reads
+
+`base/update/Release.kt` picks the apk by ABI, falling back to `universal`. For
+the checksum it tries the apk's own `<apk>.sha256`, then `<stem>.sha256`, then a
+single checksum listing in the release. A line may be a bare hash or carry a
+filename separated by a hyphen or underscore, and a binary marker `*` is
+stripped.
+
+The download must match that hash, carry the package the installed app expects,
+be newer than the installed version, and be signed with the same key. Any
+mismatch deletes the file and surfaces an `UpdateError` in the Updates page;
+`ui/update/ApkCache.kt` and `ui/update/UpdateStore.kt` hold that path.

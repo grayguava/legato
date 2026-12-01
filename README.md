@@ -56,6 +56,10 @@ You need a JDK and an Android SDK to build. A push that changes the `version`
 file runs `.github/workflows/release.yml`, which tests the tree, signs with the
 `LEGATO_KEYSTORE` secrets and leaves a draft release with the APKs.
 
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the tests and the commit
+rules. [docs/](docs/) has the module layout and the release process; the
+[wiki](https://github.com/grayguava/legato/wiki) is the user guide.
+
 ## Privacy
 
 No ads, no account needed, no telemetry. Legato ships no analytics SDK, no crash
