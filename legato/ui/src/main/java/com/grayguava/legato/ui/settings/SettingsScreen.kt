@@ -880,15 +880,30 @@ private fun settingsSections(
                 Entry("Reduce animation", "motion") {
                     ToggleRow("Reduce animation", ui.reduceAnimation, { v -> AppSettings.updateUi { it.copy(reduceAnimation = v) } }, summary = "Freezes decorative motion and simplifies player and lyric transitions", icon = SfIcons.Animation)
                 },
-                Entry("Liquid", "glass liquid refraction apple lens smoke frosted blur") {
-                    ToggleRow(
-                        "Liquid",
-                        ui.glassMode == GlassMode.LIQUID && liquidGlassSupported,
-                        { v -> AppSettings.updateUi { it.copy(glassModeChoice = null, liquidGlass = v) } },
-                        summary = if (liquidGlassSupported) "Apple's Liquid Glass, everywhere: softly frosted, the edges bend and split the light, with a bright rim"
-                        else "Needs Android 13 or newer; smoke glass is used instead",
+                Entry("Glass style", "glass liquid refraction apple lens smoke frosted blur static performance") {
+                    SettingRow(
+                        "Glass style",
+                        summary = when (ui.glassMode) {
+                            GlassMode.STATIC -> "Solid fills across the app; the player keeps its own blur"
+                            GlassMode.DEFAULT -> "Frosted blur over the page, without Liquid Glass"
+                            GlassMode.LIQUID -> if (liquidGlassSupported) "Apple's Liquid Glass: softer frost, edges that bend the light"
+                            else "Needs Android 13 or newer; this phone draws Blur instead"
+                        },
                         icon = SfIcons.Sparkles,
-                        enabled = liquidGlassSupported && ui.glassMode != GlassMode.STATIC,
+                        below = {
+                            PillSegmented(
+                                listOf(GlassMode.STATIC, GlassMode.DEFAULT, GlassMode.LIQUID),
+                                ui.glassMode,
+                                {
+                                    when (it) {
+                                        GlassMode.STATIC -> "Static"
+                                        GlassMode.DEFAULT -> "Blur"
+                                        GlassMode.LIQUID -> "Liquid"
+                                    }
+                                },
+                                { AppSettings.setGlassMode(it) },
+                            )
+                        },
                     )
                 },
                 Entry("Frosted top edge", "status bar blur fade top scroll glass") {
@@ -914,9 +929,6 @@ private fun settingsSections(
                         summary = "On tablets, unfolded phones and in landscape, the tabs move to a rail on the side and pages keep a readable width",
                         icon = SfIcons.Tablet,
                     )
-                },
-                Entry("Reduce dynamic blur", "glass frosted performance") {
-                    ToggleRow("Reduce dynamic blur", ui.glassMode == GlassMode.STATIC, { v -> AppSettings.updateUi { it.copy(glassModeChoice = null, reduceBlur = v) } }, summary = "Swaps frosted glass for solid fills across the app", icon = SfIcons.Drop)
                 },
             ),
         ),

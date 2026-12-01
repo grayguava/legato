@@ -65,6 +65,9 @@ class SettingsScreenshotTest {
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
         compose.onNodeWithText("GLASS").assertIsDisplayed()
+        compose.onNodeWithText("Glass style").assertExists()
+        compose.onNodeWithText("Static").assertExists()
+        compose.onNodeWithText("Blur").assertExists()
         compose.onNodeWithText("Liquid").assertExists()
         save("settings-look")
     }
