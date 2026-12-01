@@ -85,30 +85,13 @@ jobs:
 
       # The release is signed with the repository's key. If the secrets are gone the
       # build fails here, rather than quietly producing a debug-signed APK.
-      - name: Require the signing secrets
+      - name: Require the signing secrets and decode the key
         env:
           LEGATO_KEYSTORE_BASE64: ${{ secrets.LEGATO_KEYSTORE_BASE64 }}
           LEGATO_KEYSTORE_PASSWORD: ${{ secrets.LEGATO_KEYSTORE_PASSWORD }}
           LEGATO_KEY_ALIAS: ${{ secrets.LEGATO_KEY_ALIAS }}
           LEGATO_KEY_PASSWORD: ${{ secrets.LEGATO_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          missing=0
-          for secret in LEGATO_KEYSTORE_BASE64 LEGATO_KEYSTORE_PASSWORD LEGATO_KEY_ALIAS LEGATO_KEY_PASSWORD; do
-            if [ -z "${!secret}" ]; then
-              echo "::error::the secret $secret is not set on this repository"
-              missing=1
-            fi
-          done
-          [ "$missing" -eq 0 ] || exit 1
-
-      - name: Decode the signing key
-        env:
-          LEGATO_KEYSTORE_BASE64: ${{ secrets.LEGATO_KEYSTORE_BASE64 }}
-        run: |
-          set -euo pipefail
-          printf '%s' "$LEGATO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/legato-release.jks"
-          echo "LEGATO_KEYSTORE=$RUNNER_TEMP/legato-release.jks" >> "$GITHUB_ENV"
+        run: bash .github/scripts/release/sign-env.sh
 
       - name: Build the signed release
         env:
@@ -145,28 +128,10 @@ jobs:
       - name: Collect the release assets
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
-        run: |
-          set -euo pipefail
-          mkdir -p release
-          for apk in legato/app/build/outputs/apk/release/*.apk; do
-            name="$(basename "$apk")"
-            abi="${name#app-}"
-            abi="${abi%-release.apk}"
-            cp "$apk" "release/legato_${VERSION}_${abi}.apk"
-          done
-          cd release
-          for apk in ./*.apk; do
-            sha256sum "$apk" > "${apk#./}.sha256"
-          done
-          cat ./*.apk.sha256
+        run: bash .github/scripts/release/assets.sh "$VERSION"
 
       - name: Verify the checksums
-        run: |
-          set -euo pipefail
-          cd release
-          for sum in ./*.apk.sha256; do
-            sha256sum -c "$sum"
-          done
+        run: bash .github/scripts/release/verify-checksums.sh release
 
       - uses: actions/upload-artifact@v4
         with:
@@ -194,12 +159,7 @@ jobs:
           path: artifacts
 
       - name: Verify the checksums
-        run: |
-          set -euo pipefail
-          cd artifacts
-          for sum in ./*.apk.sha256; do
-            sha256sum -c "$sum"
-          done
+        run: bash .github/scripts/release/verify-checksums.sh artifacts
 
       - name: Create draft release
         env:
