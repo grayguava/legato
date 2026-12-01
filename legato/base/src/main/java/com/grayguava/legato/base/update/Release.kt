@@ -1,12 +1,16 @@
 package com.grayguava.legato.base.update
 
 import com.grayguava.legato.base.Http
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Request
 
 /** Where the app asks for its newest release. */
 public const val RELEASES_API: String = "https://api.github.com/repos/grayguava/legato/releases/latest"
@@ -89,18 +93,53 @@ private fun versionNumbers(version: String): List<Int>? {
     return parts.map { it.toIntOrNull() ?: return null }
 }
 
-/** Ask github for the latest release. Null when there is none, or when the call fails. */
-public suspend fun fetchLatestRelease(url: String = RELEASES_API): Release? = runCatching {
-    parseRelease(
-        Http.text(
-            url,
-            headers = mapOf(
-                "Accept" to "application/vnd.github+json",
-                "X-GitHub-Api-Version" to "2022-11-28",
-            ),
-        ),
-    )
-}.getOrNull()
+/** What asking github for the newest release came to. */
+public sealed interface ReleaseLookup {
+    /** Github answered with a release. */
+    public data class Found(val release: Release) : ReleaseLookup
+
+    /** The repository publishes no release yet. */
+    public data object None : ReleaseLookup
+
+    /** Github's rate limit for this network is spent. */
+    public data object RateLimited : ReleaseLookup
+
+    /** The call did not finish, and [detail] is what the network layer said. */
+    public data class Failed(val detail: String) : ReleaseLookup
+}
+
+/**
+ * Ask github for the latest release. Every way it can go is named, so a page
+ * can say why it found nothing instead of blaming the connection for all of
+ * them.
+ */
+public suspend fun fetchLatestRelease(url: String = RELEASES_API): ReleaseLookup = withContext(Dispatchers.IO) {
+    val request = Request.Builder()
+        .url(url)
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .build()
+    try {
+        Http.client.newCall(request).execute().use { response ->
+            when {
+                response.code == 404 -> ReleaseLookup.None
+                response.code == 403 || response.code == 429 -> ReleaseLookup.RateLimited
+                !response.isSuccessful -> ReleaseLookup.Failed("HTTP ${response.code}")
+                response.body.contentLength() > MAX_ANSWER -> ReleaseLookup.Failed("The answer is larger than expected")
+                else -> parseRelease(response.body.string())
+                    ?.let(ReleaseLookup::Found)
+                    ?: ReleaseLookup.Failed("The answer held no release")
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ReleaseLookup.Failed(e.javaClass.simpleName + ": " + (e.message ?: "no message"))
+    }
+}
+
+/** Github's answer for one release is about 12 KB; anything near a megabyte is not that. */
+private const val MAX_ANSWER = 1_048_576L
 
 /** The checksum file a release published. Null when the call fails. */
 public suspend fun fetchChecksum(url: String): String? = runCatching { Http.text(url, limit = 16_384) }.getOrNull()

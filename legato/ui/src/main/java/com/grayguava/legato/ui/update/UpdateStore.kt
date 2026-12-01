@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import com.grayguava.legato.base.update.Release
 import com.grayguava.legato.base.update.ReleaseFile
+import com.grayguava.legato.base.update.ReleaseLookup
 import com.grayguava.legato.base.update.apkFor
 import com.grayguava.legato.base.update.fetchLatestRelease
 import com.grayguava.legato.base.update.isNewerVersion
@@ -40,8 +41,8 @@ public sealed interface UpdatePhase {
     /** Its apk is in the cache, checked, and can be installed. */
     public data class Ready(val release: Release, val apk: ReleaseFile, val file: File) : UpdatePhase
 
-    /** The last step failed, and what it was. */
-    public data class Failed(val reason: UpdateError, val release: Release? = null) : UpdatePhase
+    /** The last step failed, and what it was. [detail] is the network's own words, for a page or a log. */
+    public data class Failed(val reason: UpdateError, val release: Release? = null, val detail: String? = null) : UpdatePhase
 }
 
 /**
@@ -168,11 +169,21 @@ public object UpdateStore {
     private suspend fun look(context: Context, quiet: Boolean) {
         val before = _phase.value
         _phase.value = UpdatePhase.Checking
-        val release = fetchLatestRelease()
-        if (release == null) {
-            // A look that didn't finish says nothing about the release.
-            _phase.value = if (quiet) before else UpdatePhase.Failed(UpdateError.OFFLINE, (before as? UpdatePhase.Failed)?.release)
-            return
+        val release = when (val lookup = fetchLatestRelease()) {
+            is ReleaseLookup.Failed -> {
+                // A look that didn't finish says nothing about the release.
+                _phase.value = if (quiet) before else UpdatePhase.Failed(UpdateError.OFFLINE, detail = lookup.detail)
+                return
+            }
+            ReleaseLookup.RateLimited -> {
+                _phase.value = if (quiet) before else UpdatePhase.Failed(UpdateError.RATE_LIMIT)
+                return
+            }
+            ReleaseLookup.None -> {
+                _phase.value = if (quiet) before else UpdatePhase.Failed(UpdateError.NO_RELEASE)
+                return
+            }
+            is ReleaseLookup.Found -> lookup.release
         }
         AppSettings.updateUpdates { it.copy(lastCheckedAt = System.currentTimeMillis()) }
         if (!isNewerVersion(release.version, BuildConfig.VERSION_NAME)) {

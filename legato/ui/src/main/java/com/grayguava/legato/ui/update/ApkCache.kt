@@ -43,6 +43,12 @@ public enum class UpdateError {
     /** The release carries no apk this phone can install. */
     NO_APK,
 
+    /** The repository has no published release yet. */
+    NO_RELEASE,
+
+    /** Github has answered too many times from this network in the last hour. */
+    RATE_LIMIT,
+
     /** The installer could not take the file, or Android refused it. */
     INSTALL,
 

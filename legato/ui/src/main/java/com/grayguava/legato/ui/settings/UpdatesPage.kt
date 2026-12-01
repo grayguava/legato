@@ -1,5 +1,6 @@
 package com.grayguava.legato.ui.settings
 
+import android.os.Build
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,10 +50,10 @@ internal fun UpdatesPage() {
     }
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
 
-    GroupLabel("Version")
+    GroupLabel("This build")
     GroupCard {
         SettingRow(
-            "Legato",
+            "Version",
             summary = lastLook(settings.lastCheckedAt),
             icon = SfIcons.CheckmarkApp,
             trailing = {
@@ -64,6 +65,33 @@ internal fun UpdatesPage() {
             },
         )
         RowDivider()
+        SettingRow(
+            "Android",
+            icon = SfIcons.Phone,
+            trailing = {
+                Text(
+                    "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        )
+        RowDivider()
+        SettingRow(
+            "Architecture",
+            icon = SfIcons.Smartphone,
+            trailing = {
+                Text(
+                    Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        )
+    }
+
+    GroupLabel("Update")
+    GroupCard {
         when (val current = phase) {
             is UpdatePhase.Checking -> SettingRow(
                 "Checking for updates",
@@ -108,7 +136,7 @@ internal fun UpdatesPage() {
                     {
                         if (current.release != null) UpdateStore.download() else UpdateStore.check(quiet = false)
                     },
-                    summary = current.reason.message(),
+                    summary = listOfNotNull(current.reason.message(), current.detail).joinToString("\n"),
                     icon = SfIcons.Restart,
                     titleColor = MaterialTheme.colorScheme.error,
                 )
@@ -187,5 +215,7 @@ internal fun UpdateError.message(): String = when (this) {
     UpdateError.BAD_APK -> "The release's file is not a newer Legato. Nothing was changed."
     UpdateError.SIGNATURE -> "This build is signed with a different key than the release. Install it from the release page instead."
     UpdateError.NO_APK -> "The release has no apk for this phone."
+    UpdateError.NO_RELEASE -> "No release has been published yet."
+    UpdateError.RATE_LIMIT -> "GitHub has answered this network too many times this hour. Try again a little later."
     UpdateError.INSTALL -> "Android didn't install it. Check that installs from this app are allowed and try again."
 }
