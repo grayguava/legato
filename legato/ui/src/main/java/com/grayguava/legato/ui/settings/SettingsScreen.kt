@@ -526,7 +526,6 @@ private fun settingsSections(
         if (uri != null) AccountStore.setLocalPhoto(uri)
     }
     var sponsorBlockDialog by remember { mutableStateOf(false) }
-    var recommenderDialog by remember { mutableStateOf(false) }
     var historyTargetDialog by remember { mutableStateOf(false) }
     var hiddenDialog by remember { mutableStateOf(false) }
     val hidden by LibraryStore.hidden.collectAsState()
@@ -568,20 +567,6 @@ private fun settingsSections(
             label = { "${it.label} · ${it.summary}" },
             onSelect = { target -> AppSettings.updatePlayback { it.copy(listeningHistoryTarget = target) } },
             onDismiss = { historyTargetDialog = false },
-        )
-    }
-    if (recommenderDialog) {
-        ChoiceSheet(
-            title = "Recommendations",
-            options = Recommender.entries,
-            selected = pb.recommender,
-            label = { "${it.label} · ${it.summary}" },
-            onSelect = { r ->
-                com.grayguava.legato.library.MusicRepository.refreshHomeRecommendations()
-                com.grayguava.legato.ui.ScreenCache.invalidate("home:${r.name}")
-                AppSettings.updatePlayback { it.copy(recommender = r) }
-            },
-            onDismiss = { recommenderDialog = false },
         )
     }
     if (signOutTarget != null) {
@@ -801,12 +786,23 @@ private fun settingsSections(
                     ToggleRow("Autoplay", pb.autoplay, AppSettings::setAutoplay, summary = "Keep playing similar songs when the queue ends", icon = Icons.AutoMirrored.Rounded.PlaylistPlay)
                 },
                 Entry("Recommendations", "recommendation engine jiosaavn saavn youtube music radio suggestions similar songs") {
-                    NavRow(
+                    SettingRow(
                         "Recommendations",
-                        { recommenderDialog = true },
                         summary = "Whose picks autoplay adds and Home's \"Because you played\" shows. Songs still play from YouTube Music.",
                         icon = SfIcons.Sparkles,
-                        value = pb.recommender.label,
+                        belowStart = 0.dp,
+                        below = {
+                            PillSegmented(
+                                Recommender.entries,
+                                pb.recommender,
+                                { it.label },
+                                { r ->
+                                    com.grayguava.legato.library.MusicRepository.refreshHomeRecommendations()
+                                    com.grayguava.legato.ui.ScreenCache.invalidate("home:${r.name}")
+                                    AppSettings.updatePlayback { it.copy(recommender = r) }
+                                },
+                            )
+                        },
                     )
                 },
                 Entry("Sync listening history", "youtube account privacy sync history") {
