@@ -11,7 +11,14 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--3.0-DA2C43" alt="GPL-3.0"></a>
 </p>
 
-[Download](https://github.com/grayguava/legato/releases) ·
+<p align="center">
+  <!-- Rewritten by .github/workflows/download-link.yml when a release is published. -->
+  <a href="https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Legato for Android"></a>
+  <br>
+  <sub>Android 8.0 or newer · most phones · <a href="https://github.com/grayguava/legato/releases">other builds</a></sub>
+</p>
+
+[Download](https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk) ·
 [Features](#features) ·
 [Build it yourself](#build-it-yourself) ·
 [Privacy](#privacy) ·
@@ -42,8 +49,12 @@ your likes and playlists.
 
 ## Get it
 
-Android phone or tablet: download the APK from the
-[releases](https://github.com/grayguava/legato/releases).
+[Download the APK](https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk)
+for most Android phones and tablets. It needs Android 8.0 or newer.
+
+Older 32-bit phones, Intel devices, emulators and anyone who wants the file with
+every architecture inside it have their own apk on the
+[releases page](https://github.com/grayguava/legato/releases).
 
 ## Build it yourself
 
