@@ -112,6 +112,66 @@ class ReleaseTest {
     }
 
     @Test
+    fun `a file holding one bare hash is that apk's`() {
+        val hash = "d".repeat(64)
+
+        assertEquals(hash, checksumFor(hash + "\n", ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")))
+    }
+
+    @Test
+    fun `a checksum line that marks binary mode still matches its file`() {
+        val hash = "e".repeat(64)
+
+        assertEquals(hash, checksumFor("$hash *legato-1.2.3-arm64-v8a.apk", ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")))
+    }
+
+    @Test
+    fun `the apk's own checksum file is preferred over one listing every apk`() {
+        val apk = ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")
+        val release = Release(
+            "v1.2.3", "1.2.3",
+            listOf(apk, ReleaseFile("legato-1.2.3.sha256", "https://x/all"), ReleaseFile("legato-1.2.3-arm64-v8a.apk.sha256", "https://x/one")),
+        )
+
+        assertEquals("https://x/one", release.checksumAssetFor(apk)?.url)
+    }
+
+    @Test
+    fun `one listing every apk is the fallback`() {
+        val apk = ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")
+        val release = Release("v1.2.3", "1.2.3", listOf(apk, ReleaseFile("legato-1.2.3.sha256", "https://x/all")))
+
+        assertEquals("https://x/all", release.checksumAssetFor(apk)?.url)
+    }
+
+    @Test
+    fun `a release with no checksum at all has nowhere to look`() {
+        val apk = ReleaseFile("legato-1.2.3-arm64-v8a.apk", "https://x")
+
+        assertNull(Release("v1.2.3", "1.2.3", listOf(apk)).checksumAssetFor(apk))
+    }
+
+    @Test
+    fun `underscored names pick the same apk`() {
+        val underscored = listOf(
+            ReleaseFile("legato_1.2.3_arm64-v8a.apk", "https://example.test/arm64"),
+            ReleaseFile("legato_1.2.3_x86_64.apk", "https://example.test/x86"),
+            ReleaseFile("legato_1.2.3_universal.apk", "https://example.test/universal"),
+        )
+        val release = Release("v1.2.3", "1.2.3", underscored)
+
+        assertEquals("https://example.test/x86", release.apkFor(listOf("x86_64"))?.url)
+        assertEquals("https://example.test/universal", release.apkFor(listOf("riscv64"))?.url)
+    }
+
+    @Test
+    fun `x86_64 is not confused with a shorter architecture`() {
+        val release = Release("v1.2.3", "1.2.3", files + ReleaseFile("legato-1.2.3-x86_64.apk", "https://example.test/x86"))
+
+        assertEquals("https://example.test/x86", release.apkFor(listOf("x86_64"))?.url)
+    }
+
+    @Test
     fun `a later version is newer`() {
         assertTrue(isNewerVersion("1.0.6", "1.0.5"))
         assertTrue(isNewerVersion("1.1.0", "1.0.9"))

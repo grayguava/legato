@@ -210,6 +210,7 @@ internal fun UpdateError.message(): String = when (this) {
     UpdateError.OFFLINE -> "Couldn't reach GitHub. Check the connection and try again."
     UpdateError.NO_SPACE -> "This phone doesn't have room for the download."
     UpdateError.NO_CHECKSUM -> "The release published no checksum for its apk, so it wasn't kept."
+    UpdateError.CHECKSUM_FETCH -> "The release's checksum file couldn't be downloaded. Check the connection and try again."
     UpdateError.CHECKSUM -> "The download didn't match the release's checksum, so it was deleted. Try again."
     UpdateError.DOWNLOAD -> "The transfer stopped partway. Try again."
     UpdateError.WRONG_PACKAGE -> "The release is for the installed Legato, not this build. Install a release build to update it."

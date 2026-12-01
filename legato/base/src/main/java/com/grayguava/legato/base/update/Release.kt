@@ -48,28 +48,56 @@ private fun JsonObject.long(key: String): Long = runCatching { get(key)?.jsonPri
  * The apk a phone with [abis] should install, in the order the phone prefers
  * them: its own architecture first, the universal apk when the release carries
  * no build for it. Null when the release carries no apk at all.
+ *
+ * An architecture counts when the name holds it as a word between either kind
+ * of separator, so `legato-1.0.0-arm64-v8a.apk` and `legato_1.0.0_arm64-v8a.apk`
+ * both match — and `x86_64`, which has one of those inside it, still does.
  */
 public fun Release.apkFor(abis: List<String>): ReleaseFile? {
     for (abi in abis) {
-        files.firstOrNull { it.name.endsWith("-$abi.apk") }?.let { return it }
+        files.firstOrNull { it.namesAbi(abi) }?.let { return it }
     }
-    return files.firstOrNull { it.name.endsWith("-universal.apk") }
+    return files.firstOrNull { it.namesAbi("universal") }
+}
+
+private fun ReleaseFile.namesAbi(abi: String): Boolean =
+    name.endsWith(".apk") && (name.contains("-$abi.") || name.contains("_$abi."))
+
+/**
+ * The checksum file a release published for [apk]: the apk's own
+ * `legato-1.0.0-arm64-v8a.apk.sha256` when the release carries one, otherwise
+ * the single `.sha256` file that lists every apk's hash. Null when it publishes
+ * no checksum at all.
+ */
+public fun Release.checksumAssetFor(apk: ReleaseFile): ReleaseFile? {
+    files.firstOrNull { it.name == apk.name + ".sha256" }?.let { return it }
+    files.firstOrNull { it.name == apk.name.removeSuffix(".apk") + ".sha256" }?.let { return it }
+    return files.firstOrNull { it.name.endsWith(".sha256") && !it.name.endsWith(".apk.sha256") }
 }
 
 /**
- * The hash [text] holds for [apk], from the `sha256sum` lines the release
- * publishes: a hash, two spaces, then the file's name, with or without a `./`.
+ * The hash [text] holds for [apk]. A `sha256sum` line names its file — a hash,
+ * two spaces, then the name, with a `./` or a `*` in front of it — and that is
+ * how a file listing every apk is read. A file holding one hash and no name at
+ * all was published for one apk, and is taken as that apk's.
  */
 public fun checksumFor(text: String, apk: ReleaseFile): String? {
     for (line in text.lineSequence()) {
         val parts = line.trim().split(Regex("\\s+"), limit = 2)
         if (parts.size != 2) continue
         val hash = parts[0].lowercase()
-        if (hash.length != 64 || hash.any { it !in "0123456789abcdef" }) continue
-        if (parts[1].trim().removePrefix("./") == apk.name) return hash
+        if (!hash.isSha256()) continue
+        if (parts[1].trim().removePrefix("./").removePrefix("*") == apk.name) return hash
+    }
+    val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
+    if (lines.size == 1) {
+        val lone = lines.single().trim().removePrefix("./").removePrefix("*")
+        if (lone.isSha256()) return lone
     }
     return null
 }
+
+internal fun String.isSha256(): Boolean = length == 64 && all { it in "0123456789abcdef" }
 
 /** Is [candidate] a later version than [current]? Both are three numbers, as in 1.0.5. */
 public fun isNewerVersion(candidate: String, current: String): Boolean {

@@ -7,6 +7,7 @@ import android.os.Build
 import com.grayguava.legato.base.Http
 import com.grayguava.legato.base.update.Release
 import com.grayguava.legato.base.update.ReleaseFile
+import com.grayguava.legato.base.update.checksumAssetFor
 import com.grayguava.legato.base.update.checksumFor
 import com.grayguava.legato.base.update.fetchChecksum
 import com.grayguava.legato.base.update.isNewerVersion
@@ -30,6 +31,9 @@ public enum class UpdateError {
 
     /** The release published no checksum for its apk, so its bytes can't be trusted. */
     NO_CHECKSUM,
+
+    /** The release's checksum file could not be downloaded. */
+    CHECKSUM_FETCH,
 
     /** The bytes that arrived were not the bytes the release published. */
     CHECKSUM,
@@ -76,6 +80,9 @@ public object ApkCache {
     /** Room left over after the apk, so a nearly full phone has somewhere to write its parts. */
     private const val SLACK = 16L * 1024 * 1024
 
+    /** The version a cached apk's name carries, whatever separators the release put around it. */
+    private val VERSION_IN_NAME = Regex("""(\d+)\.(\d+)\.(\d+)""")
+
     /** The installed name every published release carries; a debug build adds `.debug` to its own. */
     private const val RELEASE_PACKAGE = "com.grayguava.legato"
 
@@ -101,7 +108,7 @@ public object ApkCache {
     public fun prune(context: Context, installedVersion: String) {
         val installed = versionCodeOf(installedVersion)
         directory(context).listFiles()?.forEach { file ->
-            val version = versionCodeOf(file.name.removePrefix("legato-").substringBefore('-'))
+            val version = VERSION_IN_NAME.find(file.name)?.value?.let(::versionCodeOf) ?: 0
             // A file whose name holds no version stays: it isn't ours to judge.
             if (version != 0 && version <= installed) file.delete()
         }
@@ -119,10 +126,11 @@ public object ApkCache {
         apk: ReleaseFile,
         onProgress: (downloaded: Long, total: Long) -> Unit = { _, _ -> },
     ): DownloadResult {
-        val checksumAsset = release.files.firstOrNull { it.name.endsWith(".sha256") }
+        val checksumAsset = release.checksumAssetFor(apk)
             ?: return DownloadResult.Failed(UpdateError.NO_CHECKSUM)
-        val published = fetchChecksum(checksumAsset.url)
-            ?.let { checksumFor(it, apk) }
+        val text = fetchChecksum(checksumAsset.url)
+            ?: return DownloadResult.Failed(UpdateError.CHECKSUM_FETCH)
+        val published = checksumFor(text, apk)
             ?: return DownloadResult.Failed(UpdateError.NO_CHECKSUM)
 
         val folder = directory(context).apply { mkdirs() }
