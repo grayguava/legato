@@ -386,15 +386,19 @@ public fun FloatingCard(
                                 // the material's bright rim, so the card reads as glass
                                 // rather than a panel with a blur behind it.
                                 val liquid = liquidGlassOn()
+                                // Dynamic blur keeps the dock's smoke film; Liquid thins right
+                                // out and takes the material's bright rim.
+                                val film = if (liquid) MaterialTheme.colorScheme.surfaceContainerHigh
+                                           else smokeTint(MaterialTheme.colorScheme.surfaceContainerHigh, dark)
                                 Modifier
                                     // Over the app's own frost the blur is certain, so the film can be
-                                    // thin glass. Over the window's it stays near solid: some phones say
+                                    // the dock's. Over the window's it stays near solid: some phones say
                                     // they blur behind a window and then don't, and the page would read through.
                                     .background(
-                                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+                                        film.copy(
                                             alpha = if (liquid) (if (dark) 0.34f else 0.46f)
-                                            else if (frost == Frost.READY) (if (dark) 0.54f else 0.64f)
-                                            else if (dark) 0.80f else 0.82f,
+                                            else if (frost == Frost.READY) SMOKE_LOOK.tintAlpha
+                                            else if (dark) 0.88f else 0.90f,
                                         ),
                                     )
                                     .background(Brush.verticalGradient(0f to Color.White.copy(alpha = if (dark) 0.07f else 0.18f), 0.35f to Color.White.copy(alpha = 0f)))
@@ -413,8 +417,9 @@ public fun FloatingCard(
                             }
                             else -> {
                                 Modifier
-                                    // Solid, so its shadow never shows through.
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    // The dock's and the menus' charcoal, so Static reads the same
+                                    // wherever a floating surface sits; solid, so its shadow never shows through.
+                                    .background(iosPanelFill)
                                     .cardBorder(1.dp, SolidColor(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)))
                             }
                             },
