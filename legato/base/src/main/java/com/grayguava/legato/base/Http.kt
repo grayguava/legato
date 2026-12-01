@@ -170,6 +170,10 @@ public object Http {
      * A GET whose answer is read as text, bounded so an endless or enormous
      * body cannot use up memory. Throws when the request fails.
      *
+     * The body is read to its end, however short it is: asking the reader for
+     * exactly `limit` bytes throws when the answer is smaller than that, which
+     * is every answer a checksum or a release lookup gets.
+     *
      * Suspends: the call happens off the caller's thread, so it can be asked
      * for from the main one.
      */
@@ -178,10 +182,18 @@ public object Http {
             val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-                val source = response.body?.source() ?: throw IOException("Empty answer from $url")
-                val bytes = source.readByteArray(limit + 1)
-                if (bytes.size > limit) throw IOException("The answer from $url is too large")
-                bytes.toString(Charsets.UTF_8)
+                val stream = response.body?.byteStream() ?: throw IOException("Empty answer from $url")
+                val answer = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var read = 0L
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    read += count
+                    if (read > limit) throw IOException("The answer from $url is too large")
+                    answer.write(buffer, 0, count)
+                }
+                answer.toByteArray().toString(Charsets.UTF_8)
             }
         }
 }
