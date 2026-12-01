@@ -1,0 +1,27 @@
+name: Android build setup
+description: >-
+  Java 21, the Android SDK packages the build needs, and Gradle's caches.
+  The release jobs all start with this, so they cannot drift apart.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    # The runner ships an Android SDK with a current command-line-tools, so the
+    # packages the build needs are installed with it directly.
+    - name: Install the Android SDK packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        sdkmanager="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1 || true)"
+        if [ -z "$sdkmanager" ]; then
+          sdkmanager="$(command -v sdkmanager)"
+        fi
+        yes | "$sdkmanager" --licenses > /dev/null || true
+        "$sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+
+    - uses: gradle/actions/setup-gradle@v4
