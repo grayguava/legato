@@ -5,6 +5,12 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import com.grayguava.legato.base.Http
+import com.grayguava.legato.base.update.Release
+import com.grayguava.legato.base.update.ReleaseFile
+import com.grayguava.legato.base.update.checksumFor
+import com.grayguava.legato.base.update.fetchChecksum
+import com.grayguava.legato.base.update.isNewerVersion
+import com.grayguava.legato.base.update.versionCodeOf
 import com.grayguava.legato.ui.BuildConfig
 import java.io.File
 import java.security.MessageDigest
@@ -33,6 +39,12 @@ public enum class UpdateError {
 
     /** An apk signed with a different key than the installed app: Android will refuse it. */
     SIGNATURE,
+
+    /** The release carries no apk this phone can install. */
+    NO_APK,
+
+    /** The installer could not take the file, or Android refused it. */
+    INSTALL,
 
     /** The transfer stopped partway. */
     DOWNLOAD,

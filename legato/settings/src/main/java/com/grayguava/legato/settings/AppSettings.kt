@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.edit
 import com.grayguava.legato.base.Http
+import com.grayguava.legato.base.update.Release
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -325,6 +326,22 @@ public data class InterfaceSettings(
     )
 }
 
+/**
+ * The app's own updates: whether it looks for one at startup, what the last
+ * look found, and the version whose offer was put off.
+ */
+@Serializable
+public data class UpdateSettings(
+    /** Look for a newer release when the app starts. */
+    val checkOnStartup: Boolean = true,
+    /** The version whose Home offer was put off: it stays quiet until a newer one. */
+    val postponedVersion: Int = 0,
+    /** When the last look finished, in epoch milliseconds. */
+    val lastCheckedAt: Long = 0L,
+    /** The newer release the last look found, kept so a restart needn't ask again. */
+    val found: Release? = null,
+)
+
 @Serializable
 public data class LibrarySettings(
     /** A MediaStore relative path ("Music/"), or null for every folder. */
@@ -484,6 +501,7 @@ public data class SettingsState(
     val covers: CoverSettings = CoverSettings(),
     val recentSearches: List<String> = emptyList(),
     val network: NetworkSettings = NetworkSettings(),
+    val updates: UpdateSettings = UpdateSettings(),
 )
 
 /** The colour the app's own scheme starts from when nothing else supplies one. */
@@ -523,6 +541,8 @@ public object AppSettings {
     public val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
     private val _network = MutableStateFlow(NetworkSettings())
     public val network: StateFlow<NetworkSettings> = _network.asStateFlow()
+    private val _updates = MutableStateFlow(UpdateSettings())
+    public val updates: StateFlow<UpdateSettings> = _updates.asStateFlow()
 
     /** Read by StreamResolver on every resolve: the ceiling for the network in use. */
     public val effectiveAudioQuality: AudioQuality
@@ -564,6 +584,7 @@ public object AppSettings {
         _covers.value = s.covers
         _recentSearches.value = s.recentSearches
         _network.value = s.network
+        _updates.value = s.updates
         Http.ipv4Only = s.network.ipv4Only
     }
 
@@ -584,6 +605,7 @@ public object AppSettings {
     public fun updateLyrics(t: (LyricsSettings) -> LyricsSettings): Unit = update { it.copy(lyrics = t(it.lyrics)) }
     public fun updateCovers(t: (CoverSettings) -> CoverSettings): Unit = update { it.copy(covers = t(it.covers)) }
     public fun updateNetwork(t: (NetworkSettings) -> NetworkSettings): Unit = update { it.copy(network = t(it.network)) }
+    public fun updateUpdates(t: (UpdateSettings) -> UpdateSettings): Unit = update { it.copy(updates = t(it.updates)) }
 
     /** Sets [videoId]'s lyrics offset; 0 clears it, unless [keepZero] (a 0 that overrides the automatic shift). */
     public fun setLyricsOffset(videoId: String, ms: Long, keepZero: Boolean = false): Unit = updateLyrics { l ->

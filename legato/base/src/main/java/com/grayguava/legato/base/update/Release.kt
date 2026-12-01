@@ -1,6 +1,7 @@
-package com.grayguava.legato.ui.update
+package com.grayguava.legato.base.update
 
 import com.grayguava.legato.base.Http
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -11,9 +12,11 @@ import kotlinx.serialization.json.jsonPrimitive
 public const val RELEASES_API: String = "https://api.github.com/repos/grayguava/legato/releases/latest"
 
 /** A file a release carries: the name it was uploaded under and where to get it. */
-public data class ReleaseFile(val name: String, val url: String)
+@Serializable
+public data class ReleaseFile(val name: String, val url: String, val bytes: Long = 0L)
 
 /** One published release: its version and every file it carries. */
+@Serializable
 public data class Release(val tag: String, val version: String, val files: List<ReleaseFile>)
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -27,12 +30,15 @@ public fun parseRelease(answer: String): Release? {
         val asset = element as? JsonObject ?: return@mapNotNull null
         val name = asset.string("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val url = asset.string("browser_download_url")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        ReleaseFile(name, url)
+        val bytes = asset.long("size")
+        ReleaseFile(name, url, bytes)
     }
     return Release(tag = tag, version = tag.removePrefix("v"), files = files)
 }
 
 private fun JsonObject.string(key: String): String? = runCatching { get(key)?.jsonPrimitive?.contentOrNull }.getOrNull()
+
+private fun JsonObject.long(key: String): Long = runCatching { get(key)?.jsonPrimitive?.contentOrNull?.toLong() }.getOrNull() ?: 0L
 
 /**
  * The apk a phone with [abis] should install, in the order the phone prefers

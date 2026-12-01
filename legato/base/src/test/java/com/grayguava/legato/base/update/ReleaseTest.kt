@@ -1,4 +1,4 @@
-package com.grayguava.legato.ui.update
+package com.grayguava.legato.base.update
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

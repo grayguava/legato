@@ -44,6 +44,8 @@ class LegatoApp : Application(), SingletonImageLoader.Factory {
         com.grayguava.legato.audio.AppHooks.onPlayerChanged = { context, player -> com.grayguava.legato.widget.AlbumArtWidget.refresh(context, player) }
         com.grayguava.legato.audio.AppHooks.onPlayerStopped = { context -> com.grayguava.legato.widget.AlbumArtWidget.stopped(context) }
         com.grayguava.legato.data.Core.init(this)
+        // The app's own update: last look's result now, a new look after that.
+        com.grayguava.legato.ui.update.UpdateStore.start(this)
         // Last session's Home, shown at once and refreshed in the background.
         MusicRepository.init(this)?.let { ScreenCache.put("home:${com.grayguava.legato.settings.AppSettings.playback.value.recommender.name}", it, at = 0L) }
         // After history, library, downloads and account: they tell an existing user from a new one.
