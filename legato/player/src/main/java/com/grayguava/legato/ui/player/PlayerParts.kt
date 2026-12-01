@@ -70,7 +70,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.Dp
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
@@ -717,11 +716,9 @@ public fun MiniPlayer(
     val threshold = with(LocalDensity.current) { 72.dp.toPx() }
     val accent = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
-    // The mini player's glass is plain: it keeps the app's own colour.
-    val tint by animateColorAsState(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.38f), tween(600), label = "miniTint")
-
-    val solid = MaterialTheme.colorScheme.surfaceContainerHigh
-    val replicaFace = androidx.compose.ui.graphics.lerp(solid, tint.copy(alpha = 1f), tint.alpha)
+    // The same glass as the dock: solid with Static, frosted with Dynamic blur,
+    // Liquid Glass when chosen.
+    val replicaFace = MaterialTheme.colorScheme.surfaceContainerHigh
     val landing: Modifier = if (replica) Modifier else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
         Box(
@@ -729,7 +726,7 @@ public fun MiniPlayer(
                 .then(
                     if (replica) Modifier.clip(CircleShape).background(replicaFace)
                     else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = true).miniUnderCard() }
-                        .glass(CircleShape, tint)
+                        .glass(CircleShape)
                         .pullToOpen(round = true, onOpen = onClick)
                         .clickable(onClick = onClick),
                 )
@@ -755,7 +752,7 @@ public fun MiniPlayer(
         modifier = modifier
             .then(with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = false).miniUnderCard() })
             .graphicsLayer { translationX = offsetX.value }
-            .glass(shape, tint)
+            .glass(shape)
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
