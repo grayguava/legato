@@ -464,6 +464,20 @@ public fun PlayerLayout(
         return androidx.compose.ui.geometry.Rect(at.x, at.y + headerInset, at.x + headerCover, at.y + headerInset + headerCover)
     }
     /**
+     * Where the lyrics page's details sit: its cover at the foot of the page, the row
+     * 8dp above the bottom edge. The cover shrinks into this on the way to the words,
+     * since the details row is no longer the page's header.
+     */
+    fun detailsHome(): androidx.compose.ui.geometry.Rect? {
+        val c = paneCoords?.takeIf { it.isAttached } ?: return flight.lastSmall
+        val at = c.positionInRoot()
+        val bottom = at.y + c.size.height - headerInset
+        return androidx.compose.ui.geometry.Rect(at.x, bottom - headerCover, at.x + headerCover, bottom)
+    }
+    /** Where the cover lands on its way into the lists: the queue's header, or the lyrics' foot. */
+    fun listHome(p: Pane): androidx.compose.ui.geometry.Rect? =
+        if (p == Pane.LYRICS) detailsHome() else headerHome()
+    /**
      * The full cover, in the root. An edge-to-edge one is the player's backdrop art: a
      * square as wide as the screen, below the status bar and the "Playing from" line,
      * which is how the backdrop draws it, so the flight starts and ends exactly over it.
@@ -481,7 +495,7 @@ public fun PlayerLayout(
         liftSettle?.cancel()
         coverLift = 0f
         returnPane = pane.name
-        val from = smallCover ?: headerHome()
+        val from = smallCover ?: listHome(pane)
         if (flies && from != null) flight.start(from, toSmall = false)
         paneName = Pane.COVER.name
     }
@@ -494,7 +508,7 @@ public fun PlayerLayout(
         knowHeader()
         // A swipe already carrying the cover: it goes on from where the finger let go.
         if (flight.following) flight.finish()
-        else if (fly && flies && from != null) flight.start(from, toSmall = true, destination = headerHome())
+        else if (fly && flies && from != null) flight.start(from, toSmall = true, destination = listHome(back))
         paneName = back.name
         returnPane = null
     }
@@ -552,7 +566,9 @@ public fun PlayerLayout(
             flight.pull = (-upPull / flight.travel).coerceIn(0f, 1f)
             return
         }
-        val home = headerHome() ?: return
+        // The list the swipe is heading back into: the one the cover was expanded from.
+        val back = returnPane?.let { runCatching { Pane.valueOf(it) }.getOrNull() }?.takeIf { it != Pane.COVER } ?: Pane.QUEUE
+        val home = listHome(back) ?: return
         // Measured centre to centre: the full cover's top can sit level with the
         // header's, so a top-to-top distance came out at nothing and the cover
         // never followed the finger.

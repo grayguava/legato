@@ -71,6 +71,13 @@ class PaneTransitionTest {
         compose.mainClock.advanceTimeBy(96)
         val middle = compose.onNodeWithTag("pane-cover-flight").fetchSemanticsNode().boundsInRoot
         assertTrue("Cover must move during the transition instead of appearing in the corner later", middle.width < start.width * .95f)
+        // The cover lands on the details row: under the words for lyrics, in the header for the queue.
+        val drop = middle.center.y - start.center.y
+        assertTrue(
+            if (pane == "Lyrics") "The cover should shrink toward the details row at the foot, not the old header"
+            else "The cover should shrink toward the queue's header, not the foot",
+            if (pane == "Lyrics") drop > 0f else drop < 0f,
+        )
         compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithTag("pane-cover-flight").assertDoesNotExist()
         compose.onNodeWithContentDescription(pane).performClick()
