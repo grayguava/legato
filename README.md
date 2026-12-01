@@ -13,12 +13,15 @@
 
 <p align="center">
   <!-- Rewritten by .github/workflows/download-link.yml when a release is published. -->
-  <a href="https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Legato for Android"></a>
-  <br>
-  <sub>Android 8.0 or newer · most phones · <a href="https://github.com/grayguava/legato/releases">other builds</a></sub>
+  <a href="https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="72"/></a>
 </p>
 
-[Download](https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk) ·
+<p align="center">
+  Latest signed APK. Android 8.0 or newer. Other architectures are on the
+  <a href="https://github.com/grayguava/legato/releases">releases page</a>.<br/>
+  Sideloading requires enabling <b>Install unknown apps</b> for whichever app you download it with.
+</p>
+
 [Features](#features) ·
 [Build it yourself](#build-it-yourself) ·
 [Privacy](#privacy) ·
@@ -46,15 +49,6 @@ your likes and playlists.
   accents.
 - Controls: like and share in one row, playlists, ringtones, sleep timer, lyrics
   offset, skip silence and crossfade where the audio layer allows.
-
-## Get it
-
-[Download the APK](https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk)
-for most Android phones and tablets. It needs Android 8.0 or newer.
-
-Older 32-bit phones, Intel devices, emulators and anyone who wants the file with
-every architecture inside it have their own apk on the
-[releases page](https://github.com/grayguava/legato/releases).
 
 ## Build it yourself
 
