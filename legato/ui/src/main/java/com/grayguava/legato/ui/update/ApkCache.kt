@@ -76,6 +76,9 @@ public object ApkCache {
     /** Room left over after the apk, so a nearly full phone has somewhere to write its parts. */
     private const val SLACK = 16L * 1024 * 1024
 
+    /** The installed name every published release carries; a debug build adds `.debug` to its own. */
+    private const val RELEASE_PACKAGE = "com.grayguava.legato"
+
     /** The folder the downloaded apks wait in. */
     public fun directory(context: Context): File = File(context.cacheDir, FOLDER)
 
@@ -189,8 +192,12 @@ public object ApkCache {
     private fun faultOf(context: Context, apk: File): UpdateError? {
         val archive = runCatching { context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_META_DATA) }
             .getOrNull() ?: return UpdateError.WRONG_PACKAGE
-        if (archive.packageName != context.packageName) return UpdateError.WRONG_PACKAGE
+        // A debug install is a different package under a different key, so the release's own apk
+        // is the only one it can ever be offered. It is accepted here and refused at install time.
+        val debugBuild = BuildConfig.DEBUG && archive.packageName == RELEASE_PACKAGE
+        if (archive.packageName != context.packageName && !debugBuild) return UpdateError.WRONG_PACKAGE
         if (!isNewerVersion(versionNameOf(archive), BuildConfig.VERSION_NAME)) return UpdateError.OLD_APK
+        if (BuildConfig.DEBUG) return null
         val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, signatureFlags()) }.getOrNull()
         return if (installed != null && !sameSigner(installed, archive)) UpdateError.SIGNATURE else null
     }
