@@ -1,36 +1,18 @@
 package com.grayguava.legato.ui.components
 
 import android.os.Build
-import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -38,14 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.GlassMode
-import com.grayguava.legato.ui.icons.SfIcons
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -57,8 +35,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -279,118 +255,3 @@ internal val LIQUID_LOOK = GlassLook(20.dp, 0.30f, 0f, 18.dp, 2.0f)
 internal fun smokeTint(base: Color, dark: Boolean): Color =
     // Smoke stays dark in both themes, a little lighter in the light one so it isn't a hole.
     if (dark) lerp(base, Color.Black, 0.65f) else lerp(base, Color(0xFF3A3A42), 0.3f)
-
-/**
- * A strip under the status bar where pages blur and fade out as they scroll
- * beneath it, strongest at the top edge and gone 28dp below the bar. With
- * blur reduced it's only the fade. Draws nothing when the setting is off.
- */
-@Composable
-public fun TopEdgeFrost(modifier: Modifier = Modifier) {
-    val ui by AppSettings.ui.collectAsState()
-    if (!ui.frostedTopEdge) return
-    val haze = LocalHazeState.current
-    val page = MaterialTheme.colorScheme.background
-    val liquid = LocalBackdrop.current != null && liquidGlassOn()
-    val blur = if (liquid) LIQUID_LOOK.liquidBlur else SMOKE_LOOK.blur
-    val height = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(height)
-            .then(
-                if (haze == null || ui.reduceBlur) Modifier else Modifier.hazeEffect(haze) {
-                    backgroundColor = page
-                    tints = emptyList()
-                    blurRadius = blur
-                    noiseFactor = 0f
-                    inputScale = HazeInputScale.Fixed(0.5f)
-                    progressive = HazeProgressive.verticalGradient(easing = EaseOutCubic, startIntensity = 1f, endIntensity = 0f)
-                },
-            )
-            .background(Brush.verticalGradient(0f to page.copy(alpha = 0.6f), 0.55f to page.copy(alpha = 0.25f), 1f to page.copy(alpha = 0f))),
-    )
-}
-
-/** A round glass button holding one icon, as used for back, menu and search. */
-@Composable
-public fun GlassIconButton(
-    icon: ImageVector,
-    contentDescription: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = 56.dp,
-    content: (@Composable () -> Unit)? = null,
-) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.size(size).glass(CircleShape),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (content != null) content() else Icon(icon, contentDescription, Modifier.size(size * 0.46f))
-        }
-    }
-}
-
-/** The back button: a glass oval, a little wider than tall, with a long-ish arrow. */
-@Composable
-public fun GlassBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(50)
-    Surface(
-        onClick = onClick,
-        shape = shape,
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier
-            .size(width = 52.dp, height = 44.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(SfIcons.Back, "Back", Modifier.size(22.dp))
-        }
-    }
-}
-
-/** A page's top: optional glass back button and a large title. Draws under the status bar inset. */
-@Composable
-public fun PageHeader(
-    title: String,
-    onBack: (() -> Unit)? = null,
-    actions: (@Composable () -> Unit)? = null,
-    /** Keep the title in the top row, level with [actions], instead of under them. */
-    inlineTitle: Boolean = false,
-) {
-    Column(
-        Modifier
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(top = 8.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) GlassBackButton(onBack)
-            if (inlineTitle) {
-                Text(
-                    title,
-                    Modifier.weight(1f).padding(start = if (onBack != null) 12.dp else 0.dp),
-                    style = MaterialTheme.typography.displaySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            } else {
-                Box(Modifier.weight(1f))
-            }
-            actions?.invoke()
-        }
-        if (!inlineTitle) {
-            Text(
-                title,
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-            )
-        }
-    }
-}
