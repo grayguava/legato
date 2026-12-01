@@ -235,7 +235,7 @@ public data class PlaybackSettings(
      * takes the extra state and the long press away.
      */
     val smartShuffle: Boolean = true,
-    val stopOnTaskRemoved: Boolean = true,
+    val stopOnTaskRemoved: Boolean = false,
     /** Buffer the next track and resolve its neighbours early, for instant skips. */
     val preloadUpcoming: Boolean = true,
     /** Swap to a clearly better stream mid-song when one turns up. */
