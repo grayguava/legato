@@ -884,12 +884,13 @@ private fun settingsSections(
                     SettingRow(
                         "Glass style",
                         summary = when (ui.glassMode) {
-                            GlassMode.STATIC -> "Solid fills across the app; the player keeps its own blur"
-                            GlassMode.DEFAULT -> "Frosted blur over the page, without Liquid Glass"
-                            GlassMode.LIQUID -> if (liquidGlassSupported) "Apple's Liquid Glass: softer frost, edges that bend the light"
-                            else "Needs Android 13 or newer; this phone draws Blur instead"
+                            GlassMode.STATIC -> "Solid app surfaces on static colours; the player keeps its art"
+                            GlassMode.DEFAULT -> "Blurred app surfaces on static colours; no glass"
+                            GlassMode.LIQUID -> if (liquidGlassSupported) "True Liquid Glass: the page frosts, bends and lights the edges"
+                            else "Needs Android 13 or newer; this phone draws the dynamic blur instead"
                         },
                         icon = SfIcons.Sparkles,
+                        belowStart = 0.dp,
                         below = {
                             PillSegmented(
                                 listOf(GlassMode.STATIC, GlassMode.DEFAULT, GlassMode.LIQUID),
@@ -897,8 +898,8 @@ private fun settingsSections(
                                 {
                                     when (it) {
                                         GlassMode.STATIC -> "Static"
-                                        GlassMode.DEFAULT -> "Blur"
-                                        GlassMode.LIQUID -> "Liquid"
+                                        GlassMode.DEFAULT -> "Dynamic blur"
+                                        GlassMode.LIQUID -> "Liquid Glass"
                                     }
                                 },
                                 { AppSettings.setGlassMode(it) },

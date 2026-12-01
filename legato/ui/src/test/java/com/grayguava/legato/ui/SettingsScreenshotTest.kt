@@ -67,8 +67,8 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("GLASS").assertIsDisplayed()
         compose.onNodeWithText("Glass style").assertExists()
         compose.onNodeWithText("Static").assertExists()
-        compose.onNodeWithText("Blur").assertExists()
-        compose.onNodeWithText("Liquid").assertExists()
+        compose.onNodeWithText("Dynamic blur").assertExists()
+        compose.onNodeWithText("Liquid Glass").assertExists()
         save("settings-look")
     }
 
