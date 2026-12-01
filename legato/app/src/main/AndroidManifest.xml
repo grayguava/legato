@@ -22,6 +22,8 @@
          older saving the ringtone's copy to shared storage. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Handing a downloaded update to Android's installer, after the user allows it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- The phone's own equalizer, opened from the Equalizer page. -->
     <queries>
@@ -132,6 +134,11 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_album_art_info" />
         </receiver>
+        <!-- Told by the system how an update's install ended. -->
+        <receiver
+            android:name="com.grayguava.legato.ui.update.InstallResultReceiver"
+            android:exported="false" />
+
         <!-- Media buttons (the widget's, a headset's after the app was closed)
              start the player and resume the saved queue. -->
         <receiver
