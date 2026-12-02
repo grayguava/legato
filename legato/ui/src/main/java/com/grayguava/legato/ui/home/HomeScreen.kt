@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -264,7 +265,7 @@ public fun HomeScreen(
                         is UiState.Success -> {
                             itemsIndexed(feed.cards, key = { i, shelf -> "shelf:$i:${shelf.title}" }, contentType = { _, _ -> "recommendations" }) { i, shelf ->
                                 Column {
-                                    HomeShelfView(shelf, onItemClick, songRows = false, compact = true)
+                                    HomeShelfView(shelf, onItemClick, songRows = false, compact = true, cardShape = MaterialTheme.shapes.small)
                                     HomeLine()
                                 }
                             }
@@ -350,13 +351,13 @@ internal fun arrangeHomeShelves(shelves: List<HomeShelf>): HomeSections {
  * A shelf of cards, or quick picks for a shelf of songs.
  */
 @Composable
-public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, modifier: Modifier = Modifier, songRows: Boolean = true, compact: Boolean = false) {
+public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, modifier: Modifier = Modifier, songRows: Boolean = true, compact: Boolean = false, cardShape: Shape = MaterialTheme.shapes.medium) {
     Box(modifier) {
         if (songRows && shelf.isQuickPicks()) {
             QuickPicks(shelf, onItemClick, compact = compact)
         } else {
             Shelf(title = shelf.title, subtitle = shelf.subtitle, items = shelf.items, compact = compact) { item ->
-                ItemCard(item.title, item.subtitle, item.thumbnailUrl, item.type(), onClick = { onItemClick(item) }, explicit = item.explicit, menu = item.cardMenu(), homeMenu = true)
+                ItemCard(item.title, item.subtitle, item.thumbnailUrl, item.type(), onClick = { onItemClick(item) }, explicit = item.explicit, menu = item.cardMenu(), homeMenu = true, shape = cardShape)
             }
         }
     }

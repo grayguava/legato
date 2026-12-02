@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
@@ -241,7 +242,7 @@ public fun MoodScreen(
                 ErrorState(s.message, onRetry = { loader.reload() })
             }
             is UiState.Success -> LazyColumn(contentPadding = contentPadding) {
-                items(s.data) { HomeShelfView(it, onItemClick, compact = true) }
+                items(s.data) { HomeShelfView(it, onItemClick, compact = true, cardShape = MaterialTheme.shapes.small) }
             }
         }
     }

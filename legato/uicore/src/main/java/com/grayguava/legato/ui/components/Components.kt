@@ -392,6 +392,8 @@ public fun ItemCard(
     menu: CardMenu? = null,
     /** Home's own long-press rows: Share, Start radio, Play next, Add to queue, Open artist, Song info. */
     homeMenu: Boolean = false,
+    /** The cover's corner; Home and the mood pages pass the slighter one. */
+    shape: Shape = MaterialTheme.shapes.medium,
 ) {
     val round = type == BrowseType.ARTIST
     val anchor = remember { MenuAnchor() }
@@ -404,7 +406,7 @@ public fun ItemCard(
     var ringtoneSong by remember { mutableStateOf<Song?>(null) }
     val at = anchor.rect
     // The card's own drawing, lifted out over its menu.
-    val lift = rememberMenuLift(contextOpen, MaterialTheme.shapes.medium)
+    val lift = rememberMenuLift(contextOpen, shape)
     // The song's panel: the host decides where it's drawn, the card owns its state.
     val songPanel: (@Composable (Rect) -> Unit)? = (menu as? CardMenu.ForSong)?.let { card ->
         val song = card.song
@@ -485,7 +487,7 @@ public fun ItemCard(
         modifier = modifier
             .width(width)
             .menuAnchor(anchor, view, lift)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(shape)
             .then(
                 if (menu == null) Modifier.clickable(onClick = onClick)
                 else Modifier.menuClickable(onClick = onClick, onLongClick = { contextOpen = true; menuVisible = true }),
@@ -495,7 +497,7 @@ public fun ItemCard(
         Artwork(
             thumbnailUrl.artworkAt(CARD_ART_PX),
             Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = if (round) CircleShape else MaterialTheme.shapes.medium,
+            shape = if (round) CircleShape else shape,
             placeholder = when (type) {
                 BrowseType.ARTIST -> Icons.Filled.Person
                 BrowseType.ALBUM -> Icons.Filled.Album
