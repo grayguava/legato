@@ -235,8 +235,8 @@ public fun HomeScreen(
                     val picks = freshPicks ?: feed.quickPicks
                     item(key = "quick-picks") {
                         if ((refreshing || picksPending) && freshPicks == null) SongRowPlaceholder()
-                        else if (picks != null) QuickPicks(picks.copy(title = title, subtitle = ""), onItemClick)
-                        else SectionHeader(title)
+                        else if (picks != null) QuickPicks(picks.copy(title = title, subtitle = ""), onItemClick, compact = true)
+                        else SectionHeader(title, compact = true)
                     }
                     if (picks != null) item(key = "line:quick-picks") { HomeLine() }
                 }
@@ -264,7 +264,7 @@ public fun HomeScreen(
                         is UiState.Success -> {
                             itemsIndexed(feed.cards, key = { i, shelf -> "shelf:$i:${shelf.title}" }, contentType = { _, _ -> "recommendations" }) { i, shelf ->
                                 Column {
-                                    HomeShelfView(shelf, onItemClick, songRows = false)
+                                    HomeShelfView(shelf, onItemClick, songRows = false, compact = true)
                                     HomeLine()
                                 }
                             }
@@ -350,12 +350,12 @@ internal fun arrangeHomeShelves(shelves: List<HomeShelf>): HomeSections {
  * A shelf of cards, or quick picks for a shelf of songs.
  */
 @Composable
-public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, modifier: Modifier = Modifier, songRows: Boolean = true) {
+public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, modifier: Modifier = Modifier, songRows: Boolean = true, compact: Boolean = false) {
     Box(modifier) {
         if (songRows && shelf.isQuickPicks()) {
-            QuickPicks(shelf, onItemClick)
+            QuickPicks(shelf, onItemClick, compact = compact)
         } else {
-            Shelf(title = shelf.title, subtitle = shelf.subtitle, items = shelf.items) { item ->
+            Shelf(title = shelf.title, subtitle = shelf.subtitle, items = shelf.items, compact = compact) { item ->
                 ItemCard(item.title, item.subtitle, item.thumbnailUrl, item.type(), onClick = { onItemClick(item) }, explicit = item.explicit, menu = item.cardMenu(), homeMenu = true)
             }
         }
@@ -364,9 +364,9 @@ public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, mod
 
 /** A shelf of single tracks, laid out four rows deep like YouTube Music's quick picks. */
 @Composable
-private fun QuickPicks(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit) {
+private fun QuickPicks(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, compact: Boolean = false) {
     Column {
-        SectionHeader(shelf.title, subtitle = shelf.subtitle)
+        SectionHeader(shelf.title, subtitle = shelf.subtitle, compact = compact)
         val pages = rememberPagerState(pageCount = { (shelf.items.size + 3) / 4 })
         HorizontalPager(
             state = pages,

@@ -77,6 +77,7 @@ internal fun MoodRow(
         SectionHeader(
             "Find your mood",
             action = onShowAll?.let { open -> { TextButton(open) { Text("Show all", style = MaterialTheme.typography.labelLarge) } } },
+            compact = true,
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 10.dp),

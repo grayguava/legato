@@ -532,9 +532,20 @@ public fun SectionHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     action: (@Composable () -> Unit)? = null,
+    // Home's rows: a fifth smaller than a page's title, 15% nearer the cards.
+    compact: Boolean = false,
 ) {
+    val titleStyle = if (compact) {
+        val base = MaterialTheme.typography.titleLarge
+        base.copy(
+            fontSize = (base.fontSize.value * 0.8f).sp,
+            lineHeight = (base.lineHeight.value * 0.8f).sp,
+        )
+    } else {
+        MaterialTheme.typography.titleLarge
+    }
     Row(
-        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = if (compact) 6.8.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -545,7 +556,7 @@ public fun SectionHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         action?.invoke()
     }
@@ -557,10 +568,11 @@ public fun <T> Shelf(
     title: String,
     items: List<T>,
     subtitle: String? = null,
+    compact: Boolean = false,
     card: @Composable (T) -> Unit,
 ) {
     Column {
-        SectionHeader(title, subtitle = subtitle)
+        SectionHeader(title, subtitle = subtitle, compact = compact)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
