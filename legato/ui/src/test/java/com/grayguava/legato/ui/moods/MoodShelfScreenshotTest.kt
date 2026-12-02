@@ -45,6 +45,11 @@ class MoodShelfScreenshotTest {
         com.grayguava.legato.ui.moods.MoodGridScreen(PaddingValues(), {}, {})
     }
 
+    @Test @Config(qualifiers = "w900dp-h700dp-xxhdpi") fun gridOnATablet() = shoot("mood-grid-tablet") {
+        com.grayguava.legato.ui.ScreenCache.put("moods", sections)
+        com.grayguava.legato.ui.moods.MoodGridScreen(PaddingValues(), {}, {})
+    }
+
     private fun shoot(name: String, content: @Composable () -> Unit = {
         MoodRow(moods, still = true, onMoodClick = {}, onShowAll = {})
     }) {

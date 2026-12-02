@@ -34,8 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.library.MusicRepository
@@ -102,7 +107,8 @@ internal fun MoodGridScreen(
             else -> {
                 val moods = (s as? UiState.Success)?.data?.let(::orderedMoods)
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    // Three across on a phone, more as the window grows.
+                    columns = GridCells.Adaptive(112.dp),
                     contentPadding = PaddingValues(
                         start = 10.dp,
                         end = 10.dp,
@@ -135,7 +141,7 @@ internal fun MoodGridScreen(
     }
 }
 
-/** A mood card and its name under it; the grid's cards are square. */
+/** A mood card with its name inside, at the top left; the grid's cards are square. */
 @Composable
 private fun MoodTile(
     mood: Mood,
@@ -145,24 +151,31 @@ private fun MoodTile(
     onClick: () -> Unit,
 ) {
     val style = remember(mood.art) { mood.art.style() }
-    Column(modifier) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(MOOD_PAD)
-                .aspectRatio(if (square) 1f else MOOD_ASPECT)
-                .clip(MaterialTheme.shapes.medium)
-                .background(style.background)
-                .pressable(onClick, pressedScale = 0.97f),
-        ) {
-            MoodArtwork(mood.art, still = still, square = square, modifier = Modifier.fillMaxSize())
-        }
+    // The name fades from a pale tint at the top into the card's own field below.
+    val brush = remember(mood.art) {
+        Brush.verticalGradient(
+            listOf(
+                lerp(style.stroke, Color.White, 0.55f),
+                lerp(style.background, style.stroke, 0.30f),
+            ),
+        )
+    }
+    Box(
+        modifier
+            .padding(MOOD_PAD)
+            .aspectRatio(if (square) 1f else MOOD_ASPECT)
+            .clip(MaterialTheme.shapes.medium)
+            .background(style.background)
+            .pressable(onClick, pressedScale = 0.97f),
+    ) {
+        MoodArtwork(mood.art, still = still, square = square, modifier = Modifier.fillMaxSize())
         Text(
             mood.genre.title,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 18.15.sp, brush = brush),
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = MOOD_PAD).padding(top = 8.dp),
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
         )
     }
 }
@@ -187,8 +200,10 @@ private fun MoodArtwork(art: MoodArt, still: Boolean, square: Boolean, modifier:
         )
     }
     Canvas(modifier) {
-        val side = min(size.width, size.height) * (if (square) 0.70f else 0.92f)
-        val f = MoodFrame((size.width - side) / 2f, (size.height - side) / 2f, side)
+        val side = min(size.width, size.height) * (if (square) 0.62f else 0.92f)
+        // The emblem sits a little below centre, clear of the name in the corner.
+        val cy = size.height * (if (square) 0.65f else 0.56f)
+        val f = MoodFrame((size.width - side) / 2f, (cy - side / 2f).coerceAtLeast(0f), side)
         drawMoodEmblem(art, f, loop?.value ?: art.stillPhase(), style.stroke, cache.stroke(2.5.dp.toPx()), cache)
     }
 }
