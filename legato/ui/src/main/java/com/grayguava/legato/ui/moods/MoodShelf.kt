@@ -52,7 +52,7 @@ import com.grayguava.legato.ui.rememberLoader
 import kotlin.math.min
 
 /** A tall card, 40 parts wide to 70 high, with 6dp of breathing room around it. */
-private val MOOD_CARD = 128.dp
+private val MOOD_CARD = 166.dp
 private val MOOD_PAD = 6.dp
 private const val MOOD_ASPECT = 40f / 70f
 
