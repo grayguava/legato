@@ -107,8 +107,8 @@ internal fun MoodGridScreen(
             else -> {
                 val moods = (s as? UiState.Success)?.data?.let(::orderedMoods)
                 LazyVerticalGrid(
-                    // Three across on a phone, more as the window grows.
-                    columns = GridCells.Adaptive(112.dp),
+                    // Two across on a phone, more as the window grows.
+                    columns = GridCells.Adaptive(170.dp),
                     contentPadding = PaddingValues(
                         start = 10.dp,
                         end = 10.dp,
