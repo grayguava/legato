@@ -9,7 +9,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -35,12 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.library.MusicRepository
@@ -53,7 +48,6 @@ import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.pressable
 import com.grayguava.legato.ui.rememberLoader
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /** 194dp wide by 265 tall: 10% narrower and 30% shorter than the card before it. */
 private val MOOD_CARD = 194.dp
@@ -107,31 +101,32 @@ internal fun MoodGridScreen(
             }
             else -> {
                 val moods = (s as? UiState.Success)?.data?.let(::orderedMoods)
-                // Columns as wide as the row's cards, so the grid grows with them.
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val columns = ((maxWidth - 20.dp) / MOOD_CARD).roundToInt().coerceAtLeast(1)
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
-                        contentPadding = PaddingValues(
-                            start = 10.dp,
-                            end = 10.dp,
-                            bottom = contentPadding.calculateBottomPadding(),
-                        ),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        when {
-                            moods == null -> items(columns * 3, key = { "placeholder:$it" }) {
-                                Placeholder(
-                                    Modifier.padding(MOOD_PAD).fillMaxWidth().aspectRatio(MOOD_ASPECT),
-                                    MaterialTheme.shapes.medium,
-                                )
-                            }
-                            moods.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
-                                MessageState(Icons.Rounded.MusicNote, "No moods right now")
-                            }
-                            else -> items(moods, key = { it.genre.browseId + it.genre.title }) { mood ->
-                                MoodTile(mood, still = true, modifier = Modifier.fillMaxWidth()) { onMoodClick(mood.genre) }
-                            }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(
+                        start = 10.dp,
+                        end = 10.dp,
+                        bottom = contentPadding.calculateBottomPadding(),
+                    ),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    when {
+                        moods == null -> items(6, key = { "placeholder:$it" }) {
+                            Placeholder(
+                                Modifier.padding(MOOD_PAD).fillMaxWidth().aspectRatio(1f),
+                                MaterialTheme.shapes.medium,
+                            )
+                        }
+                        moods.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
+                            MessageState(Icons.Rounded.MusicNote, "No moods right now")
+                        }
+                        else -> items(moods, key = { it.genre.browseId + it.genre.title }) { mood ->
+                            MoodTile(
+                                mood,
+                                still = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                square = true,
+                            ) { onMoodClick(mood.genre) }
                         }
                     }
                 }
@@ -140,41 +135,35 @@ internal fun MoodGridScreen(
     }
 }
 
-/** A tall mood card: the drawn field with its name inside, under the emblem. */
+/** A mood card and its name under it; the grid's cards are square. */
 @Composable
 private fun MoodTile(
     mood: Mood,
     still: Boolean,
     modifier: Modifier = Modifier,
+    square: Boolean = false,
     onClick: () -> Unit,
 ) {
-    // The name is the card's own pale tone, the same one its emblem is drawn in.
-    val label = remember(mood.art) { lerp(mood.art.style().stroke, Color.White, 0.35f) }
     val style = remember(mood.art) { mood.art.style() }
-    val labelStyle = MaterialTheme.typography.titleSmall
-    Box(
-        modifier
-            .padding(MOOD_PAD)
-            .aspectRatio(MOOD_ASPECT)
-            .clip(MaterialTheme.shapes.medium)
-            .background(style.background)
-            .pressable(onClick, pressedScale = 0.97f),
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(12.dp),
-            verticalArrangement = Arrangement.Center,
+    Column(modifier) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(MOOD_PAD)
+                .aspectRatio(if (square) 1f else MOOD_ASPECT)
+                .clip(MaterialTheme.shapes.medium)
+                .background(style.background)
+                .pressable(onClick, pressedScale = 0.97f),
         ) {
-            MoodArtwork(mood.art, still = still, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
-            Text(
-                mood.genre.title,
-                style = labelStyle.copy(fontSize = (labelStyle.fontSize.value * 1.2075f).sp),
-                fontWeight = FontWeight.SemiBold,
-                color = label,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            MoodArtwork(mood.art, still = still, square = square, modifier = Modifier.fillMaxSize())
         }
+        Text(
+            mood.genre.title,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = MOOD_PAD).padding(top = 8.dp),
+        )
     }
 }
 
@@ -184,7 +173,7 @@ private fun MoodTile(
  * no frame at all.
  */
 @Composable
-private fun MoodArtwork(art: MoodArt, still: Boolean, modifier: Modifier = Modifier) {
+private fun MoodArtwork(art: MoodArt, still: Boolean, square: Boolean, modifier: Modifier = Modifier) {
     val style = remember(art) { art.style() }
     val cache = remember(art) { EmblemCache() }
     val loop = if (still) {
@@ -198,7 +187,7 @@ private fun MoodArtwork(art: MoodArt, still: Boolean, modifier: Modifier = Modif
         )
     }
     Canvas(modifier) {
-        val side = min(size.width, size.height) * 0.92f
+        val side = min(size.width, size.height) * (if (square) 0.70f else 0.92f)
         val f = MoodFrame((size.width - side) / 2f, (size.height - side) / 2f, side)
         drawMoodEmblem(art, f, loop?.value ?: art.stillPhase(), style.stroke, cache.stroke(2.5.dp.toPx()), cache)
     }

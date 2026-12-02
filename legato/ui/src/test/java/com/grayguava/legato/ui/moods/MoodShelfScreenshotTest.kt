@@ -3,8 +3,10 @@ package com.grayguava.legato.ui.moods
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.grayguava.legato.base.model.MoodGenre
@@ -38,12 +40,19 @@ class MoodShelfScreenshotTest {
 
     @Test @Config(qualifiers = "w900dp-h700dp-xxhdpi") fun rowOnATablet() = shoot("mood-row-tablet")
 
-    private fun shoot(name: String) {
+    @Test fun grid() = shoot("mood-grid") {
+        com.grayguava.legato.ui.ScreenCache.put("moods", sections)
+        com.grayguava.legato.ui.moods.MoodGridScreen(PaddingValues(), {}, {})
+    }
+
+    private fun shoot(name: String, content: @Composable () -> Unit = {
+        MoodRow(moods, still = true, onMoodClick = {}, onShowAll = {})
+    }) {
         compose.setContent {
             com.grayguava.legato.ui.theme.LegatoTheme {
                 androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        MoodRow(moods, still = true, onMoodClick = {}, onShowAll = {})
+                        content()
                     }
                 }
             }
