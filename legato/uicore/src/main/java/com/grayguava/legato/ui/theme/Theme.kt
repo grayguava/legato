@@ -210,11 +210,11 @@ public val LyricsTextStyle: TextStyle = TextStyle(
 )
 
 public val AppShapes: Shapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(7.dp),
-    medium = RoundedCornerShape(11.2.dp),
-    large = RoundedCornerShape(16.8.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(4.5.dp),
+    small = RoundedCornerShape(5.25.dp),
+    medium = RoundedCornerShape(8.4.dp),
+    large = RoundedCornerShape(12.6.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 @Composable
