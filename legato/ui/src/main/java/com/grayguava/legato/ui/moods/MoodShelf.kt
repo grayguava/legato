@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.library.MusicRepository
@@ -53,10 +54,10 @@ import com.grayguava.legato.ui.rememberLoader
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** A tall card, 40 parts wide to 70 high, with 6dp of breathing room around it. */
-private val MOOD_CARD = 216.dp
+/** 194dp wide by 265 tall: 10% narrower and 30% shorter than the card before it. */
+private val MOOD_CARD = 194.dp
 private val MOOD_PAD = 6.dp
-private const val MOOD_ASPECT = 40f / 70f
+private const val MOOD_ASPECT = 194f / 265f
 
 /**
  * Home's Find your mood row: the first [MOOD_ROW_SIZE] moods, each a drawn
@@ -146,8 +147,10 @@ private fun MoodTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    // The name is the card's own pale tone, the same one its emblem is drawn in.
+    // The name is the card's own pale tone, the same one its emblem is drawn in,
+    // and a little larger than a shelf card's caption.
     val label = remember(mood.art) { lerp(mood.art.style().stroke, Color.White, 0.35f) }
+    val labelStyle = MaterialTheme.typography.titleSmall
     Box(
         modifier
             .padding(MOOD_PAD)
@@ -158,7 +161,7 @@ private fun MoodTile(
         MoodArtwork(mood.art, still = still, modifier = Modifier.fillMaxSize())
         Text(
             mood.genre.title,
-            style = MaterialTheme.typography.titleSmall,
+            style = labelStyle.copy(fontSize = (labelStyle.fontSize.value * 1.15f).sp),
             fontWeight = FontWeight.SemiBold,
             color = label,
             maxLines = 2,
