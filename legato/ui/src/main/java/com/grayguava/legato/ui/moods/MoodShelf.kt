@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,9 @@ import kotlin.math.min
 private val MOOD_CARD = 194.dp
 private val MOOD_PAD = 6.dp
 private const val MOOD_ASPECT = 194f / 265f
+
+/** Slightly rounded, like a cover card — not a pill. */
+private val MOOD_SHAPE = RoundedCornerShape(8.dp)
 
 /**
  * Home's Find your mood row: the first [MOOD_ROW_SIZE] moods, each a drawn
@@ -100,7 +104,7 @@ internal fun MoodGridScreen(
     val loader = rememberLoader("moods") { MusicRepository.moodsAndGenres() }
     val state by loader.state.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Find your mood", onBack = onBack)
+        PageHeader("Find your mood", onBack = onBack, compact = true)
         when (val s = state) {
             is UiState.Error -> Box(Modifier.fillMaxSize().padding(contentPadding), Alignment.Center) {
                 ErrorState(s.message, onRetry = { loader.reload() })
@@ -121,7 +125,7 @@ internal fun MoodGridScreen(
                         moods == null -> items(6, key = { "placeholder:$it" }) {
                             Placeholder(
                                 Modifier.padding(MOOD_PAD).fillMaxWidth().aspectRatio(1f),
-                                MaterialTheme.shapes.medium,
+                                MOOD_SHAPE,
                             )
                         }
                         moods.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
@@ -165,7 +169,7 @@ private fun MoodTile(
         modifier
             .padding(MOOD_PAD)
             .aspectRatio(if (square) 1f else MOOD_ASPECT)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(MOOD_SHAPE)
             .background(style.background)
             .pressable(onClick, pressedScale = 0.97f),
     ) {

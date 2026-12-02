@@ -234,14 +234,14 @@ public fun MoodScreen(
     val loader = rememberLoader("mood:$browseId:$params") { MusicRepository.shelves(browseId, params) }
     val state by loader.state.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack = onBack)
+        PageHeader(title, onBack = onBack, compact = true)
         when (val s = state) {
             is UiState.Loading -> LazyColumn { items(3) { ShelfPlaceholder() } }
             is UiState.Error -> Box(Modifier.fillMaxSize().padding(contentPadding), Alignment.Center) {
                 ErrorState(s.message, onRetry = { loader.reload() })
             }
             is UiState.Success -> LazyColumn(contentPadding = contentPadding) {
-                items(s.data) { HomeShelfView(it, onItemClick) }
+                items(s.data) { HomeShelfView(it, onItemClick, compact = true) }
             }
         }
     }

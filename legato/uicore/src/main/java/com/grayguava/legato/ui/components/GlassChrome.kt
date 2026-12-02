@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.icons.SfIcons
 import dev.chrisbanes.haze.HazeInputScale
@@ -118,7 +119,18 @@ public fun PageHeader(
     actions: (@Composable () -> Unit)? = null,
     /** Keep the title in the top row, level with [actions], instead of under them. */
     inlineTitle: Boolean = false,
+    /** A fifth smaller and 15% nearer the content, for the mood pages. */
+    compact: Boolean = false,
 ) {
+    val titleStyle = if (compact) {
+        val base = MaterialTheme.typography.displaySmall
+        base.copy(
+            fontSize = (base.fontSize.value * 0.8f).sp,
+            lineHeight = (base.lineHeight.value * 0.8f).sp,
+        )
+    } else {
+        MaterialTheme.typography.displaySmall
+    }
     Column(
         Modifier
             .windowInsetsPadding(WindowInsets.statusBars)
@@ -133,7 +145,7 @@ public fun PageHeader(
                 Text(
                     title,
                     Modifier.weight(1f).padding(start = if (onBack != null) 12.dp else 0.dp),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = titleStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -145,8 +157,8 @@ public fun PageHeader(
         if (!inlineTitle) {
             Text(
                 title,
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+                style = titleStyle,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = if (compact) 6.8.dp else 8.dp),
             )
         }
     }
