@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -50,9 +51,10 @@ import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.pressable
 import com.grayguava.legato.ui.rememberLoader
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** A tall card, 40 parts wide to 70 high, with 6dp of breathing room around it. */
-private val MOOD_CARD = 166.dp
+private val MOOD_CARD = 216.dp
 private val MOOD_PAD = 6.dp
 private const val MOOD_ASPECT = 40f / 70f
 
@@ -103,27 +105,31 @@ internal fun MoodGridScreen(
             }
             else -> {
                 val moods = (s as? UiState.Success)?.data?.let(::orderedMoods)
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(120.dp),
-                    contentPadding = PaddingValues(
-                        start = 10.dp,
-                        end = 10.dp,
-                        bottom = contentPadding.calculateBottomPadding(),
-                    ),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    when {
-                        moods == null -> items(6, key = { "placeholder:$it" }) {
-                            Placeholder(
-                                Modifier.padding(MOOD_PAD).fillMaxWidth().aspectRatio(MOOD_ASPECT),
-                                MaterialTheme.shapes.medium,
-                            )
-                        }
-                        moods.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
-                            MessageState(Icons.Rounded.MusicNote, "No moods right now")
-                        }
-                        else -> items(moods, key = { it.genre.browseId + it.genre.title }) { mood ->
-                            MoodTile(mood, still = true, modifier = Modifier.fillMaxWidth()) { onMoodClick(mood.genre) }
+                // Columns as wide as the row's cards, so the grid grows with them.
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val columns = ((maxWidth - 20.dp) / MOOD_CARD).roundToInt().coerceAtLeast(1)
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
+                        contentPadding = PaddingValues(
+                            start = 10.dp,
+                            end = 10.dp,
+                            bottom = contentPadding.calculateBottomPadding(),
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        when {
+                            moods == null -> items(columns * 3, key = { "placeholder:$it" }) {
+                                Placeholder(
+                                    Modifier.padding(MOOD_PAD).fillMaxWidth().aspectRatio(MOOD_ASPECT),
+                                    MaterialTheme.shapes.medium,
+                                )
+                            }
+                            moods.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
+                                MessageState(Icons.Rounded.MusicNote, "No moods right now")
+                            }
+                            else -> items(moods, key = { it.genre.browseId + it.genre.title }) { mood ->
+                                MoodTile(mood, still = true, modifier = Modifier.fillMaxWidth()) { onMoodClick(mood.genre) }
+                            }
                         }
                     }
                 }
