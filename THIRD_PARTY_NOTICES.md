@@ -31,6 +31,13 @@ where a section says so.
   at commit `edc1e6f36febf71a118e649411d2fc21b70ead45`. The affected
   Samsung vendor decoders are excluded, and real FLAC metadata is read
   rather than treating float PCM as proof of a hi-res master.
+- The mood tiles' drawn emblems (`ui/moods/MoodArt.kt`: the frame, the
+  style table, the path cache and the per-mood shapes) are adapted from
+  `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/screens/TopPicksShelf.kt`
+  (`MoodArt`, `MoodStyle`, `EmblemCache`, `drawEmblem`) at commit
+  `a085ac6fa7690f017f10ad49a22992c68061cd5f`, under GPL-3.0. The emblem
+  shapes are Apple Music's designs as BitChord redrew them; that artwork is
+  not BitChord's to license, and is credited here as such.
 
 ### NewPipe
 

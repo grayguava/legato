@@ -504,6 +504,8 @@ public fun AppRoot(vm: PlayerViewModel) {
                             contentPadding = content,
                             onItemClick = openItem,
                             onOpenSettings = { nav.navigate("settings") },
+                            onMoodClick = openMood,
+                            onOpenMoods = { nav.navigate("moods") },
                             onOpenUpdate = { nav.navigate("settings?page=updates") },
                             covered = playerCovers,
                         )
@@ -596,6 +598,13 @@ public fun AppRoot(vm: PlayerViewModel) {
                             contentPadding = content,
                             onBack = { nav.popBackStack() },
                             onItemClick = openItem,
+                        )
+                    }
+                    page("moods") {
+                        com.grayguava.legato.ui.moods.MoodGridScreen(
+                            contentPadding = content,
+                            onMoodClick = openMood,
+                            onBack = { nav.popBackStack() },
                         )
                     }
                     page(

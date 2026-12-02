@@ -27,6 +27,8 @@ class HomePicksTest {
     @Test fun picksLeadHome() {
         val picks = HomeShelf("Recommended for you", (1..8).map { ShelfItem("Song $it", "Artist", null, "id$it", null) })
         ScreenCache.put("home:${com.grayguava.legato.settings.AppSettings.playback.value.recommender.name}", listOf(picks))
+        // No moods in this shot, and no live look for them from a unit test.
+        ScreenCache.put("moods", emptyList<com.grayguava.legato.base.model.MoodGenreSection>())
         compose.setContent {
             MaterialTheme(darkColorScheme()) {
                 Surface {

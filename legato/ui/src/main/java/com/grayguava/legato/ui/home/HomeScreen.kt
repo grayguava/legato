@@ -55,6 +55,7 @@ import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.base.model.HomeShelf
+import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.ROW_ART_PX
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
@@ -72,6 +73,9 @@ import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.Shelf
 import com.grayguava.legato.ui.components.ShelfPlaceholder
 import com.grayguava.legato.ui.components.SongListItem
+import com.grayguava.legato.ui.moods.MOOD_ROW_SIZE
+import com.grayguava.legato.ui.moods.MoodRow
+import com.grayguava.legato.ui.moods.orderedMoods
 import com.grayguava.legato.ui.rememberLoader
 import com.grayguava.legato.ui.toSong
 import com.grayguava.legato.ui.type
@@ -83,6 +87,10 @@ public fun HomeScreen(
     contentPadding: PaddingValues,
     onItemClick: (ShelfItem) -> Unit,
     onOpenSettings: () -> Unit,
+    /** Opens a mood's page; the tile does what Explore's mood row did. */
+    onMoodClick: (MoodGenre) -> Unit = {},
+    /** Opens the page behind the mood row's Show all. */
+    onOpenMoods: () -> Unit = {},
     /** Opens Settings on its Updates page, from the update offer. */
     onOpenUpdate: () -> Unit = {},
     /** The full player is open over the page, so nothing on it needs to move. */
@@ -92,6 +100,9 @@ public fun HomeScreen(
     val playback by AppSettings.playback.collectAsState()
     val loader = rememberLoader("home:${playback.recommender.name}") { MusicRepository.home() }
     val state by loader.state.collectAsState()
+    // Its own request, so the row appears when it arrives rather than holding the page.
+    val moodLoader = rememberLoader("moods") { MusicRepository.moodsAndGenres() }
+    val moodState by moodLoader.state.collectAsState()
     val refreshing by loader.refreshing.collectAsState()
     // New picks shown as soon as they're made, while the rest of the page reloads. They stay
     // until the next refresh: YouTube Music's own Quick picks, the same every time, showed
@@ -107,6 +118,7 @@ public fun HomeScreen(
             try { picks.await().firstOrNull()?.let { freshPicks = it } } finally { picksPending = false }
         }
         loader.reload(keepContent = true)
+        moodLoader.reload(keepContent = true, quiet = true)
     }
     val moreAll by MusicRepository.homeMore.collectAsState()
     val library by AppSettings.library.collectAsState()
@@ -128,6 +140,7 @@ public fun HomeScreen(
         }
     }
     val first = (state as? UiState.Success<List<HomeShelf>>)?.data?.let { hidden.shelves(ContentFilter.shelves(it, hideExplicit)) }.orEmpty()
+    val moods = ((moodState as? UiState.Success)?.data).let { if (it == null) emptyList() else orderedMoods(it) }
     val allShelves = first + more
     val feed = remember(first, more) {
         val firstPage = arrangeHomeShelves(first)
@@ -227,6 +240,21 @@ public fun HomeScreen(
                     }
                     if (picks != null) item(key = "line:quick-picks") { HomeLine() }
                 }
+                "moods" -> {
+                    // A failed look hides the row rather than leaving a skeleton
+                    // that never fills.
+                    if (moods.isNotEmpty()) item(key = "moods") {
+                        Column {
+                            MoodRow(
+                                moods = moods.take(MOOD_ROW_SIZE),
+                                still = covered,
+                                onMoodClick = onMoodClick,
+                                onShowAll = if (moods.size > MOOD_ROW_SIZE) onOpenMoods else null,
+                            )
+                            HomeLine()
+                        }
+                    }
+                }
                 "recommendations" -> {
                     when (val s = state) {
                         is UiState.Loading -> items(3) { ShelfPlaceholder() }
@@ -294,7 +322,7 @@ private fun HomeShelf.isQuickPicks(): Boolean =
 internal data class HomeSections(val quickPicks: HomeShelf?, val cards: List<HomeShelf>)
 
 /** The shelves Home shows, in order. */
-private val HOME_SECTIONS = listOf("quick-picks", "recommendations")
+private val HOME_SECTIONS = listOf("quick-picks", "moods", "recommendations")
 
 /**
  * One track list, then the collection shelves: playlists and mixes first, then
