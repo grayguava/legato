@@ -65,6 +65,16 @@ Nothing is published automatically. `/releases/latest` only moves when a person
 publishes the draft, and that endpoint is the feed the in-app updater reads. So
 a broken build leaves a draft, not a bad latest.
 
+## The notes
+
+`.github/RELEASE_TEMPLATE.md` is the draft of the next release, not a blank
+form. Add the user-facing line as work lands, so the notes are written from
+what was actually shipped instead of remembered later. `release.yml` copies the
+file into the draft as it stands, replacing `<commit>` and `<previous>`.
+
+**Highlights** comes first, two or three lines a person would repeat: the
+thing they would notice, not a second list of the changes below it.
+
 ## Assets
 
 One apk per architecture plus the universal one, named by
