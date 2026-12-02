@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -139,7 +140,7 @@ internal fun MoodGridScreen(
     }
 }
 
-/** A tall mood card: the drawn field with its name inside, at the foot. */
+/** A tall mood card: the drawn field with its name inside, under the emblem. */
 @Composable
 private fun MoodTile(
     mood: Mood,
@@ -147,33 +148,40 @@ private fun MoodTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    // The name is the card's own pale tone, the same one its emblem is drawn in,
-    // and a little larger than a shelf card's caption.
+    // The name is the card's own pale tone, the same one its emblem is drawn in.
     val label = remember(mood.art) { lerp(mood.art.style().stroke, Color.White, 0.35f) }
+    val style = remember(mood.art) { mood.art.style() }
     val labelStyle = MaterialTheme.typography.titleSmall
     Box(
         modifier
             .padding(MOOD_PAD)
+            .aspectRatio(MOOD_ASPECT)
             .clip(MaterialTheme.shapes.medium)
-            .pressable(onClick, pressedScale = 0.97f)
-            .aspectRatio(MOOD_ASPECT),
+            .background(style.background)
+            .pressable(onClick, pressedScale = 0.97f),
     ) {
-        MoodArtwork(mood.art, still = still, modifier = Modifier.fillMaxSize())
-        Text(
-            mood.genre.title,
-            style = labelStyle.copy(fontSize = (labelStyle.fontSize.value * 1.15f).sp),
-            fontWeight = FontWeight.SemiBold,
-            color = label,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
-        )
+        Column(
+            Modifier.fillMaxSize().padding(12.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            MoodArtwork(mood.art, still = still, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+            Text(
+                mood.genre.title,
+                style = labelStyle.copy(fontSize = (labelStyle.fontSize.value * 1.2075f).sp),
+                fontWeight = FontWeight.SemiBold,
+                color = label,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
     }
 }
 
 /**
- * The drawn tile. The loop phase is read inside the draw pass, so a frame
- * redraws this canvas and recomposes nothing; [still] asks for no frame at all.
+ * The emblem inside the card's field. The loop phase is read inside the draw
+ * pass, so a frame redraws this canvas and recomposes nothing; [still] asks for
+ * no frame at all.
  */
 @Composable
 private fun MoodArtwork(art: MoodArt, still: Boolean, modifier: Modifier = Modifier) {
@@ -190,10 +198,8 @@ private fun MoodArtwork(art: MoodArt, still: Boolean, modifier: Modifier = Modif
         )
     }
     Canvas(modifier) {
-        drawRect(style.background)
-        // The emblem keeps to the part above the name, whatever the card's shape.
-        val side = min(size.width * 0.84f, size.height * 0.62f)
-        val f = MoodFrame((size.width - side) / 2f, size.height * 0.37f - side / 2f, side)
+        val side = min(size.width, size.height) * 0.92f
+        val f = MoodFrame((size.width - side) / 2f, (size.height - side) / 2f, side)
         drawMoodEmblem(art, f, loop?.value ?: art.stillPhase(), style.stroke, cache.stroke(2.5.dp.toPx()), cache)
     }
 }
