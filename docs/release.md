@@ -73,7 +73,12 @@ what was actually shipped instead of remembered later. `release.yml` copies the
 file into the draft as it stands, replacing `<commit>` and `<previous>`.
 
 **Highlights** comes first, two or three lines a person would repeat: the
-thing they would notice, not a second list of the changes below it.
+thing they would notice, not a second list of the changes below it. Concrete
+beats clever — "stacked stones for Chill, a bolt for Energize" says more than
+"new mood experience".
+
+Write each line the way you would say it out loud: what changed on screen,
+not the class that changed. The commit and the diff hold the internals.
 
 ## Assets
 
