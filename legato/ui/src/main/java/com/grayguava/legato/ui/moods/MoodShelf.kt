@@ -201,8 +201,8 @@ private fun MoodArtwork(art: MoodArt, still: Boolean, square: Boolean, modifier:
     }
     Canvas(modifier) {
         val side = min(size.width, size.height) * (if (square) 0.62f else 0.92f)
-        // The emblem sits a little below centre, clear of the name in the corner.
-        val cy = size.height * (if (square) 0.65f else 0.56f)
+        // The emblem sits a little below centre, the same in both shapes, clear of the name.
+        val cy = size.height * 0.56f
         val f = MoodFrame((size.width - side) / 2f, (cy - side / 2f).coerceAtLeast(0f), side)
         drawMoodEmblem(art, f, loop?.value ?: art.stillPhase(), style.stroke, cache.stroke(2.5.dp.toPx()), cache)
     }
