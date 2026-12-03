@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -329,43 +327,42 @@ public fun MoodScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header") {
-                    Column(
+                    Row(
                         Modifier.fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.statusBars)
                             .padding(top = 64.dp, start = 24.dp, end = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row {
-                            if (art != null) {
-                                MoodBadge(
-                                    art,
-                                    still = ui.reduceAnimation,
-                                    modifier = Modifier.size(120.dp),
-                                )
-                            }
-                            Column(
-                                Modifier.weight(1f).padding(start = if (art != null) 20.dp else 0.dp),
-                            ) {
+                        if (art != null) {
+                            MoodBadge(
+                                art,
+                                still = ui.reduceAnimation,
+                                modifier = Modifier.size(120.dp),
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f).padding(start = if (art != null) 20.dp else 0.dp),
+                        ) {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontSize = 27.6.sp,
+                                    lineHeight = 36.8.sp,
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (playlists.isNotEmpty()) {
                                 Text(
-                                    title,
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontSize = 27.6.sp,
-                                        lineHeight = 36.8.sp,
+                                    "${countOf(shelves.size, "shelf", "shelves")} · ${countOf(playlists.size, "playlist", "playlists")}",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 16.1.sp,
+                                        lineHeight = 23.sp,
                                     ),
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                                    modifier = Modifier.padding(top = 6.dp),
                                 )
-                                if (playlists.isNotEmpty()) {
-                                    Text(
-                                        "${countOf(shelves.size, "shelf", "shelves")} · ${countOf(playlists.size, "playlist", "playlists")}",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontSize = 16.1.sp,
-                                            lineHeight = 23.sp,
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                                        modifier = Modifier.padding(top = 6.dp),
-                                    )
-                                }
                             }
                         }
                         if (playlists.isNotEmpty()) {
@@ -376,15 +373,18 @@ public fun MoodScreen(
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = MaterialTheme.colorScheme.onSurface,
                                 ),
-                                modifier = Modifier.align(Alignment.End).padding(top = 12.dp).height(40.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.padding(start = 8.dp).size(44.dp),
                             ) {
                                 if (finding) {
                                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                                 } else {
-                                    Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
+                                    Icon(
+                                        Icons.Rounded.Shuffle,
+                                        "Play something from $title",
+                                        Modifier.size(20.dp),
+                                    )
                                 }
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (finding) "Finding" else "Play")
                             }
                         }
                     }
