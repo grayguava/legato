@@ -18,7 +18,12 @@ class NetworkCheckTest {
 
     @Test fun theGroupsRunFromAudioToMiscellaneous() {
         val titles = checkGroups(LyricsSettings(), CoverSettings()).map { it.title }
-        assertEquals(listOf("Audio sources", "Lyrics sources", "Cover art sources", "Miscellaneous"), titles)
+        assertEquals(listOf("Audio sources", "Lyrics sources", "Cover art sources", "Updates", "Miscellaneous"), titles)
+    }
+
+    @Test fun updateHostsAreChecked() {
+        val hosts = group("Updates").targets.map { it.host }
+        assertEquals(listOf("api.github.com", "github.com", "release-assets.githubusercontent.com"), hosts)
     }
 
     @Test fun signInHostsAreCheckedUnderMiscellaneous() {

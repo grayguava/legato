@@ -1102,7 +1102,7 @@ private fun settingsSections(
                 Entry("Connection", "dns resolver vpn private dns wifi mobile network") {
                     ConnectionRow()
                 },
-                Entry("Service check", "dns test diagnose blocked hosts reachability ping service") {
+                Entry("Service check", "dns test diagnose blocked hosts reachability ping service update github") {
                     NetworkCheckRow()
                 },
             ),

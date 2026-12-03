@@ -88,6 +88,14 @@ internal fun checkGroups(lyrics: LyricsSettings, covers: CoverSettings): List<Ch
             .distinctBy { it.url },
     ),
     CheckGroup(
+        "Updates",
+        listOf(
+            CheckTarget("Release feed", "https://api.github.com"),
+            CheckTarget("Release downloads", "https://github.com"),
+            CheckTarget("Release assets", "https://release-assets.githubusercontent.com"),
+        ),
+    ),
+    CheckGroup(
         "Miscellaneous",
         listOf(
             CheckTarget("Google accounts", "https://accounts.google.com"),
