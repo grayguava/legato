@@ -15,7 +15,7 @@
 
 ### Fixes
 
-- nothing this time
+- Opening a playlist's search now puts the cursor and the keyboard up at once, instead of waiting for the field to scroll into view.
 
 ### Security
 
