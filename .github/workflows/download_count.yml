@@ -30,7 +30,7 @@ jobs:
           import sys
           S = 1.5  # scale: 1.5 gives 54px tall, 2 gives 72px
           n = int(sys.argv[1]); txt = f"{n:,}"
-          L = 130; R = 28 + 11 * len(txt); W = L + R; H = 36
+          L = 144; R = 28 + 11 * len(txt); W = L + R; H = 36
           print(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{round(W*S)}" height="{round(H*S)}" viewBox="0 0 {W} {H}" role="img" aria-label="Downloads: {txt}">
           <title>Downloads: {txt}</title>
           <defs>
