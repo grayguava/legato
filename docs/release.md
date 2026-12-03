@@ -68,9 +68,9 @@ a broken build leaves a draft, not a bad latest.
 ## The notes
 
 `.github/RELEASE_TEMPLATE.md` is the draft of the next release, not a blank
-form. Add the user-facing line as work lands, so the notes are written from
-what was actually shipped instead of remembered later. `release.yml` copies the
-file into the draft as it stands, replacing `<commit>` and `<previous>`.
+form. Add the line as work lands, so the notes are written from what was
+actually shipped instead of remembered later. `release.yml` copies the file
+into the draft as it stands, replacing `<commit>` and `<previous>`.
 
 **Highlights** comes first, two or three lines a person would repeat: the
 thing they would notice, not a second list of the changes below it. Concrete
@@ -78,7 +78,11 @@ beats clever — "stacked stones for Chill, a bolt for Energize" says more than
 "new mood experience".
 
 Write each line the way you would say it out loud: what changed on screen,
-not the class that changed. The commit and the diff hold the internals.
+not the class that changed. The commit and the diff hold the detail.
+
+**Internal** is the exception, and comes last: dependency bumps, build changes
+and refactors that never show on screen get a line there too, so a release
+records the machinery it shipped with. Keep user-facing changes out of it.
 
 ## Assets
 

@@ -37,6 +37,10 @@
 
 - A contributor guide and the internals docs now live in the repository.
 
+### Internal
+
+- The stream extractors moved to InnerTubeX v0.13.2 and NewPipeExtractor v0.27.1, with Ktor 3.6 and protobuf 4.36.2 alongside.
+
 **Commit**:
 ```
 <commit>
