@@ -43,8 +43,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.BookmarkRemove
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -407,7 +405,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
     }
 }
 
-/** Shuffle in a round glass button, Play as a wide light pill, and a round button to save the list. */
+/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to save and search the list. */
 @Composable
 internal fun ListPlayRow(
     enabled: Boolean,
@@ -418,6 +416,9 @@ internal fun ListPlayRow(
     onSave: (() -> Unit)?,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
+    /** Whether the list is being searched; null leaves the search button off. */
+    searching: Boolean? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -426,7 +427,8 @@ internal fun ListPlayRow(
             onClick = onPlay,
             enabled = enabled,
             modifier = Modifier.weight(1f).height(56.dp),
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = colors.onSurface, contentColor = colors.surface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.onSurface),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = colors.onSurface),
         ) {
             Icon(Icons.Filled.PlayArrow, null)
             Spacer(Modifier.width(8.dp))
@@ -437,6 +439,16 @@ internal fun ListPlayRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (saved) Icons.Filled.Check else Icons.Filled.Add, actionLabel ?: if (saved) "Remove from library" else "Save to library", tint = colors.onSurface)
+        }
+        if (onSearch != null) Box(
+            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onSearch),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (searching == true) Icons.Filled.Close else Icons.Filled.Search,
+                if (searching == true) "Stop searching" else "Search this list",
+                tint = colors.onSurface,
+            )
         }
     }
 }
@@ -525,7 +537,6 @@ public fun CollectionScreen(
     // The page's own menu: what can be done with the whole list.
     AnchoredMenu(moreOpen, moreAnchor, onClosed = { moreOpen = false }) { close ->
         val c = loaded ?: return@AnchoredMenu emptyList()
-        val saved = savedLists.any { it.browseId == c.browseId }
         listOf(
             MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() },
             MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } },
@@ -539,26 +550,17 @@ public fun CollectionScreen(
                     c.subtitle,
                 )
             },
-            MenuItem.Row(if (saved) Icons.Filled.BookmarkRemove else Icons.Filled.PushPin, if (saved) "Unpin" else "Pin") {
-                close()
-                com.grayguava.legato.library.LibraryStore.setSaved(
-                    com.grayguava.legato.library.SavedList(c.browseId, c.title, c.subtitle, c.thumbnailUrl), !saved,
-                )
-            },
         )
     }
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         PlaylistSearchHeader(search) {
         CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = loaded?.thumbnailUrl != null) {
-            // Search, order and more in one glass pill.
+            // Order and more in one glass pill.
             Row(
                 Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.material3.IconButton(onClick = { if (searching) search.close() else search.open = true }) {
-                    Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, if (searching) "Stop searching" else "Search this list")
-                }
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     androidx.compose.material3.IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
                 }
@@ -612,6 +614,8 @@ public fun CollectionScreen(
                                             )
                                         }
                                     }),
+                                    searching = searching,
+                                    onSearch = { if (searching) search.close() else search.open = true },
                                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                                 )
                                 if (c != null) {
