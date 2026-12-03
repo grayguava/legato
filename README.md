@@ -14,6 +14,7 @@
 <p align="center">
   <!-- Rewritten by .github/workflows/download-link.yml when a release is published. -->
   <a href="https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="72"/></a>
+  <img src="https://raw.githubusercontent.com/grayguava/legato/badges/downloads.svg" alt="APK downloads" height="54" style="vertical-align: middle"/>
 </p>
 
 <p align="center">
