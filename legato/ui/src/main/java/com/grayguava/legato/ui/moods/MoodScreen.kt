@@ -1,5 +1,7 @@
 package com.grayguava.legato.ui.moods
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,7 @@ import com.grayguava.legato.ui.components.GlassPage
 import com.grayguava.legato.ui.components.ShelfPlaceholder
 import com.grayguava.legato.ui.home.HomeShelfView
 import com.grayguava.legato.ui.rememberLoader
+import com.grayguava.legato.ui.theme.rememberArtworkSeed
 import kotlinx.coroutines.launch
 
 /** Songs of a mood's playlist, fetched on Play and kept for the session. */
@@ -83,9 +87,15 @@ public fun MoodScreen(
     val state by loader.state.collectAsState()
     val ui by AppSettings.ui.collectAsState()
     val art = moodArt(title)
-    val tint = art?.pageTint()
-    val listState = rememberLazyListState()
     val shelves = (state as? UiState.Success<List<HomeShelf>>)?.data.orEmpty()
+    // A genre page has no drawn mood art; its first cover supplies the colour.
+    val shelfCover = shelves.firstNotNullOfOrNull { shelf -> shelf.items.firstNotNullOfOrNull { it.thumbnailUrl } }
+    val cover = if (art == null) GenreCovers.cached(browseId, params) ?: shelfCover else null
+    val seed = rememberArtworkSeed(cover)
+    val tint = art?.pageTint() ?: seed?.let { lerp(it, Color.White, 0.3f) }
+    // Fades in once a genre's cover has been read, so the page doesn't snap.
+    val wash by animateColorAsState(tint ?: Color.Transparent, tween(500), label = "pageWash")
+    val listState = rememberLazyListState()
     // What Play draws from: every collection card on the page.
     val playlists = shelves.flatMap { shelf -> shelf.items.mapNotNull { it.browseId } }.distinct()
     val scope = rememberCoroutineScope()
@@ -117,16 +127,14 @@ public fun MoodScreen(
         GlassBackground(
             background = {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    if (tint != null) {
-                        // The mood's colour lifted, washing down the page instead of a flat black.
-                        Box(
-                            Modifier.fillMaxSize().background(
-                                Brush.verticalGradient(
-                                    listOf(tint.copy(alpha = 0.72f), tint.copy(alpha = 0.36f), Color.Transparent),
-                                ),
+                    // The mood's colour lifted, washing down the page instead of a flat black.
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                listOf(wash.copy(alpha = 0.72f), wash.copy(alpha = 0.36f), Color.Transparent),
                             ),
-                        )
-                    }
+                        ),
+                    )
                 }
             },
         ) {

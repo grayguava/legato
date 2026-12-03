@@ -40,11 +40,13 @@ class MoodScreenshotTest {
     @Before fun fakeCovers() {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val engine = FakeImageLoaderEngine.Builder().apply {
-            val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF17395C.toInt()) }
-            intercept(
-                { it is String && it.substringBefore('?').endsWith("/chill.png") },
-                android.graphics.drawable.BitmapDrawable(context.resources, bmp).asImage(),
-            )
+            mapOf("chill" to 0xFF17395C, "pop" to 0xFF8A6A12).forEach { (name, argb) ->
+                val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(argb.toInt()) }
+                intercept(
+                    { it is String && it.substringBefore('?').endsWith("/$name.png") },
+                    android.graphics.drawable.BitmapDrawable(context.resources, bmp).asImage(),
+                )
+            }
         }.build()
         SingletonImageLoader.setUnsafe(
             ImageLoader.Builder(context).components { add(engine) }.coroutineContext(Dispatchers.Unconfined).build(),
@@ -64,6 +66,21 @@ class MoodScreenshotTest {
             ),
         )
         shoot("mood-page") { MoodScreen("Chill", "FEmusic_chill", null, PaddingValues(), {}, {}, { _, _, _ -> }) }
+    }
+
+    @Test fun genrePage() {
+        ScreenCache.put(
+            "mood:FEmusic_moods_and_genres_category:pop",
+            listOf(
+                HomeShelf(
+                    "Playlists",
+                    listOf(ShelfItem("Pop hits", "Playlist", "https://covers.invalid/pop.png", null, "VLPop")),
+                ),
+            ),
+        )
+        shoot("genre-page") {
+            MoodScreen("Pop", "FEmusic_moods_and_genres_category", "pop", PaddingValues(), {}, {}, { _, _, _ -> })
+        }
     }
 
     private fun shoot(name: String, content: @Composable () -> Unit) {
