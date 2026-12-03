@@ -549,8 +549,12 @@ private fun settingsSections(
     var qualityDialog by remember { mutableStateOf<Boolean?>(null) } // true = Wi-Fi, false = mobile
     var folderDialog by remember { mutableStateOf(false) }
     var cacheBytes by remember { mutableLongStateOf(0L) }
+    var imageCacheBytes by remember { mutableLongStateOf(0L) }
     var message by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { cacheBytes = withContext(Dispatchers.IO) { AudioCache.usedBytes(context) } }
+    LaunchedEffect(Unit) {
+        cacheBytes = withContext(Dispatchers.IO) { AudioCache.usedBytes(context) }
+        imageCacheBytes = withContext(Dispatchers.IO) { SingletonImageLoader.get(context).diskCache?.size ?: 0L }
+    }
 
     qualityDialog?.let { wifi ->
         ChoiceSheet(
@@ -1036,13 +1040,16 @@ private fun settingsSections(
                 Entry("Clear image cache", "artwork") {
                     ClearDangerRow(
                         title = "Clear image cache",
-                        summary = "Frees space used by album artwork",
+                        summary = "Using ${Formatter.formatShortFileSize(context, imageCacheBytes)}",
                         confirmLabel = "Clear image cache",
                         whatGoes = "Cached album artwork goes back to free space. Your likes and playlists stay.",
                         onClear = {
                             val loader = SingletonImageLoader.get(context)
                             loader.memoryCache?.clear()
-                            scope.launch { withContext(Dispatchers.IO) { loader.diskCache?.clear() } }
+                            scope.launch {
+                                withContext(Dispatchers.IO) { loader.diskCache?.clear() }
+                                imageCacheBytes = withContext(Dispatchers.IO) { loader.diskCache?.size ?: 0L }
+                            }
                             message = "Image cache cleared."
                         },
                     )
