@@ -9,14 +9,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +44,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.BrowseType
@@ -49,13 +55,18 @@ import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.library.ExploreFeed
 import com.grayguava.legato.library.MusicRepository
+import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.ui.browse.CollapsingBar
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.ErrorState
+import com.grayguava.legato.ui.components.GlassBackground
+import com.grayguava.legato.ui.components.GlassPage
 import com.grayguava.legato.ui.components.ItemCard
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
+import com.grayguava.legato.ui.moods.MoodBadge
 import com.grayguava.legato.ui.moods.moodArt
-import com.grayguava.legato.ui.moods.style
+import com.grayguava.legato.ui.moods.pageTint
 import com.grayguava.legato.ui.components.Shelf
 import com.grayguava.legato.ui.components.ShelfPlaceholder
 import com.grayguava.legato.ui.components.pressable
@@ -224,7 +235,7 @@ private object MoodCovers {
     }
 }
 
-/** A mood or genre's own page: shelves of playlists. */
+/** A mood or genre's own page: shelves of playlists under a collapsing header. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun MoodScreen(
@@ -237,30 +248,80 @@ public fun MoodScreen(
 ) {
     val loader = rememberLoader("mood:$browseId:$params") { MusicRepository.shelves(browseId, params) }
     val state by loader.state.collectAsState()
-    val tint = moodArt(title)?.style()?.background
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (tint != null) {
-            // The mood's own colour, washed down the page instead of a flat black.
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        listOf(tint.copy(alpha = 0.45f), tint.copy(alpha = 0.12f), Color.Transparent),
-                    ),
-                ),
-            )
-        }
-        Column(Modifier.fillMaxSize()) {
-            PageHeader(title, onBack = onBack, compact = true)
-            when (val s = state) {
-                is UiState.Loading -> LazyColumn { items(3) { ShelfPlaceholder() } }
-                is UiState.Error -> Box(Modifier.fillMaxSize().padding(contentPadding), Alignment.Center) {
-                    ErrorState(s.message, onRetry = { loader.reload() })
+    val ui by AppSettings.ui.collectAsState()
+    val art = moodArt(title)
+    val tint = art?.pageTint()
+    val listState = rememberLazyListState()
+    GlassPage(
+        Modifier.fillMaxSize(),
+        overlay = {
+            // The bar titles the page only once the header has scrolled away.
+            CollapsingBar(title, listState, onBack, artworkBehind = tint != null)
+        },
+    ) {
+        GlassBackground(
+            background = {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    if (tint != null) {
+                        // The mood's colour lifted, washing down the page instead of a flat black.
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(
+                                    listOf(tint.copy(alpha = 0.72f), tint.copy(alpha = 0.36f), Color.Transparent),
+                                ),
+                            ),
+                        )
+                    }
                 }
-                is UiState.Success -> LazyColumn(
-                    contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(40.dp),
-                ) {
-                    items(s.data) { HomeShelfView(it, onItemClick, compact = true, cardShape = MaterialTheme.shapes.small) }
+            },
+        ) {
+            LazyColumn(
+                state = listState,
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(40.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "header") {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(top = 64.dp, start = 24.dp, end = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (art != null) {
+                            MoodBadge(
+                                art,
+                                still = ui.reduceAnimation,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.56f)
+                                    .widthIn(max = 260.dp)
+                                    .aspectRatio(1f),
+                            )
+                        }
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 20.dp),
+                        )
+                        Text(
+                            if (art != null) "Moods" else "Genre",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                }
+                when (val s = state) {
+                    is UiState.Loading -> items(3) { ShelfPlaceholder() }
+                    is UiState.Error -> item(key = "error") {
+                        ErrorState(s.message, onRetry = { loader.reload() }, modifier = Modifier.padding(24.dp))
+                    }
+                    is UiState.Success -> items(s.data) {
+                        HomeShelfView(it, onItemClick, compact = true, cardShape = MaterialTheme.shapes.small)
+                    }
                 }
             }
         }

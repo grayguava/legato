@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -201,8 +202,7 @@ private fun MoodTile(
  * no frame at all.
  */
 @Composable
-private fun MoodArtwork(art: MoodArt, still: Boolean, square: Boolean, modifier: Modifier = Modifier) {
-    val style = remember(art) { art.style() }
+private fun MoodArtwork(art: MoodArt, still: Boolean, square: Boolean, modifier: Modifier = Modifier) {    val style = remember(art) { art.style() }
     val cache = remember(art) { EmblemCache() }
     val loop = if (still) {
         null
@@ -222,3 +222,14 @@ private fun MoodArtwork(art: MoodArt, still: Boolean, square: Boolean, modifier:
         drawMoodEmblem(art, f, loop?.value ?: art.stillPhase(), style.stroke, cache.stroke(2.5.dp.toPx()), cache)
     }
 }
+
+/** The mood's emblem on its field, without a name: a page's header piece. */
+@Composable
+internal fun MoodBadge(art: MoodArt, still: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.shadow(24.dp, MOOD_SHAPE).clip(MOOD_SHAPE).background(art.style().background)) {
+        MoodArtwork(art, still = still, square = true, modifier = Modifier.fillMaxSize())
+    }
+}
+
+/** A mood page's colour: the card's field lifted, so the page is not a dim black. */
+internal fun MoodArt.pageTint(): Color = lerp(style().background, Color.White, 0.3f)
