@@ -4,7 +4,7 @@
 
 <!-- two or three lines a person would actually repeat, not a changelog -->
 
-- **Find your mood** is on Home: eleven moods, each drawn as its own moving card — stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one to open it, or **Show all** for the rest.
+- **Find your mood** is on Home: eleven moods, each drawn as its own moving card — stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one for a page washed in its colour, or **Show all** for the rest.
 
 ### Features
 
