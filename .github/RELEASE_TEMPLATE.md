@@ -9,6 +9,7 @@
 ### Features
 
 - Home carries a **Find your mood** row: eleven drawn, animated cards, each with its own page, and a two-column **Show all** page for the ones that do not fit.
+- The Updates page lays the build out as a table and names the download, so the file you get is recognisable.
 
 ### Fixes
 
@@ -20,7 +21,8 @@
 
 ### Improvements
 
-<!-- one line per improvement -->
+- Corners are a quarter sharper across the app, and the covers on Home and the mood pages a little sharper still.
+- Home's shelves breathe easier, and a mood's page spaces its rows the same way.
 
 ### Docs
 
