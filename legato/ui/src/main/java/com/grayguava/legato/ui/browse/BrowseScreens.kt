@@ -424,16 +424,18 @@ internal fun ListPlayRow(
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         ShuffleButton(onShuffle, onSmartShuffle, Modifier.size(56.dp), enabled = enabled, compact = true)
-        androidx.compose.material3.Button(
-            onClick = onPlay,
-            enabled = enabled,
-            modifier = Modifier.weight(1f).height(56.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.onSurface),
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = colors.onSurface),
+        Box(
+            Modifier.weight(1f).height(56.dp)
+                .glass(androidx.compose.foundation.shape.CircleShape)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clickable(enabled = enabled, onClick = onPlay),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.PlayArrow, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Play", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.PlayArrow, null, tint = colors.onSurface)
+                Spacer(Modifier.width(8.dp))
+                Text("Play", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            }
         }
         if (onSave != null) Box(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onSave),
@@ -454,9 +456,9 @@ internal fun ListPlayRow(
     }
 }
 
-/** "Search this list", in a rounded field under the buttons. */
+/** "Search this list", in a glass field under the buttons. Closing is the search button's own X. */
 @Composable
-internal fun ListSearchField(query: String, onQuery: (String) -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
+internal fun ListSearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
@@ -477,7 +479,6 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, onClear: 
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
-        androidx.compose.material3.IconButton(onClick = onClear) { Icon(Icons.Filled.Close, "Close search") }
     }
 }
 

@@ -68,7 +68,5 @@ internal fun PlaylistSearchField(search: PlaylistSearch, modifier: Modifier = Mo
     // Opening from a page's controls can leave the field under the fold; pull it up once.
     LaunchedEffect(Unit) { runCatching { bring.bringIntoView() } }
     androidx.activity.compose.BackHandler { search.close(); focus.clearFocus(); keyboard?.hide() }
-    ListSearchField(search.query, { search.query = it }, {
-        search.close(); focus.clearFocus(); keyboard?.hide()
-    }, modifier.bringIntoViewRequester(bring).onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
+    ListSearchField(search.query, { search.query = it }, modifier.bringIntoViewRequester(bring).onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
 }
