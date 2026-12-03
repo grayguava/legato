@@ -326,9 +326,10 @@ internal data class HomeSections(val quickPicks: HomeShelf?, val cards: List<Hom
 private val HOME_SECTIONS = listOf("quick-picks", "moods", "recommendations")
 
 /**
- * One track list, then the collection shelves: playlists and mixes first, then
- * albums, artists and the rest, in the provider's order within each kind.
- * The picks are the radio off a recent song, else the first songs shelf.
+ * One track list, then the collection shelves: the listener's top artists
+ * first, then playlists and mixes, then albums and the rest, in the provider's
+ * order within each kind. The picks are the radio off a recent song, else the
+ * first songs shelf.
  */
 internal fun arrangeHomeShelves(shelves: List<HomeShelf>): HomeSections {
     // YouTube Music sends its own Speed dial carousel, marked personal: it isn't
@@ -340,10 +341,14 @@ internal fun arrangeHomeShelves(shelves: List<HomeShelf>): HomeSections {
     val remaining = available.filterIndexed { index, _ -> index != pickIndex }
     // Collections only: a second songs-only shelf would repeat the track list above.
     val collections = remaining.filter { shelf -> shelf.items.any { it.browseId != null } }
-    // Playlist/mix collections first, retaining the provider's order within each kind.
-    val cards = collections.sortedBy { shelf ->
-        if (shelf.items.any { it.browseId?.startsWith("VL") == true }) 0 else 1
-    }
+    // The listener's own artists sit right under the mood row, ahead of the
+    // playlists and mixes the provider put before them.
+    val cards = collections.sortedWith(
+        compareBy<HomeShelf>(
+            { shelf -> if (shelf.title.equals("Your top artists", ignoreCase = true)) 0 else 1 },
+            { shelf -> if (shelf.items.any { it.browseId?.startsWith("VL") == true }) 0 else 1 },
+        ),
+    )
     return HomeSections(available.getOrNull(pickIndex), cards)
 }
 

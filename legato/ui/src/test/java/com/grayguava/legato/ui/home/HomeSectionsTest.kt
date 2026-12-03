@@ -40,6 +40,15 @@ class HomeSectionsTest {
         assertEquals(listOf(playlist), result.cards)
     }
 
+    /** The listener's own artists lead the cards, ahead of the provider's mixes. */
+    @Test fun topArtistsLeadTheCards() {
+        val playlist = collection("Playlists for you", "VLPL123")
+        val artists = collection("Your top artists", "UC123")
+        val album = collection("New albums", "MPRE123")
+        val result = arrangeHomeShelves(listOf(playlist, album, artists))
+        assertEquals(listOf(artists, playlist, album), result.cards)
+    }
+
     /** YouTube Music's own Speed dial carousel, marked personal, isn't shown as a card. */
     @Test fun theAccountShelfIsLeftOut() {
         val dial = HomeShelf("Speed dial", songs("Dial").items, personal = true)
