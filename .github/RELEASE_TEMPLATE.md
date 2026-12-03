@@ -4,20 +4,21 @@
 
 <!-- two or three lines a person would actually repeat, not a changelog -->
 
-- **Find your mood** is on Home: eleven moods, each drawn as its own moving card — stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one for a page washed in its colour, or **Show all** for the rest.
+- **Find your mood** is on Home: eleven moods, each drawn as its own moving card — stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one for a page washed in its colour with a shuffle button, or **Show all** for the rest.
 
 ### Features
 
-- Home carries a **Find your mood** row: eleven drawn, animated cards, and a two-column **Show all** page for the ones that do not fit. Each mood opens on its badge beside its shelf and playlist counts, over a wash of its own colour; **Play** starts a random song from one of its playlists, and the title folds into a glass bar as you scroll.
+- Home carries a **Find your mood** row: eleven drawn, animated cards, and a two-column **Show all** page for the rest.
+- Each mood opens on its badge beside its shelf and playlist counts, over a wash of its own colour; **Play** starts a random song from one of its playlists, and the title folds into a glass bar as you scroll.
 - The Updates page lays the build out as a table and names the download, so the file you get is recognisable.
 
 ### Fixes
 
-<!-- one line per fix -->
+- nothing this time
 
 ### Security
 
-<!-- one line per change, or "nothing" if there is none -->
+- nothing
 
 ### Improvements
 
@@ -26,7 +27,7 @@
 
 ### Docs
 
-<!-- one line per doc change -->
+- A contributor guide and the internals docs now live in the repository.
 
 **Commit**:
 ```
