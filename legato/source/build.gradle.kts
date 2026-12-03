@@ -55,12 +55,12 @@ val newPipeExtractorRaw: Configuration by configurations.creating {
     isCanBeConsumed = false
 }
 dependencies {
-    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
+    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
 }
 val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>(
     "stripNewPipeExtractorUtils"
 ) {
-    archiveFileName.set("NewPipeExtractor-v0.26.3-noutils.jar")
+    archiveFileName.set("NewPipeExtractor-v0.27.1-noutils.jar")
     destinationDirectory.set(layout.buildDirectory.dir("stripped-libs"))
     // `elements` keeps resolution lazy: the jar is only opened when this task runs,
     // not while Gradle configures the build.
@@ -78,22 +78,22 @@ dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
 
     // ---- Innertube (YouTube Music) client: Ktor + kotlinx.serialization ----
-    api("io.ktor:ktor-client-core:3.5.2")
-    api("io.ktor:ktor-client-okhttp:3.5.2")
-    api("io.ktor:ktor-client-content-negotiation:3.5.2")
-    api("io.ktor:ktor-serialization-kotlinx-json:3.5.2")
+    api("io.ktor:ktor-client-core:3.6.2")
+    api("io.ktor:ktor-client-okhttp:3.6.2")
+    api("io.ktor:ktor-client-content-negotiation:3.6.2")
+    api("io.ktor:ktor-serialization-kotlinx-json:3.6.2")
 
     // ---- InnerTubeX: a second stream extractor (client catalog, cipher tiers, PoTokens) ----
     // Ktor and serialization above are held at its versions.
-    implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.7.4")
+    implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.13.2")
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
-    // Pinned to v0.26.3: the newer v0.26.4's player-JS parser fails to parse
-    // the current player build's deobfuscation function.
+    // v0.27.0 reworked n-sig parsing, fixing the player-JS parse failure that
+    // made v0.26.4 unusable.
     implementation(files(newPipeExtractorStripped))
     implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
-    implementation("com.google.protobuf:protobuf-javalite:4.35.0")
+    implementation("com.google.protobuf:protobuf-javalite:4.36.2")
     implementation("org.mozilla:rhino:1.8.1")
     implementation("org.mozilla:rhino-engine:1.8.1")
 

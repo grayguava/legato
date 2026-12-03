@@ -103,9 +103,8 @@ internal object SignatureSolver {
      * about it in this file beyond not paying for it repeatedly. What makes the
      * track play regardless is [playerStream]'s authenticated retry, which gets
      * an *unciphered* URL out of a device client and never touches this path.
-     * Bumping NewPipeExtractor is not the fix: no release through v0.26.5
-     * addresses this parse failure, and the last upstream fix in this area
-     * shipped in 2025.
+     * v0.27.0 reworked upstream's n-sig parsing, which is what made the newer
+     * parser fail; older releases are the ones this flag exists for.
      */
     internal fun onSignatureSolverBroken(cause: Throwable) {
         if (broken) return
