@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -80,7 +81,15 @@ internal fun MoodRow(
     Column {
         SectionHeader(
             "Find your mood",
-            action = onShowAll?.let { open -> { TextButton(open) { Text("Show all", style = MaterialTheme.typography.labelLarge) } } },
+            action = onShowAll?.let { open ->
+                {
+                    TextButton(
+                        open,
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        modifier = Modifier.height(24.dp),
+                    ) { Text("Show all", style = MaterialTheme.typography.labelLarge) }
+                }
+            },
             compact = true,
         )
         LazyRow(
@@ -103,6 +112,7 @@ internal fun MoodGridScreen(
 ) {
     val loader = rememberLoader("moods") { MusicRepository.moodsAndGenres() }
     val state by loader.state.collectAsState()
+    val ui by AppSettings.ui.collectAsState()
     Column(Modifier.fillMaxSize()) {
         PageHeader("Find your mood", onBack = onBack, compact = true)
         when (val s = state) {
@@ -134,7 +144,7 @@ internal fun MoodGridScreen(
                         else -> items(moods, key = { it.genre.browseId + it.genre.title }) { mood ->
                             MoodTile(
                                 mood,
-                                still = true,
+                                still = ui.reduceAnimation,
                                 modifier = Modifier.fillMaxWidth(),
                                 square = true,
                             ) { onMoodClick(mood.genre) }

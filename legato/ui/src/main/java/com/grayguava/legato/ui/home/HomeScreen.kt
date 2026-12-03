@@ -306,12 +306,12 @@ public fun HomeScreen(
 @Composable
 private fun HomeLine() {
     Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(20.dp))
         Box(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(Dp.Hairline)
                 .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(20.dp))
     }
 }
 

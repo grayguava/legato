@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -241,7 +242,10 @@ public fun MoodScreen(
             is UiState.Error -> Box(Modifier.fillMaxSize().padding(contentPadding), Alignment.Center) {
                 ErrorState(s.message, onRetry = { loader.reload() })
             }
-            is UiState.Success -> LazyColumn(contentPadding = contentPadding) {
+            is UiState.Success -> LazyColumn(
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(40.dp),
+            ) {
                 items(s.data) { HomeShelfView(it, onItemClick, compact = true, cardShape = MaterialTheme.shapes.small) }
             }
         }
