@@ -27,8 +27,8 @@
 - Home's shelves breathe easier, and a mood's page spaces its rows the same way.
 - Genres have a row of their own on Home, after Find your mood, kept to genres proper; names sit under the covers, and a genre's page takes its cover's colour.
 - A playlist's **…** and sort buttons both open the app's own glass menu beside the button, instead of a sheet and a plain list.
-- A playlist's **Play** is an outlined pill, its search button now sits beside Save, and the **…** menu no longer offers Pin — the plus already saves the list.
-- Searching a playlist opens the field under its controls, on the page itself, instead of a bar of its own.
+- A playlist's **Play** is a glass pill like the buttons beside it, its search button now sits beside Save, and the **…** menu no longer offers Pin — the plus already saves the list.
+- Searching a playlist opens the field under its controls, on the page itself, instead of a bar of its own; the search button turns into the close.
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
 - Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
