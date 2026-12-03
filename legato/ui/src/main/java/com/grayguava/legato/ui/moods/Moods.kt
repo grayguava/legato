@@ -42,6 +42,12 @@ internal fun orderedMoods(sections: List<MoodGenreSection>): List<Mood> {
     return CATALOG.mapNotNull { entry -> found[entry.title]?.let { Mood(it, entry.art) } }
 }
 
+/** The server's genre buttons, flattened into one row, in the server's order. */
+internal fun genres(sections: List<MoodGenreSection>): List<MoodGenre> =
+    sections.filter { it.title.contains("genre", ignoreCase = true) }
+        .flatMap { it.items }
+        .distinctBy { it.browseId + it.params.orEmpty() }
+
 /** The art that belongs to a mood page, matched like the row matches the server. */
 internal fun moodArt(title: String): MoodArt? =
     CATALOG.firstOrNull { it.title == title.trim().lowercase() }?.art

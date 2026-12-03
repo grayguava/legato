@@ -31,4 +31,14 @@ class MoodCatalogTest {
         val sections = listOf(moods("Chill", "Sleep"))
         assertEquals(listOf("Chill", "Sleep"), orderedMoods(sections).map { it.genre.title })
     }
+
+    @Test fun genresComeFromGenreSectionsInServerOrder() {
+        val pop = MoodGenre("Pop", "FEmusic_moods_and_genres_category", "pop")
+        val rock = MoodGenre("Rock", "FEmusic_moods_and_genres_category", "rock")
+        val sections = listOf(
+            MoodGenreSection("Moods", listOf(MoodGenre("Chill", "FEmusic_moods_and_genres_category", "chill"))),
+            MoodGenreSection("Genres", listOf(rock, pop, rock)),
+        )
+        assertEquals(listOf("Rock", "Pop"), genres(sections).map { it.title })
+    }
 }
