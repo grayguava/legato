@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +20,7 @@ import com.grayguava.legato.base.model.MoodGenreSection
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.library.ExploreFeed
 import com.grayguava.legato.ui.explore.ExploreBoard
+import com.grayguava.legato.ui.explore.MoodScreen
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
@@ -96,12 +98,27 @@ class ExploreScreenshotTest {
     /** A viewport tall enough to show every row without scrolling. */
     @Test @Config(qualifiers = "w411dp-h1600dp-xxhdpi") fun boardAllRows() = shoot("explore-full")
 
-    private fun shoot(name: String) {
+    @Test fun moodPage() {
+        ScreenCache.put(
+            "mood:FEmusic_chill:null",
+            listOf(
+                HomeShelf(
+                    "Playlists",
+                    listOf("Chill hits", "Late night", "Soft focus").map {
+                        ShelfItem(it, "Playlist", "https://covers.invalid/chill.png", null, "VL$it")
+                    },
+                ),
+            ),
+        )
+        shoot("mood-page") { MoodScreen("Chill", "FEmusic_chill", null, PaddingValues(), {}, {}) }
+    }
+
+    private fun shoot(name: String, content: @Composable () -> Unit = { ExploreBoard(board, PaddingValues(), {}, {}) }) {
         compose.setContent {
             com.grayguava.legato.ui.theme.LegatoTheme {
                 androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        ExploreBoard(board, PaddingValues(), {}, {})
+                        content()
                     }
                 }
             }

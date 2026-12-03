@@ -41,3 +41,7 @@ internal fun orderedMoods(sections: List<MoodGenreSection>): List<Mood> {
     val found = sections.asSequence().flatMap { it.items }.associateBy { it.title.trim().lowercase() }
     return CATALOG.mapNotNull { entry -> found[entry.title]?.let { Mood(it, entry.art) } }
 }
+
+/** The art that belongs to a mood page, matched like the row matches the server. */
+internal fun moodArt(title: String): MoodArt? =
+    CATALOG.firstOrNull { it.title == title.trim().lowercase() }?.art
