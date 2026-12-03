@@ -97,9 +97,12 @@ public val iosPanelFill: Color = Color(0xFF1C1C1E)
  * [solid] is the fill used wherever there's no blur: Static, or a surface with
  * nothing to sample. Every layer keeps a hairline edge so the shape reads on
  * any background.
+ *
+ * [liquidFilm] dims Liquid Glass, which is nearly clear by default: the colour
+ * is laid over what it blurs. The other layers ignore it.
  */
 @Composable
-public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh, solid: Color? = null): Modifier {
+public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh, solid: Color? = null, liquidFilm: Color? = null): Modifier {
     val mode = glassMode()
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
@@ -115,7 +118,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
         // bends it and splits the light into a colour fringe; vibrancy so the
         // colours glow through; a bright specular rim and a soft inner shade
         // that give the glass depth.
-        val film = if (tint.alpha < 1f) tint else (if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.2f))
+        val film = liquidFilm ?: if (tint.alpha < 1f) tint else (if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.2f))
         return this.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },

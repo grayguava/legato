@@ -205,10 +205,12 @@ public fun MenuPanelHost(
 /**
  * The app's own glass in the menu's shape: smoke with Dynamic blur, Liquid
  * Glass when chosen, a solid charcoal panel with Static. Same material as the
- * dock, so the modes match across the two.
+ * dock, so the modes match across the two. Liquid's film is dimmed so a menu
+ * over a bright page keeps its text readable; Smoke is already dark enough.
  */
 @Composable
-public fun Modifier.menuPanel(): Modifier = glass(MenuShape, solid = iosPanelFill).clip(MenuShape)
+public fun Modifier.menuPanel(): Modifier =
+    glass(MenuShape, solid = iosPanelFill, liquidFilm = iosPanelFill.copy(alpha = 0.42f)).clip(MenuShape)
 
 /** A hairline between groups, inset from the panel's edges with air either side. */@Composable
 public fun MenuSeparatorLine() {
