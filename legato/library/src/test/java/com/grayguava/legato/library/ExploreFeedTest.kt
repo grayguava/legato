@@ -16,16 +16,17 @@ class ExploreFeedTest {
     private fun shelf(title: String, vararg ids: String) = HomeShelf(title, ids.map(::item))
     private fun mood(title: String) = MoodGenre(title, "browse", null)
 
-    @Test fun rowsComeInPageOrder() {
+    @Test fun rowsComeInPageOrderWithoutMoods() {
         val rows = ExploreFeed.rows(
             moods = listOf(
                 MoodGenreSection("Genres", listOf(mood("Rock"))),
-                MoodGenreSection("Moods", listOf(mood("Chill"))),
+                MoodGenreSection("Moods & moments", listOf(mood("Chill"))),
             ),
             releases = listOf(shelf("New albums", "a")),
             charts = listOf(shelf("Trending", "b")),
         )
-        assertEquals(listOf("Moods", "Genres", "New albums", "Trending"), rows.map { it.title })
+        // Home owns the moods row now.
+        assertEquals(listOf("Genres", "New albums", "Trending"), rows.map { it.title })
     }
 
     @Test fun emptyShelvesAndSongsWithoutAPageDropOut() {

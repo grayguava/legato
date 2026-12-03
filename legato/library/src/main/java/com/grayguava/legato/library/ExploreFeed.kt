@@ -8,15 +8,15 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 /**
- * Explore as rows: artists to jump to, then moods and genres to browse, then
- * new albums and chart playlists — each shelf its own horizontally scrolling
- * row of cards.
+ * Explore as rows: artists to jump to, then genres to browse, then new albums
+ * and chart playlists — each shelf its own horizontally scrolling row of
+ * cards. Moods live on Home now, so their row is no longer built here.
  */
 public object ExploreFeed {
     public sealed interface Section {
         public val title: String
 
-        /** A row of mood or genre buttons; [genre] only decides where the row sits. */
+        /** A row of genre buttons; [genre] only decides where the row sits. */
         public data class Buttons(
             override val title: String,
             val moods: List<MoodGenre>,
@@ -46,9 +46,10 @@ public object ExploreFeed {
     }
 
     /**
-     * The page's rows in the order it shows them: moods, genres, new releases,
+     * The page's rows in the order it shows them: genres, new releases,
      * charts. Server sections keep their own titles and their own order; empty
-     * shelves drop out rather than leaving a bare header.
+     * shelves drop out rather than leaving a bare header. The moods section is
+     * skipped: Home carries it now.
      */
     public fun rows(
         moods: List<MoodGenreSection>,
@@ -70,7 +71,7 @@ public object ExploreFeed {
             if (items.isEmpty()) null else Section.Titles(shelf.title, items)
         }
 
-        return buttons(genre = false) + buttons(genre = true) + titles(releases) + titles(charts, chart = true)
+        return buttons(genre = true) + titles(releases) + titles(charts, chart = true)
     }
 
     /** The artists on a page's shelves (the charts' "Top artists"), each once, in order. */

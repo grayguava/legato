@@ -88,8 +88,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 
 /**
- * Explore as rows: artists to jump straight to, then moods, genres, new
- * releases and charts, each shelf its own row of cards scrolling sideways.
+ * Explore as rows: artists to jump straight to, then genres, new releases and
+ * charts, each shelf its own row of cards scrolling sideways.
  */
 @Composable
 public fun ExploreScreen(
