@@ -32,6 +32,7 @@
 - Searching a playlist opens the field under its controls, on the page itself, instead of a bar of its own; the search button turns into the close.
 - Settings > Network > **Service check** now also asks the hosts the updater uses, so a blocked GitHub shows before an update is attempted.
 - Clear image cache reports how much space the artwork is using, the same way the song cache does.
+- Sorting a local playlist, and its **…** menu, open the app's own glass panel beside the button; Playlists > See all sorts the same way.
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
 - Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
