@@ -110,7 +110,7 @@ class ExploreScreenshotTest {
                 ),
             ),
         )
-        shoot("mood-page") { MoodScreen("Chill", "FEmusic_chill", null, PaddingValues(), {}, {}) }
+        shoot("mood-page") { MoodScreen("Chill", "FEmusic_chill", null, PaddingValues(), {}, {}, { _, _, _ -> }) }
     }
 
     private fun shoot(name: String, content: @Composable () -> Unit = { ExploreBoard(board, PaddingValues(), {}, {}) }) {

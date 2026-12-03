@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +27,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,13 +52,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.CARD_ART_PX
+import com.grayguava.legato.base.model.HomeShelf
 import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.library.ExploreFeed
@@ -74,6 +83,7 @@ import com.grayguava.legato.ui.home.HomeShelfView
 import com.grayguava.legato.ui.rememberLoader
 import com.grayguava.legato.ui.theme.rememberArtworkSeed
 import com.grayguava.legato.ui.type
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 
 /**
@@ -235,6 +245,17 @@ private object MoodCovers {
     }
 }
 
+/** Songs of a mood's playlist, fetched on Play and kept for the session. */
+private object MoodSongs {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, List<Song>>()
+
+    suspend fun load(id: String): List<Song> = cache[id] ?: MusicRepository.collection(id).songs.also {
+        if (it.isNotEmpty()) cache[id] = it
+    }
+}
+
+private fun countOf(n: Int, one: String, many: String): String = "$n ${if (n == 1) one else many}"
+
 /** A mood or genre's own page: shelves of playlists under a collapsing header. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -245,6 +266,7 @@ public fun MoodScreen(
     contentPadding: PaddingValues,
     onBack: () -> Unit,
     onItemClick: (ShelfItem) -> Unit,
+    onPlay: (List<Song>, Int, String) -> Unit,
 ) {
     val loader = rememberLoader("mood:$browseId:$params") { MusicRepository.shelves(browseId, params) }
     val state by loader.state.collectAsState()
@@ -252,6 +274,28 @@ public fun MoodScreen(
     val art = moodArt(title)
     val tint = art?.pageTint()
     val listState = rememberLazyListState()
+    val shelves = (state as? UiState.Success<List<HomeShelf>>)?.data.orEmpty()
+    // What Play draws from: every collection card on the page.
+    val playlists = shelves.flatMap { shelf -> shelf.items.mapNotNull { it.browseId } }.distinct()
+    val scope = rememberCoroutineScope()
+    var finding by remember { mutableStateOf(false) }
+    var lastPlayed by remember { mutableStateOf<String?>(null) }
+    fun playRandom() {
+        if (finding || playlists.isEmpty()) return
+        finding = true
+        scope.launch {
+            val songs = runCatching { MoodSongs.load(playlists.random()) }.getOrNull().orEmpty()
+            finding = false
+            if (songs.isEmpty()) {
+                com.grayguava.legato.base.Pills.error("Couldn't load a song just now")
+            } else {
+                val fresh = songs.indices.filter { songs[it].videoId != lastPlayed }
+                val index = fresh.randomOrNull() ?: 0
+                lastPlayed = songs[index].videoId
+                onPlay(songs, index, title)
+            }
+        }
+    }
     GlassPage(
         Modifier.fillMaxSize(),
         overlay = {
@@ -282,36 +326,51 @@ public fun MoodScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header") {
-                    Column(
+                    Row(
                         Modifier.fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.statusBars)
                             .padding(top = 64.dp, start = 24.dp, end = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (art != null) {
                             MoodBadge(
                                 art,
                                 still = ui.reduceAnimation,
-                                modifier = Modifier
-                                    .fillMaxWidth(0.56f)
-                                    .widthIn(max = 260.dp)
-                                    .aspectRatio(1f),
+                                modifier = Modifier.size(104.dp),
                             )
                         }
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 20.dp),
-                        )
-                        Text(
-                            if (art != null) "Moods" else "Genre",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
+                        Column(
+                            Modifier.padding(start = if (art != null) 20.dp else 0.dp),
+                        ) {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (playlists.isNotEmpty()) {
+                                Text(
+                                    "${countOf(shelves.size, "shelf", "shelves")} · ${countOf(playlists.size, "playlist", "playlists")}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                                FilledTonalButton(
+                                    onClick = { playRandom() },
+                                    enabled = !finding,
+                                    modifier = Modifier.padding(top = 12.dp).height(40.dp),
+                                ) {
+                                    if (finding) {
+                                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(if (finding) "Finding" else "Play")
+                                }
+                            }
+                        }
                     }
                 }
                 when (val s = state) {

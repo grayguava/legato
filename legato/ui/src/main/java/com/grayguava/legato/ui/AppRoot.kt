@@ -623,6 +623,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                             contentPadding = content,
                             onBack = { nav.popBackStack() },
                             onItemClick = openItem,
+                            onPlay = { songs, index, source -> vm.playAll(songs, index, false, source) },
                         )
                     }
                 }
