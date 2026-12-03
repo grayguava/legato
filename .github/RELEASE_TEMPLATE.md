@@ -25,7 +25,8 @@
 
 - Corners are a quarter sharper across the app, and the covers on Home and the mood pages a little sharper still.
 - Home's shelves breathe easier, and a mood's page spaces its rows the same way.
-- Explore is down to genres and charts; moods, artists and new releases live on Home.
+- Genres have a row of their own on Home, after Find your mood.
+- Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
 ### Docs
 
