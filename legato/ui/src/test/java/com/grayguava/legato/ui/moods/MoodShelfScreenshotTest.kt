@@ -9,9 +9,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.asImage
+import coil3.test.FakeImageLoaderEngine
 import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.MoodGenreSection
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +43,36 @@ class MoodShelfScreenshotTest {
 
     private val moods = orderedMoods(sections).take(MOOD_ROW_SIZE)
 
+    private val genreSection = MoodGenreSection(
+        "Genres",
+        listOf("Pop", "Hip-hop", "Rock", "R&B & soul", "Dance & electronic", "Indie & alternative", "Jazz", "Classical")
+            .mapIndexed { i, title ->
+                MoodGenre(title, "FEmusic_moods_and_genres_category", title.lowercase(), "https://covers.invalid/genre$i.png")
+            },
+    )
+
+    @Before fun fakeCovers() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val colours = listOf(0xFF8A6A12, 0xFF4B2166, 0xFF3A3A3A, 0xFF7A1B4E, 0xFF0E5561, 0xFF2F5A2A, 0xFF5B3A22, 0xFF14554A)
+        val engine = FakeImageLoaderEngine.Builder().apply {
+            colours.forEachIndexed { i, argb ->
+                val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(argb.toInt()) }
+                intercept(
+                    { it is String && it.substringBefore('?').endsWith("/genre$i.png") },
+                    android.graphics.drawable.BitmapDrawable(context.resources, bmp).asImage(),
+                )
+            }
+        }.build()
+        SingletonImageLoader.setUnsafe(
+            ImageLoader.Builder(context).components { add(engine) }.coroutineContext(Dispatchers.Unconfined).build(),
+        )
+    }
+
     @Test fun row() = shoot("mood-row")
+
+    @Test fun genreRow() = shoot("genre-row") {
+        GenreRow(orderedGenres(listOf(genreSection)), onGenreClick = {})
+    }
 
     @Test @Config(qualifiers = "w900dp-h700dp-xxhdpi") fun rowOnATablet() = shoot("mood-row-tablet")
 
@@ -62,6 +98,9 @@ class MoodShelfScreenshotTest {
                 }
             }
         }
+        compose.waitForIdle()
+        // Genre covers load off the fake engine on another thread; let them land.
+        repeat(4) { compose.waitForIdle(); Thread.sleep(120) }
         compose.waitForIdle()
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)

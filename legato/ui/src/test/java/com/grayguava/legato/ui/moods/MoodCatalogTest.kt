@@ -32,13 +32,28 @@ class MoodCatalogTest {
         assertEquals(listOf("Chill", "Sleep"), orderedMoods(sections).map { it.genre.title })
     }
 
-    @Test fun genresComeFromGenreSectionsInServerOrder() {
-        val pop = MoodGenre("Pop", "FEmusic_moods_and_genres_category", "pop")
-        val rock = MoodGenre("Rock", "FEmusic_moods_and_genres_category", "rock")
+    @Test fun genresComeInCatalogueOrderNotServerOrder() {
         val sections = listOf(
-            MoodGenreSection("Moods", listOf(MoodGenre("Chill", "FEmusic_moods_and_genres_category", "chill"))),
-            MoodGenreSection("Genres", listOf(rock, pop, rock)),
+            MoodGenreSection("Genres", listOf("Jazz", "Pop", "Rock").map { MoodGenre(it, "FEmusic_moods_and_genres_category", it.lowercase()) }),
         )
-        assertEquals(listOf("Rock", "Pop"), genres(sections).map { it.title })
+        assertEquals(listOf("Pop", "Rock", "Jazz"), orderedGenres(sections).map { it.title })
+    }
+
+    @Test fun genresLeaveOutLanguagesRegionsErasAndMoods() {
+        val buttons = listOf("Hindi", "African", "Arabic", "Decades", "Monsoon", "Family", "Pop", "Jazz")
+            .map { MoodGenre(it, "FEmusic_moods_and_genres_category", it.lowercase()) }
+        val sections = listOf(
+            MoodGenreSection("Genres", buttons),
+            // A mood grid does not supply genres, even when a title matches.
+            MoodGenreSection("Moods", listOf(MoodGenre("Romance", "FEmusic_moods_and_genres_category", "romance"))),
+        )
+        assertEquals(listOf("Pop", "Jazz"), orderedGenres(sections).map { it.title })
+    }
+
+    @Test fun missingGenresLeaveNoGap() {
+        val sections = listOf(
+            MoodGenreSection("Genres", listOf(MoodGenre("Metal", "FEmusic_moods_and_genres_category", "metal"))),
+        )
+        assertEquals(listOf("Metal"), orderedGenres(sections).map { it.title })
     }
 }

@@ -77,7 +77,7 @@ import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.moods.GenreRow
 import com.grayguava.legato.ui.moods.MOOD_ROW_SIZE
 import com.grayguava.legato.ui.moods.MoodRow
-import com.grayguava.legato.ui.moods.genres
+import com.grayguava.legato.ui.moods.orderedGenres
 import com.grayguava.legato.ui.moods.orderedMoods
 import com.grayguava.legato.ui.rememberLoader
 import com.grayguava.legato.ui.toSong
@@ -144,7 +144,7 @@ public fun HomeScreen(
     }
     val first = (state as? UiState.Success<List<HomeShelf>>)?.data?.let { hidden.shelves(ContentFilter.shelves(it, hideExplicit)) }.orEmpty()
     val moods = ((moodState as? UiState.Success)?.data).let { if (it == null) emptyList() else orderedMoods(it) }
-    val genreButtons = ((moodState as? UiState.Success)?.data).let { if (it == null) emptyList() else genres(it) }
+    val genreButtons = ((moodState as? UiState.Success)?.data).let { if (it == null) emptyList() else orderedGenres(it) }
     val allShelves = first + more
     val feed = remember(first, more) {
         val firstPage = arrangeHomeShelves(first)

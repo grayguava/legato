@@ -42,11 +42,48 @@ internal fun orderedMoods(sections: List<MoodGenreSection>): List<Mood> {
     return CATALOG.mapNotNull { entry -> found[entry.title]?.let { Mood(it, entry.art) } }
 }
 
-/** The server's genre buttons, flattened into one row, in the server's order. */
-internal fun genres(sections: List<MoodGenreSection>): List<MoodGenre> =
-    sections.filter { it.title.contains("genre", ignoreCase = true) }
+/**
+ * The genres Home's row shows, in the order it shows them. YouTube's "Genres"
+ * grid in India also carries languages (Hindi, Tamil), regions (African,
+ * Arabic), a decades bucket, family and the seasonal Monsoon; this catalogue
+ * keeps the row to genres proper.
+ */
+private val GENRES = listOf(
+    "pop",
+    "hip-hop",
+    "rock",
+    "r&b & soul",
+    "dance & electronic",
+    "indie & alternative",
+    "latin",
+    "metal",
+    "jazz",
+    "classical",
+    "country & americana",
+    "folk & acoustic",
+    "reggae & caribbean",
+    "k-pop",
+    "j-pop",
+    "indian pop",
+    "indian indie",
+    "desi hip-hop",
+    "devotional",
+    "ghazal/sufi",
+    "carnatic classical",
+    "hindustani classical",
+)
+
+/**
+ * The server's genres, kept to the catalogue and put in its order. A genre
+ * missing from the server is simply absent, so the row never has a gap.
+ */
+internal fun orderedGenres(sections: List<MoodGenreSection>): List<MoodGenre> {
+    val found = sections.asSequence()
+        .filter { it.title.contains("genre", ignoreCase = true) }
         .flatMap { it.items }
-        .distinctBy { it.browseId + it.params.orEmpty() }
+        .associateBy { it.title.trim().lowercase() }
+    return GENRES.mapNotNull { title -> found[title] }
+}
 
 /** The art that belongs to a mood page, matched like the row matches the server. */
 internal fun moodArt(title: String): MoodArt? =
