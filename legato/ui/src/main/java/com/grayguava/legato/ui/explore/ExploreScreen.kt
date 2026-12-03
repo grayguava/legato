@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,11 +29,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.HomeShelf
@@ -326,49 +329,62 @@ public fun MoodScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header") {
-                    Row(
+                    Column(
                         Modifier.fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.statusBars)
                             .padding(top = 64.dp, start = 24.dp, end = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (art != null) {
-                            MoodBadge(
-                                art,
-                                still = ui.reduceAnimation,
-                                modifier = Modifier.size(104.dp),
-                            )
-                        }
-                        Column(
-                            Modifier.padding(start = if (art != null) 20.dp else 0.dp),
-                        ) {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (playlists.isNotEmpty()) {
-                                Text(
-                                    "${countOf(shelves.size, "shelf", "shelves")} · ${countOf(playlists.size, "playlist", "playlists")}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = 6.dp),
+                        Row {
+                            if (art != null) {
+                                MoodBadge(
+                                    art,
+                                    still = ui.reduceAnimation,
+                                    modifier = Modifier.size(120.dp),
                                 )
-                                FilledTonalButton(
-                                    onClick = { playRandom() },
-                                    enabled = !finding,
-                                    modifier = Modifier.padding(top = 12.dp).height(40.dp),
-                                ) {
-                                    if (finding) {
-                                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                                    } else {
-                                        Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(if (finding) "Finding" else "Play")
+                            }
+                            Column(
+                                Modifier.weight(1f).padding(start = if (art != null) 20.dp else 0.dp),
+                            ) {
+                                Text(
+                                    title,
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontSize = 27.6.sp,
+                                        lineHeight = 36.8.sp,
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (playlists.isNotEmpty()) {
+                                    Text(
+                                        "${countOf(shelves.size, "shelf", "shelves")} · ${countOf(playlists.size, "playlist", "playlists")}",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 16.1.sp,
+                                            lineHeight = 23.sp,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                                        modifier = Modifier.padding(top = 6.dp),
+                                    )
                                 }
+                            }
+                        }
+                        if (playlists.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = { playRandom() },
+                                enabled = !finding,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                modifier = Modifier.align(Alignment.End).padding(top = 12.dp).height(40.dp),
+                            ) {
+                                if (finding) {
+                                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (finding) "Finding" else "Play")
                             }
                         }
                     }
