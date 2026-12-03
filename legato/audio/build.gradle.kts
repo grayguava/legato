@@ -46,19 +46,19 @@ dependencies {
 
     // The player's own types (MediaItem, Player) are part of this module's
     // API, so Media3 is passed on.
-    api("androidx.media3:media3-exoplayer:1.11.0")
-    api("androidx.media3:media3-session:1.11.0")
-    api("androidx.media3:media3-common:1.11.0")
-    api("androidx.media3:media3-datasource-okhttp:1.11.0")
-    api("androidx.media3:media3-database:1.11.0")
+    api("androidx.media3:media3-exoplayer:1.11.1")
+    api("androidx.media3:media3-session:1.11.1")
+    api("androidx.media3:media3-common:1.11.1")
+    api("androidx.media3:media3-datasource-okhttp:1.11.1")
+    api("androidx.media3:media3-database:1.11.1")
     // Internet radio stations that stream HLS rather than Icecast, and Apple's
     // animated artist headers, which are m3u8 clips. Nothing plays DASH.
-    api("androidx.media3:media3-exoplayer-hls:1.11.0")
+    api("androidx.media3:media3-exoplayer-hls:1.11.1")
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.annotation:annotation:1.9.1")
+    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.annotation:annotation:1.11.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
 }

@@ -58,7 +58,7 @@ kotlin {
 
 dependencies {
     // ---- Compose (Material 3) ----
-    val composeBom = platform("androidx.compose:compose-bom:2026.03.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -73,11 +73,11 @@ dependencies {
     implementation("dev.chrisbanes.haze:haze:1.7.1")
     // Apple-style Liquid Glass (lens refraction, highlights) on Android 13+.
     implementation("io.github.kyant0:backdrop:2.0.0-alpha03")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.navigation:navigation-compose:2.8.5")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.core:core-ktx:1.18.0")
     // Apple's SF Symbols, as Compose vectors, for the settings and the menus.
     // Without its own dependencies: it asks for a newer Compose than this
     // module has, and the plain vectors need nothing it doesn't already have.
@@ -102,7 +102,7 @@ dependencies {
     api(project(":legato:audio"))
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("io.coil-kt.coil3:coil-test:3.0.4")
     // Rendering screens to images in unit tests, to check layouts.

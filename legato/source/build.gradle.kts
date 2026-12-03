@@ -74,8 +74,8 @@ dependencies {
     api(project(":legato:base"))
     api(project(":legato:settings"))
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.annotation:annotation:1.9.1")
+    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.annotation:annotation:1.11.0")
 
     // ---- Innertube (YouTube Music) client: Ktor + kotlinx.serialization ----
     api("io.ktor:ktor-client-core:3.6.2")
@@ -98,6 +98,6 @@ dependencies {
     implementation("org.mozilla:rhino-engine:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
 }

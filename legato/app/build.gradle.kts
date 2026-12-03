@@ -105,16 +105,16 @@ kotlin {
 
 dependencies {
     // The activity draws the screens, so it needs Compose too.
-    val composeBom = platform("androidx.compose:compose-bom:2026.03.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.runtime:runtime")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.annotation:annotation:1.9.1")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.annotation:annotation:1.11.0")
 
     // The widget shows the playing song's cover.
     implementation("io.coil-kt.coil3:coil-compose:3.0.4")
@@ -123,8 +123,8 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-svg:3.0.4")
 
     // The player's own types, for the widget's media button receiver.
-    implementation("androidx.media3:media3-common:1.11.0")
-    implementation("androidx.media3:media3-session:1.11.0")
+    implementation("androidx.media3:media3-common:1.11.1")
+    implementation("androidx.media3:media3-session:1.11.1")
 
     // The modules the app is made of.
     implementation(project(":legato:base"))
@@ -135,7 +135,7 @@ dependencies {
     implementation(project(":legato:ui"))
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

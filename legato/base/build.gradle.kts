@@ -46,12 +46,12 @@ dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // Media3 hands back Guava futures, which are awaited here.
     api("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
-    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
     // The HTTP client the app and the sources share.
-    api("com.squareup.okhttp3:okhttp:5.3.2")
-    implementation("com.squareup.okio:okio:3.17.0")
+    api("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.squareup.okio:okio:3.18.2")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
 }
