@@ -81,7 +81,7 @@ class WindowLayoutTest {
     }
 
     @Test fun gridsKeepTwoColumnsOnPhonesAndGrowWider() {
-        // Explore's grid inside its 12dp margins.
+        // Two across inside the page's margins.
         assertEquals(2, gridColumns(320f - 24))
         assertEquals(2, gridColumns(411f - 24))
         assertEquals(2, gridColumns(599f - 24))

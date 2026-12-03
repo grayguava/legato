@@ -87,7 +87,7 @@ public val CHROME_MINI_HEIGHT: Dp = 60.8.dp
 /** Height of the one-row minimized dock. */
 private val MINI_ROW = 56.dp
 
-/** At this many tabs or fewer (Explore moved into Search), the tabs' icons and names are a size up. */
+/** At this many tabs or fewer, the tabs' icons and names are a size up. */
 private const val ROOMY_TABS = 3
 /** Between the now-playing card and the dock, and between the dock and Search. */
 private val CARD_GAP = 8.dp

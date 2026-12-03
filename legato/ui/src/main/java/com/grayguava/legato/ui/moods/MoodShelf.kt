@@ -67,7 +67,7 @@ private val MOOD_SHAPE = RoundedCornerShape(6.3.dp)
 
 /**
  * Home's Find your mood row: the first [MOOD_ROW_SIZE] moods, each a drawn
- * tile that opens its page like Explore's mood row did. [still] holds the
+ * tile that opens its page. [still] holds the
  * emblems at rest — the player is over the page.
  */
 @Composable

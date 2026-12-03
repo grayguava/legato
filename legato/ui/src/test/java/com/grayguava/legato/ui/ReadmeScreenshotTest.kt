@@ -22,19 +22,16 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.asImage
 import coil3.test.FakeImageLoaderEngine
-import com.grayguava.legato.library.ExploreFeed
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.lyrics.LyricLine
 import com.grayguava.legato.lyrics.LyricWord
 import com.grayguava.legato.lyrics.Lyrics
-import com.grayguava.legato.base.model.MoodGenre
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.SoundSettings
 import com.grayguava.legato.ui.browse.SongActions
 import com.grayguava.legato.ui.components.SectionHeader
-import com.grayguava.legato.ui.explore.ExploreBoard
 import com.grayguava.legato.ui.player.PlayerActions
 import com.grayguava.legato.ui.player.PlayerLayout
 import com.grayguava.legato.ui.player.PlayerUiState
@@ -173,28 +170,6 @@ class ReadmeScreenshotTest {
         }
         val danny = Song("dannyboycash", "Danny Boy", "Johnny Cash", cover("danny"), "3:20", albumName = "American IV: The Man Comes Around")
         shoot(name, content = player(danny, com.grayguava.legato.ui.player.LyricsState.Found(Lyrics.Synced(lines, "LRCLIB")), true, 25_500))
-    }
-
-    @Test fun explore() {
-        val canvas = ExploreFeed.Board(
-            rows = ExploreFeed.rows(
-                moods = listOf(
-                    com.grayguava.legato.base.model.MoodGenreSection(
-                        "Genres",
-                        listOf("Pop", "Hip-Hop", "Rock", "Indie", "Jazz", "Electronic")
-                            .mapIndexed { i, t -> MoodGenre(t, "FEmusic_moods_and_genres_category", t, cover("0$i")) },
-                    ),
-                ),
-                charts = listOf(
-                    com.grayguava.legato.base.model.HomeShelf(
-                        "Charts",
-                        listOf("After Hours" to "00", "Harry's House" to "16")
-                            .map { (n, c) -> ShelfItem(n, "Album", cover(c), null, "MPRE$n") },
-                    ),
-                ),
-            ),
-        )
-        shoot("explore") { ExploreBoard(canvas, PaddingValues(), {}, {}) }
     }
 
     @Test fun library() {

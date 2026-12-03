@@ -85,8 +85,7 @@ import com.grayguava.legato.ui.library.LikedScreen
 import com.grayguava.legato.ui.library.LocalPlaylistScreen
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.grayguava.legato.ui.explore.ExploreScreen
-import com.grayguava.legato.ui.explore.MoodScreen
+import com.grayguava.legato.ui.moods.MoodScreen
 import com.grayguava.legato.ui.home.HomeScreen
 import com.grayguava.legato.ui.library.LibraryScreen
 import com.grayguava.legato.ui.library.LocalMusicScreen
@@ -112,7 +111,6 @@ public object TabEvents {
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     HOME("home", "Home", SfIcons.House, SfIcons.HouseFill),
-    EXPLORE("explore", "Explore", SfIcons.Safari, SfIcons.SafariFill),
     LIBRARY("library", "Library", SfIcons.Album, SfIcons.AlbumFill),
 }
 
@@ -140,10 +138,8 @@ public fun AppRoot(vm: PlayerViewModel) {
     // Scrolling any page down folds the bottom bar into one row; scrolling up unfolds it.
     val chromeScroll = rememberChromeScroll()
     val chromeUi by com.grayguava.legato.settings.AppSettings.ui.collectAsState()
-    // Explore without a tab of its own lives on the Search page instead.
-    val separateExplore = chromeUi.separateExplore
-    val dockTabs = remember(separateExplore) { if (separateExplore) Tab.entries.toList() else Tab.entries - Tab.EXPLORE }
-    val chromeTabs = remember(dockTabs) { dockTabs.map { ChromeTab(it.label, it.icon, it.selectedIcon) } }
+    val dockTabs = Tab.entries
+    val chromeTabs = remember { dockTabs.map { ChromeTab(it.label, it.icon, it.selectedIcon) } }
     // A page opened from inside the player (the artist, from a tap on their
     // name) folds the player away; back from that page opens the player
     // again, as it was left. Held: the page the player was over, and the page
@@ -178,13 +174,6 @@ public fun AppRoot(vm: PlayerViewModel) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    // Explore's tab turned off while on it: back to Home, Explore is on the Search page now.
-    LaunchedEffect(separateExplore) {
-        if (!separateExplore && tab == Tab.EXPLORE) {
-            tab = Tab.HOME
-            if (route == Tab.EXPLORE.route) nav.popBackStack(Tab.HOME.route, inclusive = false)
-        }
-    }
     LaunchedEffect(route) {
         Tab.entries.firstOrNull { it.route == route }?.let { tab = it }
         chromeScroll.expand()
@@ -510,9 +499,6 @@ public fun AppRoot(vm: PlayerViewModel) {
                             covered = playerCovers,
                         )
                     }
-                    page(Tab.EXPLORE.route) {
-                        ExploreScreen(content, onMoodClick = openMood, onItemClick = openItem, onOpenSettings = { nav.navigate("settings") })
-                    }
                     page(Tab.LIBRARY.route) {
                         LibraryScreen(contentPadding = content, actions = actions, nav = libraryNav)
                     }
@@ -528,9 +514,6 @@ public fun AppRoot(vm: PlayerViewModel) {
                             onOpenList = { list ->
                                 list.playlistId?.let { nav.navigate("playlist/${Uri.encode(it)}") } ?: list.browseId?.let { nav.openBrowse(it) }
                             },
-                            explore = if (separateExplore) null else ({
-                                ExploreScreen(content, onMoodClick = openMood, onItemClick = openItem, showHeader = false)
-                            }),
                         )
                     }
                     page("settings?page={page}", listOf(navArgument("page") { type = NavType.StringType; defaultValue = "" })) { entry ->

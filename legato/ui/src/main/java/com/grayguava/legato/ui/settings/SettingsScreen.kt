@@ -915,15 +915,6 @@ private fun settingsSections(
                 Entry("High performance mode", "120hz 90hz smooth fps refresh rate frame rate scrolling performance battery unrestricted lag") {
                     HighPerformanceRows(ui)
                 },
-                Entry("Separate Explore tab", "explore tab dock search page navigation moods genres own") {
-                    ToggleRow(
-                        "Separate Explore tab",
-                        ui.separateExplore,
-                        { v -> AppSettings.updateUi { it.copy(separateExplore = v) } },
-                        summary = if (ui.separateExplore) "Explore has a tab in the dock" else "Explore fills the Search page until you start a search",
-                        icon = SfIcons.Compass,
-                    )
-                },
                 Entry("Wide-screen layout", "tablet foldable large screen landscape rail side navigation dock columns") {
                     ToggleRow(
                         "Wide-screen layout",

@@ -86,7 +86,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
@@ -115,11 +114,6 @@ public fun SearchScreen(
     onBrowse: (BrowseItem) -> Unit,
     /** Opens a playlist or saved album the library search found. */
     onOpenList: (LibraryList) -> Unit = {},
-    /**
-     * Explore, when it has no tab of its own: it fills the page until the bar
-     * is tapped or holds a search, and the bar's back arrow brings it back.
-     */
-    explore: (@Composable () -> Unit)? = null,
     vm: SearchViewModel = viewModel(),
 ) {
     val query by vm.query.collectAsState()
@@ -146,20 +140,11 @@ public fun SearchScreen(
     }
     // The sources under the bar, focused from it with the remote: the bar is still in use.
     var sourcesFocused by remember { mutableStateOf(false) }
-    val searching = explore == null || focused || sourcesFocused || query.isNotEmpty()
 
     fun submit(q: String) {
         focus.clearFocus()
         if (source == SearchSource.YOUTUBE) vm.submit(q) else { vm.onQueryChange(q); vm.remember(q) }
     }
-
-
-    // Back to Explore: the bar lets go and empties.
-    val leave = {
-        focus.clearFocus()
-        vm.onQueryChange("")
-    }
-    androidx.activity.compose.BackHandler(enabled = explore != null && searching, onBack = leave)
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         TextField(
@@ -173,8 +158,10 @@ public fun SearchScreen(
             shape = CircleShape,
             placeholder = { Text(source.placeholder) },
             leadingIcon = {
-                SearchLeadingIcon(explore != null && searching, onBack = leave,
-                    onSearch = { field.requestFocus(); keyboard?.show() })
+                IconButton(
+                    onClick = { field.requestFocus(); keyboard?.show() },
+                    modifier = Modifier.size(48.dp),
+                ) { Icon(Icons.Filled.Search, "Search", Modifier.size(24.dp)) }
             },
             trailingIcon = {
                 if (query.isNotEmpty()) {
@@ -202,7 +189,6 @@ public fun SearchScreen(
         }
 
         when {
-            !searching -> explore?.invoke()
             source == SearchSource.LIBRARY -> LibraryResults(query, library, libraryLists, contentPadding, currentVideoId, isPlaying, { focus.clearFocus(); onPlay(it) }, onPlayNext, onAddToQueue, { focus.clearFocus(); onOpenList(it) })
             submitted == null || submitted != query.trim() -> Typing(
                 query = query,
@@ -235,16 +221,6 @@ public fun SearchScreen(
 }
 
 /** Both states occupy the same slot; focus changes only the glyph, never the field's layout. */
-@Composable
-internal fun SearchLeadingIcon(back: Boolean, onBack: () -> Unit, onSearch: () -> Unit) {
-    IconButton(onClick = if (back) onBack else onSearch, modifier = Modifier.size(48.dp)) {
-        androidx.compose.animation.Crossfade(back, modifier = Modifier.size(24.dp), animationSpec = tween(160), label = "searchLead") { showBack ->
-            Icon(if (showBack) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Search,
-                if (showBack) "Back to Explore" else "Search", modifier = Modifier.fillMaxSize())
-        }
-    }
-}
-
 @Composable
 private fun Typing(
     query: String,

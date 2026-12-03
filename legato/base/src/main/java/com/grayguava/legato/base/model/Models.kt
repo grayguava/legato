@@ -334,7 +334,7 @@ public data class HomeShelf(
     val personal: Boolean = false,
 )
 
-/** One server-defined group of the buttons shown on Explore. */
+/** One server-defined group of browsing buttons (moods, genres). */
 public data class MoodGenreSection(
     val title: String,
     val items: List<MoodGenre>,
