@@ -83,7 +83,8 @@ not the class that changed. The commit and the diff hold the detail.
 **Internal** is the exception, and comes last: dependency bumps, build changes
 and refactors that never show on screen get a line there too, so a release
 records the machinery it shipped with. Keep user-facing changes out of it.
-Give every dependency its own line, with both versions: `Ktor 3.5.2 → 3.6.2`.
+Introduce the list — "The following dependencies have been updated:" — then
+give every dependency its own line, with both versions: `Ktor 3.5.2 → 3.6.2`.
 
 ## Assets
 

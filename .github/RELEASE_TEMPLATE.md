@@ -39,6 +39,8 @@
 
 ### Internal
 
+The following dependencies have been updated:
+
 - InnerTubeX v0.7.4 → v0.13.2.
 - NewPipeExtractor v0.26.3 → v0.27.1.
 - Ktor 3.5.2 → 3.6.2.
