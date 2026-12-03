@@ -1,6 +1,5 @@
 package com.grayguava.legato.ui.browse
 
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -64,9 +63,6 @@ internal fun PlaylistSearchField(search: PlaylistSearch, modifier: Modifier = Mo
     if (!search.open) return
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    // Opening from a page's controls can leave the field under the fold; pull it up once.
-    LaunchedEffect(Unit) { runCatching { bring.bringIntoView() } }
     androidx.activity.compose.BackHandler { search.close(); focus.clearFocus(); keyboard?.hide() }
-    ListSearchField(search.query, { search.query = it }, modifier.bringIntoViewRequester(bring).onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
+    ListSearchField(search.query, { search.query = it }, modifier.onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
 }

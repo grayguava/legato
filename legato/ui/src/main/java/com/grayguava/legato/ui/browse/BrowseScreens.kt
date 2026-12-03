@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.grayguava.legato.base.model.durationMillis
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
@@ -460,10 +461,22 @@ internal fun ListPlayRow(
 internal fun ListSearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var placed by remember { mutableStateOf(false) }
+    // The field opens inside a scrolling header, often below the fold, and an
+    // effect runs before that frame is laid out. Asking for focus then leaves
+    // the keyboard waiting on the field's own scroll into view; once it has a
+    // place on screen, focus pulls it up and the keyboard follows at once.
+    LaunchedEffect(autoFocus, placed) {
+        if (autoFocus && placed) {
+            runCatching { focus.requestFocus() }
+            keyboard?.show()
+        }
+    }
     Row(
         modifier.fillMaxWidth().height(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-            .glass(androidx.compose.foundation.shape.RoundedCornerShape(20.dp), solid = colors.surfaceContainerHigh).padding(horizontal = 16.dp),
+            .glass(androidx.compose.foundation.shape.RoundedCornerShape(20.dp), solid = colors.surfaceContainerHigh).padding(horizontal = 16.dp)
+            .onGloballyPositioned { if (!placed) placed = true },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant)
