@@ -39,7 +39,22 @@
 
 ### Internal
 
-- The stream extractors moved to InnerTubeX v0.13.2 and NewPipeExtractor v0.27.1, with Ktor 3.6 and protobuf 4.36.2 alongside.
+- InnerTubeX v0.7.4 → v0.13.2.
+- NewPipeExtractor v0.26.3 → v0.27.1.
+- Ktor 3.5.2 → 3.6.2.
+- kotlinx-serialization-json 1.11.0 → 1.12.0.
+- protobuf-javalite 4.35.0 → 4.36.2.
+- quickjs-kt 1.0.14 → quackjs 0.1.4.
+- Compose BOM 2026.03.01 → 2026.06.01.
+- activity-compose 1.9.3 → 1.13.0.
+- lifecycle 2.8.7 → 2.10.0.
+- core-ktx 1.15.0 → 1.18.0.
+- annotation 1.9.1 → 1.11.0.
+- navigation-compose 2.8.5 → 2.9.8.
+- media3 1.11.0 → 1.11.1.
+- OkHttp 5.3.2 → 5.5.1.
+- Okio 3.17.0 → 3.18.2.
+- Robolectric 4.17 → 4.18.1.
 
 **Commit**:
 ```
