@@ -56,4 +56,13 @@ class HomeSectionsTest {
         val result = arrangeHomeShelves(listOf(dial, picks))
         assertEquals(listOf(picks), listOfNotNull(result.quickPicks) + result.cards)
     }
+
+    /** Charts' "Languages" row repeats cards the wider "Featured playlists for you" already holds. */
+    @Test fun aShelfWhoseCardsAllAppearInAWiderOneIsDropped() {
+        val languages = HomeShelf("Languages", (1..3).map { ShelfItem("Top 50 $it", "Chart", null, null, "VL$it") })
+        val featured = HomeShelf("Featured playlists for you",
+            languages.items + ShelfItem("Top 20 India", "Chart", null, null, "VL9"))
+        assertEquals(listOf(featured), arrangeHomeShelves(listOf(languages, featured)).cards)
+        assertEquals(listOf(featured), arrangeHomeShelves(listOf(featured, languages)).cards)
+    }
 }

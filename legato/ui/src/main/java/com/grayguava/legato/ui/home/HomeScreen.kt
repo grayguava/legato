@@ -352,9 +352,21 @@ internal fun arrangeHomeShelves(shelves: List<HomeShelf>): HomeSections {
     val remaining = available.filterIndexed { index, _ -> index != pickIndex }
     // Collections only: a second songs-only shelf would repeat the track list above.
     val collections = remaining.filter { shelf -> shelf.items.any { it.browseId != null } }
+    // YouTube can send the same cards twice: Charts' thin "Languages" row and a wider
+    // "Featured playlists for you" that already holds every card in it. When one
+    // shelf's cards all appear in another, the smaller one is only a repeat; the
+    // wider one stays, so its extra charts are kept.
+    val cardIds = collections.map { shelf -> shelf.items.mapNotNullTo(HashSet()) { it.browseId } }
+    val unique = collections.filterIndexed { index, _ ->
+        val mine = cardIds[index]
+        mine.isEmpty() || cardIds.indices.none { other ->
+            other != index && cardIds[other].containsAll(mine) &&
+                (cardIds[other].size > mine.size || (cardIds[other].size == mine.size && other < index))
+        }
+    }
     // The listener's own artists sit right under the mood row, ahead of the
     // playlists and mixes the provider put before them.
-    val cards = collections.sortedWith(
+    val cards = unique.sortedWith(
         compareBy<HomeShelf>(
             { shelf -> if (shelf.title.equals("Your top artists", ignoreCase = true)) 0 else 1 },
             { shelf -> if (shelf.items.any { it.browseId?.startsWith("VL") == true }) 0 else 1 },
