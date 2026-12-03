@@ -8,7 +8,7 @@
 
 ### Features
 
-- Home carries a **Find your mood** row: eleven drawn, animated cards, each with its own page, and a two-column **Show all** page for the ones that do not fit.
+- Home carries a **Find your mood** row: eleven drawn, animated cards, and a two-column **Show all** page for the ones that do not fit. Each mood opens on its badge over a wash of its own colour, with the title collapsing into a glass bar as you scroll.
 - The Updates page lays the build out as a table and names the download, so the file you get is recognisable.
 
 ### Fixes
