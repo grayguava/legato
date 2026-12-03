@@ -170,7 +170,7 @@ public object MusicRepository {
      * pages, Home takes shelves from other places: while history is short,
      * songs from the artists followed; a radio off the last song
      * played, albums, singles and similar artists for the artists played
-     * most, new releases, the charts, Explore, and playlists for a couple of
+     * most, the charts, new releases, and playlists for a couple of
      * moods and genres. They load side by side and are shown in that fixed
      * order as each one lands.
      *
@@ -215,7 +215,7 @@ public object MusicRepository {
     }
 
     /** Where Home's extra shelves come from, in the order they're shown. */
-    private enum class HomeSource { RADIO, ARTISTS, CHARTS, EXPLORE, MOODS }
+    private enum class HomeSource { RADIO, ARTISTS, CHARTS, RELEASES, MOODS }
 
     private class Fetched(val shelves: List<HomeShelf>, val at: Long, val engine: Recommender = AppSettings.playback.value.recommender)
     private val extrasCache = java.util.concurrent.ConcurrentHashMap<HomeSource, Fetched>()
@@ -226,10 +226,9 @@ public object MusicRepository {
      */
     private suspend fun extraShelves(source: HomeSource): List<HomeShelf> {
         // Signed-in Home already supplies the account's interests. Do not bury them
-        // under generic charts and rotating moods from the guest feed.
+        // under rotating moods from the guest feed.
         if (com.grayguava.legato.library.account.AccountStore.signedIn.value &&
-            source in setOf(HomeSource.CHARTS, HomeSource.EXPLORE, HomeSource.MOODS)) return emptyList()
-        if (History.records.value.isNotEmpty() && source in setOf(HomeSource.CHARTS, HomeSource.EXPLORE)) return emptyList()
+            source == HomeSource.MOODS) return emptyList()
         val now = System.currentTimeMillis()
         val engine = AppSettings.playback.value.recommender
         val cached = extrasCache[source]?.takeIf {
@@ -241,7 +240,7 @@ public object MusicRepository {
                 HomeSource.RADIO -> radioShelf(engine)
                 HomeSource.ARTISTS -> artistShelves()
                 HomeSource.CHARTS -> shelvesOf("FEmusic_charts")
-                HomeSource.EXPLORE -> shelvesOf("FEmusic_explore")
+                HomeSource.RELEASES -> shelvesOf("FEmusic_new_releases")
                 HomeSource.MOODS -> moodShelves()
             }
         } catch (e: CancellationException) {
