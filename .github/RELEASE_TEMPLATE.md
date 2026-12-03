@@ -24,6 +24,7 @@
 ### Improvements
 
 - Corners are a quarter sharper across the app, and the covers on Home and the mood pages a little sharper still.
+- The menus sit a little darker in Liquid Glass, so their labels read over bright pages without going as opaque as Dynamic blur.
 - Home's shelves breathe easier, and a mood's page spaces its rows the same way.
 - Genres have a row of their own on Home, after Find your mood, kept to genres proper; names sit under the covers, and a genre's page takes its cover's colour.
 - A playlist's **…** and sort buttons both open the app's own glass menu beside the button, instead of a sheet and a plain list.
