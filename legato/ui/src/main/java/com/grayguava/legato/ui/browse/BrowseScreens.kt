@@ -93,6 +93,11 @@ import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.GlassBackButton
+import com.grayguava.legato.ui.components.MenuAnchor
+import com.grayguava.legato.ui.components.MenuItem
+import com.grayguava.legato.ui.components.MenuPanelHost
+import com.grayguava.legato.ui.components.MenuPanelView
+import com.grayguava.legato.ui.components.menuAnchor
 import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.Placeholder
@@ -463,45 +468,6 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, onClear: 
     }
 }
 
-/** The page's own menu: the list's cover and name, then what can be done with the whole list. */
-@Composable
-private fun ListMoreSheet(c: com.grayguava.legato.library.Collection, isAlbum: Boolean, actions: SongActions, onRefresh: () -> Unit, onDismiss: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
-    val saved = savedLists.any { it.browseId == c.browseId }
-    com.grayguava.legato.ui.components.FloatingCard(
-        onDismiss = onDismiss,
-        contentPadding = PaddingValues(0.dp),
-        startExpanded = true,
-        header = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(c.thumbnailUrl.artworkAt(com.grayguava.legato.base.model.ROW_ART_PX), Modifier.size(56.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(c.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-        },
-    ) {
-        val card = com.grayguava.legato.ui.components.LocalFloatingCard.current
-        val close: () -> Unit = { card?.close() ?: onDismiss() }
-        Column {
-            com.grayguava.legato.ui.components.MenuRow(Icons.Filled.Refresh, "Refresh") { close(); onRefresh() }
-            com.grayguava.legato.ui.components.MenuRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach(actions.playNext) }
-            com.grayguava.legato.ui.components.MenuRow(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach(actions.addToQueue) }
-
-            com.grayguava.legato.ui.components.MenuRow(Icons.Filled.Share, "Share") { close(); com.grayguava.legato.ui.share.ListShare.shareList(context, c.title, c.browseId, com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")), c.subtitle) }
-            com.grayguava.legato.ui.components.MenuRow(if (saved) Icons.Filled.BookmarkRemove else Icons.Filled.PushPin, if (saved) "Unpin" else "Pin") {
-                close()
-                com.grayguava.legato.library.LibraryStore.setSaved(com.grayguava.legato.library.SavedList(c.browseId, c.title, c.subtitle, c.thumbnailUrl), !saved)
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-    }
-}
-
 @Composable
 public fun CollectionScreen(
     browseId: String,
@@ -529,6 +495,11 @@ public fun CollectionScreen(
     var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val sortAnchor = remember { MenuAnchor() }
+    val moreAnchor = remember { MenuAnchor() }
+    val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
     val loaded = (state as? UiState.Success)?.data
     val shown = remember(loaded, query, order) {
         val songs = loaded?.songs.orEmpty()
@@ -540,7 +511,42 @@ public fun CollectionScreen(
             ListOrder.Z_TO_A -> found.sortedByDescending { it.title.lowercase() }
         }
     }
-    if (moreOpen && loaded != null) ListMoreSheet(loaded, isAlbum, pageActions, onRefresh = { loader.reload() }, onDismiss = { moreOpen = false })
+    // Looking through the list: the three orders, the one in use ticked.
+    AnchoredMenu(sortOpen, sortAnchor, onClosed = { sortOpen = false }) { close ->
+        ListOrder.entries.map { o ->
+            MenuItem.Choice(
+                icon = Icons.AutoMirrored.Filled.Sort,
+                label = o.label,
+                selected = o == order,
+                onPick = { close(); order = o },
+            )
+        }
+    }
+    // The page's own menu: what can be done with the whole list.
+    AnchoredMenu(moreOpen, moreAnchor, onClosed = { moreOpen = false }) { close ->
+        val c = loaded ?: return@AnchoredMenu emptyList()
+        val saved = savedLists.any { it.browseId == c.browseId }
+        listOf(
+            MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() },
+            MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } },
+            MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } },
+            MenuItem.Separator,
+            MenuItem.Row(Icons.Filled.Share, "Share") {
+                close()
+                com.grayguava.legato.ui.share.ListShare.shareList(
+                    context, c.title, c.browseId,
+                    com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")),
+                    c.subtitle,
+                )
+            },
+            MenuItem.Row(if (saved) Icons.Filled.BookmarkRemove else Icons.Filled.PushPin, if (saved) "Unpin" else "Pin") {
+                close()
+                com.grayguava.legato.library.LibraryStore.setSaved(
+                    com.grayguava.legato.library.SavedList(c.browseId, c.title, c.subtitle, c.thumbnailUrl), !saved,
+                )
+            },
+        )
+    }
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         PlaylistSearchHeader(search) {
@@ -553,19 +559,12 @@ public fun CollectionScreen(
                 androidx.compose.material3.IconButton(onClick = { if (searching) search.close() else search.open = true }) {
                     Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, if (searching) "Stop searching" else "Search this list")
                 }
-                Box {
+                Box(Modifier.menuAnchor(sortAnchor, view)) {
                     androidx.compose.material3.IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
-                    androidx.compose.material3.DropdownMenu(sortOpen, onDismissRequest = { sortOpen = false }, shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
-                        ListOrder.entries.forEach { o ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(o.label) },
-                                trailingIcon = { if (o == order) Icon(Icons.Filled.Check, null) },
-                                onClick = { order = o; sortOpen = false },
-                            )
-                        }
-                    }
                 }
-                androidx.compose.material3.IconButton(onClick = { moreOpen = true }, enabled = loaded != null) { Icon(Icons.Filled.MoreHoriz, "More") }
+                Box(Modifier.menuAnchor(moreAnchor, view)) {
+                    androidx.compose.material3.IconButton(onClick = { moreOpen = true }, enabled = loaded != null) { Icon(Icons.Filled.MoreHoriz, "More") }
+                }
             }
         }
         }
@@ -594,7 +593,6 @@ public fun CollectionScreen(
                                 } else {
                                     PlaylistHeading(c.title, c.subtitle, c.thumbnailUrl, c.songs, isAlbum)
                                 }
-                                val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
                                 val saved = c != null && savedLists.any { it.browseId == c.browseId }
                                 val own = c?.let { rememberOwnPlaylist(it) }
                                 // Already in the account's library (made there, or saved there): nothing for a plus to add.
@@ -666,5 +664,32 @@ public fun CollectionScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * A page menu in the app's own glass panel, grown from [anchor] beside its
+ * button. [items] gets the menu's own close so picking a row plays the panel
+ * out; [onClosed] lets the page drop it once it has finished animating.
+ */
+@Composable
+private fun AnchoredMenu(
+    open: Boolean,
+    anchor: MenuAnchor,
+    onClosed: () -> Unit,
+    items: (close: () -> Unit) -> List<MenuItem>,
+) {
+    if (!open) return
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    val close: () -> Unit = { visible = false }
+    MenuPanelHost(anchor = anchor.rect, onDismiss = close) { where ->
+        MenuPanelView(
+            visible = visible,
+            anchor = where,
+            onDismiss = close,
+            onFinished = onClosed,
+            items = items(close),
+        )
     }
 }

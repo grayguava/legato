@@ -106,6 +106,13 @@ sealed interface MenuItem {
         val enabled: Boolean = true,
         val onPick: () -> Unit
     ) : MenuItem
+    /** A row that states a choice: ticked when it is the one in use. */
+    data class Choice(
+        val icon: ImageVector,
+        val label: String,
+        val selected: Boolean,
+        val onPick: () -> Unit,
+    ) : MenuItem
     data class Tile(
         val icon: ImageVector,
         val label: String,
@@ -247,6 +254,12 @@ public fun MenuPanel(items: List<MenuItem>) {
                 }
             }
             is MenuItem.Row -> { MenuRow(item.icon, item.label, item.onPick, item.description); index++ }
+            is MenuItem.Choice -> {
+                MenuRow(item.icon, item.label, item.onPick, trailing = if (item.selected) {
+                    { Icon(SfIcons.Check, null, tint = MenuLabel, modifier = Modifier.size(18.dp)) }
+                } else null)
+                index++
+            }
             is MenuItem.Separator -> { MenuSeparatorLine(); index++ }
         }
     }
@@ -272,9 +285,15 @@ public fun MenuPanelView(
     }
 }
 
-/** One line of the menu: a fixed icon column, label, optional dimmer subtitle. */
+/** One line of the menu: a fixed icon column, label, optional dimmer subtitle, optional trailing mark. */
 @Composable
-public fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit, description: String? = null) {
+public fun MenuRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    description: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Row(
@@ -303,6 +322,10 @@ public fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit, descri
             if (description != null) {
                 Text(description, color = MenuSecondary, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(12.dp))
+            trailing()
         }
     }
 }
