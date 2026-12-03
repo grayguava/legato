@@ -92,10 +92,9 @@ import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.GlassBackButton
+import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
-import com.grayguava.legato.ui.components.MenuPanelHost
-import com.grayguava.legato.ui.components.MenuPanelView
 import com.grayguava.legato.ui.components.menuAnchor
 import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.ErrorState
@@ -670,29 +669,3 @@ public fun CollectionScreen(
     }
 }
 
-/**
- * A page menu in the app's own glass panel, grown from [anchor] beside its
- * button. [items] gets the menu's own close so picking a row plays the panel
- * out; [onClosed] lets the page drop it once it has finished animating.
- */
-@Composable
-private fun AnchoredMenu(
-    open: Boolean,
-    anchor: MenuAnchor,
-    onClosed: () -> Unit,
-    items: (close: () -> Unit) -> List<MenuItem>,
-) {
-    if (!open) return
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
-    val close: () -> Unit = { visible = false }
-    MenuPanelHost(anchor = anchor.rect, onDismiss = close) { where ->
-        MenuPanelView(
-            visible = visible,
-            anchor = where,
-            onDismiss = close,
-            onFinished = onClosed,
-            items = items(close),
-        )
-    }
-}

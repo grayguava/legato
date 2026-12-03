@@ -287,6 +287,33 @@ public fun MenuPanelView(
     }
 }
 
+/**
+ * A menu in the app's own glass panel, grown from [anchor] beside its button.
+ * [items] gets the menu's own close so picking a row plays the panel out;
+ * [onClosed] lets the caller drop it once it has finished animating.
+ */
+@Composable
+public fun AnchoredMenu(
+    open: Boolean,
+    anchor: MenuAnchor,
+    onClosed: () -> Unit,
+    items: (close: () -> Unit) -> List<MenuItem>,
+) {
+    if (!open) return
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    val close: () -> Unit = { visible = false }
+    MenuPanelHost(anchor = anchor.rect, onDismiss = close) { where ->
+        MenuPanelView(
+            visible = visible,
+            anchor = where,
+            onDismiss = close,
+            onFinished = onClosed,
+            items = items(close),
+        )
+    }
+}
+
 /** One line of the menu: a fixed icon column, label, optional dimmer subtitle, optional trailing mark. */
 @Composable
 public fun MenuRow(

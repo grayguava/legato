@@ -38,7 +38,6 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -74,6 +73,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -93,9 +93,12 @@ import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.ui.ScreenCache
 import com.grayguava.legato.ui.browse.SongActions
 import com.grayguava.legato.ui.components.AccountCopyOptions
+import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GlassIconButton
+import com.grayguava.legato.ui.components.MenuAnchor
+import com.grayguava.legato.ui.components.MenuItem
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
 import com.grayguava.legato.ui.components.PrivacySheet
@@ -104,6 +107,7 @@ import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.meaning
+import com.grayguava.legato.ui.components.menuAnchor
 import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.components.pressable
 import java.util.concurrent.TimeUnit
@@ -340,6 +344,8 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
     var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PlaylistOrder.LIBRARY) }
     var sorting by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    val sortAnchor = remember { MenuAnchor() }
     if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
     val rows = rememberPlaylistRows(nav)
     val shown = remember(rows, order, pinned) {
@@ -363,6 +369,17 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
         seed?.let { androidx.compose.ui.graphics.lerp(background, it, 0.24f) } ?: background,
         androidx.compose.animation.core.tween(800), label = "playlistsAccent",
     )
+    // Looking through the playlists: the orders, the one in use ticked.
+    AnchoredMenu(sorting, sortAnchor, onClosed = { sorting = false }) { close ->
+        PlaylistOrder.entries.map { o ->
+            MenuItem.Choice(
+                icon = Icons.AutoMirrored.Filled.Sort,
+                label = o.label,
+                selected = o == order,
+                onPick = { close(); order = o },
+            )
+        }
+    }
     com.grayguava.legato.ui.components.GlassBackground(
         background = {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to accent, 0.6f to accent,
@@ -386,17 +403,8 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
                     Modifier.height(54.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box {
+                    Box(Modifier.menuAnchor(sortAnchor, view)) {
                         IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort playlists") }
-                        androidx.compose.material3.DropdownMenu(sorting, { sorting = false }, shape = RoundedCornerShape(20.dp)) {
-                            PlaylistOrder.entries.forEach { o ->
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(o.label, fontWeight = if (o == order) FontWeight.SemiBold else null) },
-                                    trailingIcon = if (o == order) ({ Icon(Icons.Rounded.Check, null) }) else null,
-                                    onClick = { order = o; sorting = false },
-                                )
-                            }
-                        }
                     }
                     com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true)
                 }
@@ -726,6 +734,9 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     var order by remember(id) { mutableStateOf(com.grayguava.legato.ui.browse.ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    val sortAnchor = remember { MenuAnchor() }
+    val moreAnchor = remember { MenuAnchor() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val matching = remember(songs, query, order) {
         val found = songs.indices.filter { songs[it].title.contains(query.trim(), true) || songs[it].artist.contains(query.trim(), true) }
@@ -798,12 +809,32 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             onPrivacy = if (online) ({ choosingPrivacy = true }) else null,
         )
     }
-    if (moreOpen) LocalListMoreSheet(playlist, songs, actions,
-        onRefresh = {
-            if (signedIn && remoteId != null) PlaylistSync.refresh(id)
-        },
-        onAddSongs = { adding = true }, onRename = { renaming = true }, onDelete = { deleting = true },
-        onShare = share, onDismiss = { moreOpen = false })
+    val pinned = AppSettings.ui.collectAsState().value.pinnedPlaylists.contains(playlist.id)
+    // Looking through the list: the three orders, the one in use ticked.
+    AnchoredMenu(sortOpen, sortAnchor, onClosed = { sortOpen = false }) { close ->
+        com.grayguava.legato.ui.browse.ListOrder.entries.map { value ->
+            MenuItem.Choice(
+                icon = Icons.AutoMirrored.Filled.Sort,
+                label = value.label,
+                selected = value == order,
+                onPick = { close(); order = value },
+            )
+        }
+    }
+    // The list's own menu, as a YouTube Music playlist's has it.
+    AnchoredMenu(moreOpen, moreAnchor, onClosed = { moreOpen = false }) { close ->
+        listOf(
+            MenuItem.Row(Icons.Rounded.Refresh, "Refresh") { close(); if (signedIn && remoteId != null) PlaylistSync.refresh(id) },
+            MenuItem.Row(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { close(); songs.asReversed().forEach { actions.playNext(it) } },
+            MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach { actions.addToQueue(it) } },
+            MenuItem.Separator,
+            MenuItem.Row(Icons.Rounded.Add, "Add songs") { close(); adding = true },
+            MenuItem.Row(Icons.Rounded.Edit, "Rename") { close(); renaming = true },
+            MenuItem.Row(Icons.Rounded.Share, "Share") { close(); share() },
+            MenuItem.Row(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) },
+            MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete") { close(); deleting = true },
+        )
+    }
     // Where the playlist stands with YouTube Music, under its cover.
     val status: (@Composable () -> Unit)? = when {
         !signedIn -> null
@@ -834,15 +865,12 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                 IconButton(onClick = { if (searching) search.close() else search.open = true }) {
                     Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Search this list")
                 }
-                Box {
+                Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
-                    androidx.compose.material3.DropdownMenu(sortOpen, { sortOpen = false }) {
-                        com.grayguava.legato.ui.browse.ListOrder.entries.forEach { value ->
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(value.label) }, onClick = { order = value; sortOpen = false })
-                        }
-                    }
                 }
-                IconButton(onClick = { moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+                Box(Modifier.menuAnchor(moreAnchor, view)) {
+                    IconButton(onClick = { moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+                }
             }
         }
     }) {
@@ -901,58 +929,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     }
     }
 }
-}
-
-/**
- * A playlist page's own menu, as a YouTube Music playlist's has it: the list's cover and
- * name, then what can be done with it.
- */
-@Composable
-private fun LocalListMoreSheet(
-    playlist: com.grayguava.legato.library.LocalPlaylist,
-    songs: List<com.grayguava.legato.base.model.Song>,
-    actions: SongActions,
-    onRefresh: () -> Unit,
-    onAddSongs: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-    onShare: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val pinned = AppSettings.ui.collectAsState().value.pinnedPlaylists.contains(playlist.id)
-    com.grayguava.legato.ui.components.FloatingCard(
-        onDismiss = onDismiss,
-        contentPadding = PaddingValues(0.dp),
-        startExpanded = true,
-        header = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                com.grayguava.legato.ui.components.PlaylistCover(playlist.name, songs.map { it.thumbnailUrl }, Modifier.size(56.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(playlist.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(com.grayguava.legato.ui.share.ListShare.countLine(songs.size),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
-            }
-            androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-        },
-    ) {
-        val card = com.grayguava.legato.ui.components.LocalFloatingCard.current
-        val close: () -> Unit = { card?.close() ?: onDismiss() }
-        Column {
-            com.grayguava.legato.ui.components.MenuRow(Icons.Rounded.Refresh, "Refresh") { close(); onRefresh() }
-            com.grayguava.legato.ui.components.MenuRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { close(); songs.asReversed().forEach(actions.playNext) }
-            com.grayguava.legato.ui.components.MenuRow(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach(actions.addToQueue) }
-
-            com.grayguava.legato.ui.components.MenuRow(Icons.Rounded.Add, "Add songs") { close(); onAddSongs() }
-            com.grayguava.legato.ui.components.MenuRow(Icons.Rounded.Edit, "Rename") { close(); onRename() }
-            com.grayguava.legato.ui.components.MenuRow(Icons.Rounded.Share, "Share") { close(); onShare() }
-            com.grayguava.legato.ui.components.MenuRow(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) }
-            com.grayguava.legato.ui.components.MenuRow(Icons.Rounded.DeleteOutline, "Delete") { close(); onDelete() }
-            Spacer(Modifier.height(8.dp))
-        }
-    }
 }
 
 /** A key for each of [songs] that stays with the song when others are taken out or put back. */
