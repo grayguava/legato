@@ -55,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.HomeShelf
 import com.grayguava.legato.base.model.MoodGenre
@@ -88,8 +87,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 
 /**
- * Explore as rows: artists to jump straight to, then genres, new releases and
- * charts, each shelf its own row of cards scrolling sideways.
+ * Explore as rows: genres and charts, each shelf its own row of cards
+ * scrolling sideways. Artists and new releases live on Home now.
  */
 @Composable
 public fun ExploreScreen(
@@ -134,20 +133,6 @@ internal fun ExploreBoard(
             items(4) { ShelfPlaceholder() }
             return@LazyColumn
         }
-        if (board.artists.isNotEmpty()) {
-            item(key = "artists") {
-                Shelf("Your artists", board.artists) { artist ->
-                    ItemCard(
-                        title = artist.name,
-                        subtitle = "",
-                        thumbnailUrl = artist.thumbnailUrl,
-                        type = BrowseType.ARTIST,
-                        onClick = { onItemClick(ShelfItem(artist.name, "", artist.thumbnailUrl, null, artist.browseId)) },
-                        width = ARTIST_CARD,
-                    )
-                }
-            }
-        }
         if (board.rows.isEmpty()) {
             item(key = "empty") {
                 MessageState(Icons.Filled.Explore, "Nothing to explore", message = "YouTube Music didn't send anything for this.")
@@ -172,9 +157,6 @@ internal fun ExploreBoard(
         }
     }
 }
-
-/** Artists are narrower than the albums and playlists under them. */
-private val ARTIST_CARD = 120.dp
 
 /** Cards keep the album card's frame: 156dp wide with its 6dp breathing room. */
 private val MOOD_CARD = 156.dp

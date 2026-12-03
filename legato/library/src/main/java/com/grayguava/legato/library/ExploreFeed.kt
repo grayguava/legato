@@ -8,9 +8,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 /**
- * Explore as rows: artists to jump to, then genres to browse, then new albums
- * and chart playlists — each shelf its own horizontally scrolling row of
- * cards. Moods live on Home now, so their row is no longer built here.
+ * Explore as rows: genres to browse, then chart playlists — each shelf its own
+ * horizontally scrolling row of cards. Moods, artists and new releases live on
+ * Home now, so their rows are no longer built here.
  */
 public object ExploreFeed {
     public sealed interface Section {
@@ -30,30 +30,23 @@ public object ExploreFeed {
     /** An artist pill: a page to open, a name and maybe a photo. */
     public data class Artist(val browseId: String, val name: String, val thumbnailUrl: String?)
 
-    public data class Board(val artists: List<Artist>, val rows: List<Section>)
+    public data class Board(val rows: List<Section>)
 
     public suspend fun load(): Board = coroutineScope {
         val moods = async { runCatching { MusicRepository.moodsAndGenres() }.getOrDefault(emptyList()) }
-        val releases = async { runCatching { MusicRepository.shelves("FEmusic_new_releases", null) }.getOrDefault(emptyList()) }
         val charts = async { runCatching { MusicRepository.shelves("FEmusic_charts", null) }.getOrDefault(emptyList()) }
 
-        val chartShelves = charts.await()
-        val chartArtists = artistsOf(chartShelves)
-        val mine = MusicRepository.personalArtists()
-        val artists = mine.ifEmpty { chartArtists }.distinctBy { it.browseId }.take(24)
-
-        Board(artists, rows(moods.await(), releases.await(), chartShelves))
+        Board(rows(moods.await(), charts.await()))
     }
 
     /**
-     * The page's rows in the order it shows them: genres, new releases,
-     * charts. Server sections keep their own titles and their own order; empty
-     * shelves drop out rather than leaving a bare header. The moods section is
-     * skipped: Home carries it now.
+     * The page's rows in the order it shows them: genres, charts. Server
+     * sections keep their own titles and their own order; empty shelves drop
+     * out rather than leaving a bare header. The moods section is skipped:
+     * Home carries it now.
      */
     public fun rows(
         moods: List<MoodGenreSection>,
-        releases: List<HomeShelf>,
         charts: List<HomeShelf>,
     ): List<Section> {
         fun buttons(genre: Boolean): List<Section> = moods
@@ -71,7 +64,7 @@ public object ExploreFeed {
             if (items.isEmpty()) null else Section.Titles(shelf.title, items)
         }
 
-        return buttons(genre = true) + titles(releases) + titles(charts, chart = true)
+        return buttons(genre = true) + titles(charts, chart = true)
     }
 
     /** The artists on a page's shelves (the charts' "Top artists"), each once, in order. */

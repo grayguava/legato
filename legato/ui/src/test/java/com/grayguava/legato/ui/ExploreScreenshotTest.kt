@@ -70,19 +70,10 @@ class ExploreScreenshotTest {
         MoodGenre(title, "FEmusic_moods_and_genres_category", title, "https://covers.invalid/${title.lowercase()}.png")
 
     private val board = ExploreFeed.Board(
-        artists = listOf("Taylor Swift", "The Weeknd", "Arijit Singh", "Billie Eilish", "Drake")
-            .mapIndexed { i, n -> ExploreFeed.Artist("UC$i", n, null) },
         rows = ExploreFeed.rows(
             moods = listOf(
                 MoodGenreSection("Moods", listOf("Chill", "Workout", "Focus", "Party", "Sleep", "Romance").map(::mood)),
                 MoodGenreSection("Genres", listOf("Pop", "Hip-Hop", "Rock", "Indie", "Jazz", "Electronic").map(::mood)),
-            ),
-            releases = listOf(
-                HomeShelf(
-                    "New albums",
-                    listOf("Midnights", "Hurry Up Tomorrow", "GNX", "Short n' Sweet")
-                        .map { ShelfItem(it, "Album • 2025", null, null, "MPRE$it") },
-                ),
             ),
             charts = listOf(
                 HomeShelf("Trending", listOf("Top 100 Global", "Trending India").map { ShelfItem(it, "Chart", null, null, "VL$it") }),

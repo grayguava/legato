@@ -22,18 +22,16 @@ class ExploreFeedTest {
                 MoodGenreSection("Genres", listOf(mood("Rock"))),
                 MoodGenreSection("Moods & moments", listOf(mood("Chill"))),
             ),
-            releases = listOf(shelf("New albums", "a")),
             charts = listOf(shelf("Trending", "b")),
         )
         // Home owns the moods row now.
-        assertEquals(listOf("Genres", "New albums", "Trending"), rows.map { it.title })
+        assertEquals(listOf("Genres", "Trending"), rows.map { it.title })
     }
 
     @Test fun emptyShelvesAndSongsWithoutAPageDropOut() {
         val rows = ExploreFeed.rows(
             moods = listOf(MoodGenreSection("Moods", emptyList())),
-            releases = listOf(HomeShelf("New albums", listOf(ShelfItem("song", "", null, "v1", null)))),
-            charts = emptyList(),
+            charts = listOf(HomeShelf("Charts", listOf(ShelfItem("song", "", null, "v1", null)))),
         )
         assertEquals(emptyList<ExploreFeed.Section>(), rows)
     }
@@ -41,7 +39,6 @@ class ExploreFeedTest {
     @Test fun chartsLeaveOutChannels() {
         val rows = ExploreFeed.rows(
             moods = emptyList(),
-            releases = emptyList(),
             charts = listOf(shelf("Top artists", "UC1"), shelf("Trending", "VL1")),
         )
         assertEquals(listOf("Trending"), rows.map { it.title })

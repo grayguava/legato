@@ -176,23 +176,13 @@ class ReadmeScreenshotTest {
     }
 
     @Test fun explore() {
-        val artists = listOf("The Weeknd" to "00", "Dua Lipa" to "01", "Taylor Swift" to "05", "SZA" to "06", "Billie Eilish" to "07")
-            .mapIndexed { i, (n, c) -> ExploreFeed.Artist("UC$i", n, cover(c)) }
         val canvas = ExploreFeed.Board(
-            artists = artists,
             rows = ExploreFeed.rows(
                 moods = listOf(
                     com.grayguava.legato.base.model.MoodGenreSection(
-                        "Moods",
-                        listOf("Chill", "Workout", "Focus", "Party", "Sleep", "Romance")
+                        "Genres",
+                        listOf("Pop", "Hip-Hop", "Rock", "Indie", "Jazz", "Electronic")
                             .mapIndexed { i, t -> MoodGenre(t, "FEmusic_moods_and_genres_category", t, cover("0$i")) },
-                    ),
-                ),
-                releases = listOf(
-                    com.grayguava.legato.base.model.HomeShelf(
-                        "New albums",
-                        listOf("SOS" to "06", "Midnights" to "22", "Short n' Sweet" to "19", "HIT ME HARD AND SOFT" to "20")
-                            .map { (n, c) -> ShelfItem(n, "Album", cover(c), null, "MPRE$n") },
                     ),
                 ),
                 charts = listOf(
