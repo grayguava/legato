@@ -24,6 +24,7 @@
 
 - Corners are a quarter sharper across the app, and the covers on Home and the mood pages a little sharper still.
 - Home's shelves breathe easier, and a mood's page spaces its rows the same way.
+- Explore no longer repeats the moods row; its board opens on genres, and moods live on Home.
 
 ### Docs
 
