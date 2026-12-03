@@ -1,10 +1,7 @@
 package com.grayguava.legato.ui.browse
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -27,7 +24,6 @@ internal class PlaylistSearch {
     var open by mutableStateOf(false)
     var query by mutableStateOf("")
     var bounds by mutableStateOf(Rect.Zero)
-    var headerHeight by mutableIntStateOf(0)
     fun close() { open = false; query = ""; bounds = Rect.Zero }
 }
 
@@ -62,30 +58,17 @@ internal fun Modifier.dismissPlaylistSearch(search: PlaylistSearch): Modifier = 
         }
 }
 
+/** The search field, drawn where the page puts it: under a playlist's controls. */
 @Composable
 internal fun PlaylistSearchField(search: PlaylistSearch, modifier: Modifier = Modifier) {
     if (!search.open) return
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    // Opening from a page's controls can leave the field under the fold; pull it up once.
+    LaunchedEffect(Unit) { runCatching { bring.bringIntoView() } }
     androidx.activity.compose.BackHandler { search.close(); focus.clearFocus(); keyboard?.hide() }
     ListSearchField(search.query, { search.query = it }, {
         search.close(); focus.clearFocus(); keyboard?.hide()
-    }, modifier.onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
-}
-
-/** The search field belongs to the fixed toolbar, never to the scrolling cover header. */
-@Composable
-internal fun PlaylistSearchHeader(search: PlaylistSearch, toolbar: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth()
-        .then(if (search.open) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
-        .onSizeChanged { search.headerHeight = it.height }) {
-        toolbar()
-        PlaylistSearchField(search, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-    }
-}
-
-/** Constrain the results viewport above the IME, leaving the fixed search header visible. */
-internal fun Modifier.playlistSearchResults(search: PlaylistSearch): Modifier = composed {
-    if (search.open) padding(top = with(LocalDensity.current) { search.headerHeight.toDp() }).imePadding()
-    else this
+    }, modifier.bringIntoViewRequester(bring).onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
 }

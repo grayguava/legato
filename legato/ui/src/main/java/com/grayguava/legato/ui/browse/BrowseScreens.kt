@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -501,9 +502,6 @@ public fun CollectionScreen(
     val search = remember(browseId) { PlaylistSearch() }
     val searching = search.open
     val query = search.query
-    LaunchedEffect(searching, query) {
-        if (searching) listState.scrollToItem(0)
-    }
     var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -554,7 +552,6 @@ public fun CollectionScreen(
     }
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        PlaylistSearchHeader(search) {
         CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = loaded?.thumbnailUrl != null) {
             // Order and more in one glass pill.
             Row(
@@ -569,7 +566,6 @@ public fun CollectionScreen(
                 }
             }
         }
-        }
     }) {
         when (val s = state) {
             is UiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) { ErrorState(s.message, { loader.reload() }) }
@@ -580,8 +576,8 @@ public fun CollectionScreen(
                 com.grayguava.legato.ui.components.GlassBackground(
                     background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
                 ) {
-                LazyColumn(state = listState, contentPadding = if (searching) PaddingValues(bottom = 16.dp) else contentPadding, modifier = Modifier.fillMaxSize().playlistSearchResults(search), overscrollEffect = band) {
-                    if (!searching) item(key = "header") {
+                LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                    item(key = "header") {
                         Box {
                             HeaderBackdrop(c?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                             Column(
@@ -628,6 +624,8 @@ public fun CollectionScreen(
                                         onPrivacy = { own.choose() },
                                     )
                                 }
+                                // Searching opens under the controls, on the page itself.
+                                PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
 
                             }
                         }

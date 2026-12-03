@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,7 +47,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import com.grayguava.legato.ui.browse.playlistSearchResults
 import com.grayguava.legato.ui.browse.coverWash
 import com.grayguava.legato.ui.browse.dismissPlaylistSearch
 import androidx.compose.material.icons.rounded.Settings
@@ -727,9 +727,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(searching, query) {
-        if (searching) listState.scrollToItem(0)
-    }
     val matching = remember(songs, query, order) {
         val found = songs.indices.filter { songs[it].title.contains(query.trim(), true) || songs[it].artist.contains(query.trim(), true) }
         when (order) {
@@ -831,7 +828,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         })
     }
     com.grayguava.legato.ui.components.GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        com.grayguava.legato.ui.browse.PlaylistSearchHeader(search) {
         com.grayguava.legato.ui.browse.CollapsingBar(playlist.name, listState, onBack, forceCollapsed = searching,
             artworkBehind = songs.any { it.thumbnailUrl != null }) {
             Row(Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -849,16 +845,15 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                 IconButton(onClick = { moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, "More") }
             }
         }
-        }
     }) {
     val tint = com.grayguava.legato.ui.browse.rememberCoverTint(songs.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
     val band = com.grayguava.legato.ui.components.rememberRubberBand()
     com.grayguava.legato.ui.components.GlassBackground(
         background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
     ) {
-    LazyColumn(state = listState, contentPadding = if (searching) PaddingValues(bottom = 16.dp) else contentPadding,
-        modifier = Modifier.fillMaxSize().playlistSearchResults(search), overscrollEffect = band) {
-        if (!searching) item(key = "header") {
+    LazyColumn(state = listState, contentPadding = contentPadding,
+        modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+        item(key = "header") {
             Box {
                 com.grayguava.legato.ui.browse.HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                 Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 64.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -876,6 +871,8 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     // The same row of tools as a YouTube Music playlist's page.
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))
                     if (status != null) status()
+                    // Searching opens under the controls, on the page itself.
+                    com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 }
             }
         }

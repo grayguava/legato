@@ -54,12 +54,21 @@ class PlaylistToolsScreenshotTest {
 
     @Test fun page() = shoot("playlist/page") { LocalPlaylistScreen(id, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {}) }
 
+    @Test fun search() = shoot("playlist/search", openSearch = true) {
+        LocalPlaylistScreen(id, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {})
+    }
+
     @Test fun addSheet() = shoot("playlist/add") { AddSongsSheet(id, onDismiss = {}) }
 
-    private fun shoot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun shoot(name: String, openSearch: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
         compose.setContent { LegatoTheme() { Surface(color = MaterialTheme.colorScheme.background) { content() } } }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
+        if (openSearch) {
+            compose.onNodeWithContentDescription("Search this list").performClick()
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+        }
         // The sheet is a dialog window of its own; draw the topmost window.
         val view = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.window?.decorView ?: compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
