@@ -1,7 +1,6 @@
 package com.grayguava.legato.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -20,9 +19,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,15 +47,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.audio.playback.SleepTimer
 import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.FocusRing
+import com.grayguava.legato.ui.components.MenuSeparatorLine
 import com.grayguava.legato.ui.icons.SfIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -68,8 +66,8 @@ private val PanelSecondary = Color.White.copy(alpha = 0.60f)
 
 /**
  * The sleep timer as a page of the player's menu: while a timer runs, a ring
- * counts it down with buttons to add time or turn it off; below, tiles for how
- * long to play on, or until the song ends. Picking one lights its tile and the
+ * counts it down with buttons to add time or turn it off; below, rows for how
+ * long to play on, or until the song ends. Picking one lights its row and the
  * panel closes a moment later.
  */
 @Composable
@@ -117,7 +115,7 @@ public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
 
         val playback by AppSettings.playback.collectAsState()
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(10.dp)).clickable {
+            Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(10.dp)).clickable {
                 AppSettings.updatePlayback { it.copy(sleepWindDown = !it.sleepWindDown) }
             }.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -130,37 +128,16 @@ public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Switch(checked = playback.sleepWindDown, onCheckedChange = { v -> AppSettings.updatePlayback { it.copy(sleepWindDown = v) } })
+            AppSwitch(playback.sleepWindDown, { v -> AppSettings.updatePlayback { it.copy(sleepWindDown = v) } })
         }
 
-        val rows = MINUTES.map { m -> m as Any } + EndOfSong
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.chunked(3).forEachIndexed { r, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEachIndexed { c, key ->
-                        val minutes = key as? Int
-                        Tile(
-                            index = r * 3 + c,
-                            still = still,
-                            lit = picked == key,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (minutes != null) pick(key) { SleepTimer.startMinutes(minutes) } else pick(key) { SleepTimer.endOfTrack() }
-                            },
-                        ) {
-                            if (minutes != null) {
-                                Text("$minutes", color = PanelInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                                Text("min", style = MaterialTheme.typography.labelLarge, color = PanelSecondary)
-                            } else {
-                                Icon(SfIcons.MusicNote, null, Modifier.size(24.dp), tint = PanelInk)
-                                Spacer(Modifier.height(4.dp))
-                                Text("End of song", color = PanelInk, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        ChoiceRow("15 minutes", lit = picked == 15) { pick(15) { SleepTimer.startMinutes(15) } }
+        ChoiceRow("30 minutes", lit = picked == 30) { pick(30) { SleepTimer.startMinutes(30) } }
+        ChoiceRow("45 minutes", lit = picked == 45) { pick(45) { SleepTimer.startMinutes(45) } }
+        ChoiceRow("60 minutes", lit = picked == 60) { pick(60) { SleepTimer.startMinutes(60) } }
+        ChoiceRow("90 minutes", lit = picked == 90) { pick(90) { SleepTimer.startMinutes(90) } }
+        MenuSeparatorLine()
+        ChoiceRow("End of song", lit = picked === EndOfSong) { pick(EndOfSong) { SleepTimer.endOfTrack() } }
     }
 }
 
@@ -241,38 +218,26 @@ private fun PanelButton(text: String, onClick: () -> Unit, modifier: Modifier = 
     ) { Text(text, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
 
-/** A square option tile that rises in with the panel and lights up in the accent when chosen. */
+/** One duration as a menu row: the label, and a tick once it is the one picked. */
 @Composable
-private fun Tile(index: Int, still: Boolean, lit: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun ChoiceRow(label: String, lit: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.94f else if (lit) 1.04f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "press")
-    val glow by animateFloatAsState(if (lit) 1f else 0f, if (still) snap() else spring(stiffness = 500f), label = "lit")
-    val appear = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (still) return@LaunchedEffect
-        delay(70L + index * 35L)
-        appear.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 320f))
-    }
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier
-            .aspectRatio(0.92f)
-            .graphicsLayer {
-                alpha = appear.value.coerceIn(0f, 1f)
-                translationY = (1f - appear.value) * 20.dp.toPx()
-                scaleX = press * (0.9f + 0.1f * appear.value)
-                scaleY = press * (0.9f + 0.1f * appear.value)
-            }
+    val glow by animateFloatAsState(if (lit) 1f else 0f, spring(stiffness = 500f), label = "lit")
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.06f))
-            .background(scheme.primary.copy(alpha = 0.22f * glow))
-            .border(1.dp, Color.White.copy(alpha = 0.08f * (1f - glow)), shape)
-            .border(1.dp, scheme.primary.copy(alpha = 0.6f * glow), shape)
+            .background(Color.White.copy(alpha = if (pressed) 0.10f else 0f))
+            .background(scheme.primary.copy(alpha = 0.18f * glow))
             .clickable(interactionSource = interaction, indication = FocusRing(shape), role = Role.Button, onClick = onClick)
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) { content() }
+            .heightIn(min = 44.dp)
+            .padding(start = 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = PanelInk, fontSize = 17.sp, modifier = Modifier.weight(1f))
+        if (lit) Icon(SfIcons.Check, null, tint = PanelInk, modifier = Modifier.size(18.dp))
+    }
 }

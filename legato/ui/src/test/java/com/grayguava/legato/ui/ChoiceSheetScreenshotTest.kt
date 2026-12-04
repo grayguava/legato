@@ -89,7 +89,7 @@ class ChoiceSheetScreenshotTest {
             }
         }
         saveWindow("sleep_timer")
-        compose.onNodeWithText("15").assertIsDisplayed()
+        compose.onNodeWithText("15 minutes").assertIsDisplayed()
         SleepTimer.cancel()
     }
 
