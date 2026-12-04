@@ -36,7 +36,6 @@
 - Home drops a shelf whose cards already all appear in a wider one, so Charts' Languages row no longer repeats Featured playlists for you; the wider shelf keeps its extra charts.
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
 - **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
-- Settings' segmented switches sit compact at the right of their rows, sized to their labels, instead of stretching across the width.
 - Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
 ### Docs
