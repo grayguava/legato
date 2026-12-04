@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.audio.playback.SleepTimer
@@ -73,7 +74,6 @@ private val PanelSecondary = Color.White.copy(alpha = 0.60f)
 @Composable
 public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
     val state by SleepTimer.state.collectAsState()
-    val label = sleepTimerLabel()
     val ui by AppSettings.ui.collectAsState()
     val still = ui.reduceAnimation
     val scope = rememberCoroutineScope()
@@ -88,21 +88,27 @@ public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
         }
     }
 
+    // The back button, in the same round tile the menu puts Share in.
     Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().height(60.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val backInteraction = remember { MutableInteractionSource() }
+        val backPressed by backInteraction.collectIsPressedAsState()
         Box(
             Modifier.size(36.dp).clip(CircleShape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onBack),
+                .background(if (backPressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                .clickable(interactionSource = backInteraction, indication = null, role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
-        ) { Icon(SfIcons.Back, "Back", tint = PanelInk, modifier = Modifier.size(19.dp)) }
-        Spacer(Modifier.width(4.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Sleep timer", color = PanelInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
-            Text(label ?: "Pick when the music stops", color = PanelSecondary, fontSize = 14.sp, lineHeight = 17.sp)
-        }
+        ) { Icon(SfIcons.Back, "Back", tint = PanelInk, modifier = Modifier.size(26.dp)) }
     }
+    Text(
+        "Sleep timer",
+        Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        color = PanelInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+    )
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         AnimatedVisibility(
@@ -131,11 +137,11 @@ public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
             AppSwitch(playback.sleepWindDown, { v -> AppSettings.updatePlayback { it.copy(sleepWindDown = v) } })
         }
 
+        ChoiceRow("5 minutes", lit = picked == 5) { pick(5) { SleepTimer.startMinutes(5) } }
         ChoiceRow("15 minutes", lit = picked == 15) { pick(15) { SleepTimer.startMinutes(15) } }
         ChoiceRow("30 minutes", lit = picked == 30) { pick(30) { SleepTimer.startMinutes(30) } }
         ChoiceRow("45 minutes", lit = picked == 45) { pick(45) { SleepTimer.startMinutes(45) } }
         ChoiceRow("60 minutes", lit = picked == 60) { pick(60) { SleepTimer.startMinutes(60) } }
-        ChoiceRow("90 minutes", lit = picked == 90) { pick(90) { SleepTimer.startMinutes(90) } }
         MenuSeparatorLine()
         ChoiceRow("End of song", lit = picked === EndOfSong) { pick(EndOfSong) { SleepTimer.endOfTrack() } }
     }
