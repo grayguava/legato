@@ -100,7 +100,7 @@ import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
-import com.grayguava.legato.ui.components.PrivacySheet
+import com.grayguava.legato.ui.components.PrivacyDialog
 import com.grayguava.legato.ui.components.PrivateShareDialog
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
@@ -781,7 +781,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         savingOnline = false
         LibraryStore.saveToAccount(id, privacy)
     }
-    if (choosingPrivacy) PrivacySheet(playlist.privacy, { LibraryStore.setPlaylistPrivacy(id, it) }, onDismiss = { choosingPrivacy = false })
+    if (choosingPrivacy) PrivacyDialog(playlist.privacy, { LibraryStore.setPlaylistPrivacy(id, it) }, onDismiss = { choosingPrivacy = false })
     if (privateShare && remoteId != null) PrivateShareDialog(
         onMakePublic = {
             privateShare = false

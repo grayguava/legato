@@ -13,7 +13,7 @@ import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.Innertube
 import com.grayguava.legato.base.model.PlaylistPrivacy
-import com.grayguava.legato.ui.components.PrivacySheet
+import com.grayguava.legato.ui.components.PrivacyDialog
 import com.grayguava.legato.ui.components.PrivateShareDialog
 import com.grayguava.legato.ui.share.ListShare
 import kotlinx.coroutines.CancellationException
@@ -62,7 +62,7 @@ internal fun rememberOwnPlaylist(c: Collection): OwnPlaylist? {
             }
         }
     }
-    if (choosing) PrivacySheet(privacy, { if (it != privacy) change(it) {} }, onDismiss = { choosing = false })
+    if (choosing) PrivacyDialog(privacy, { if (it != privacy) change(it) {} }, onDismiss = { choosing = false })
     if (privateShare) PrivateShareDialog(
         onMakePublic = { privateShare = false; change(PlaylistPrivacy.PUBLIC, shareNow) },
         onShareAnyway = { privateShare = false; shareNow() },

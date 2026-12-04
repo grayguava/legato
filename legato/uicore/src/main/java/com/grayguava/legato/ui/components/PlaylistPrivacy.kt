@@ -21,6 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,16 +80,27 @@ public fun AccountCopyOptions(
     }
 }
 
-/** Picks who can see a playlist on YouTube Music. */
+/** Picks who can see a playlist on YouTube Music: the same switch a new playlist starts with, in an alert. */
 @Composable
-public fun PrivacySheet(current: PlaylistPrivacy?, onSelect: (PlaylistPrivacy) -> Unit, onDismiss: () -> Unit) {
-    ChoiceSheet(
-        title = "Who can see it",
-        options = PlaylistPrivacy.entries,
-        selected = current ?: PlaylistPrivacy.PRIVATE,
-        label = { "${it.label} · ${it.meaning}" },
-        onSelect = onSelect,
-        onDismiss = onDismiss,
+public fun PrivacyDialog(current: PlaylistPrivacy?, onSelect: (PlaylistPrivacy) -> Unit, onDismiss: () -> Unit) {
+    var choice by remember(current) { mutableStateOf(current ?: PlaylistPrivacy.PRIVATE) }
+    FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Who can see it") },
+        text = {
+            Column {
+                PillSegmented(PlaylistPrivacy.entries, choice, { it.label }, { choice = it })
+                Text(
+                    choice.meaning,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { SheetButton("Save", onClick = { onSelect(choice); onDismiss() }) },
+        dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
     )
 }
 

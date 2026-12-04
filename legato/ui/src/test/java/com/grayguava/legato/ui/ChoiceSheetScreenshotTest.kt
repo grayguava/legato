@@ -121,6 +121,18 @@ class ChoiceSheetScreenshotTest {
         save("confirm_dialog")
     }
 
+    @Test fun privacyDialog() {
+        show {
+            com.grayguava.legato.ui.components.PrivacyDialog(
+                current = com.grayguava.legato.base.model.PlaylistPrivacy.UNLISTED,
+                onSelect = {},
+                onDismiss = {},
+            )
+        }
+        save("privacy_dialog")
+        compose.onNodeWithText("Unlisted").assertIsDisplayed()
+    }
+
     /** The player's BitChord menu: the panel must not nest a scroll container. */
     @Test fun anchoredSongMenu() {
         val song = com.grayguava.legato.base.model.Song("4NRXx6U8ABQ", "Blinding Lights", "The Weeknd", null, "3:20")

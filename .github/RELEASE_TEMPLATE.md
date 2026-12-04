@@ -40,6 +40,7 @@
 - Naming a playlist, new or renamed, uses a cleaner field inside the popup, with the keyboard already up.
 - Every popup's title now sits above a hairline, with its own space, matching the line above the buttons.
 - The privacy note in the new-playlist popup is centred and quieter, so it reads as a hint rather than another setting.
+- Changing who can see a playlist opens the same kind of popup, with the three choices side by side and the current one marked.
 - Your own YouTube Music playlists now use the same controls as a local one: **Share** beside **Shuffle**, **Add songs** beside **Play**, and a song can be taken out or the whole list deleted from its menus.
 - **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
 - Segmented switches are pills now: the track and the chosen segment take half the height, so they read as one capsule.
