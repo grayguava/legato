@@ -111,7 +111,6 @@ import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.components.pressable
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -731,30 +730,8 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val searching = search.open
     val adding = searching && search.adding
     // The same field, looking for songs to add instead of filtering the list.
-    val records by History.records.collectAsState()
-    val recent = remember(records) { History.recents(records, 20) }
+    val addSearch = com.grayguava.legato.ui.browse.rememberAddSongsSearch(adding, query)
     val inList = remember(songs) { songs.map { it.videoId }.toSet() }
-    var addResults by remember { mutableStateOf<List<com.grayguava.legato.base.model.Song>?>(null) }
-    var addSearching by remember { mutableStateOf(false) }
-    var addError by remember { mutableStateOf<String?>(null) }
-    var addAttempt by remember { mutableStateOf(0) }
-    LaunchedEffect(adding, query, addAttempt) {
-        addError = null
-        val q = if (adding) query.trim() else ""
-        if (q.isEmpty()) { addResults = null; addSearching = false; return@LaunchedEffect }
-        // Wait for a pause in the typing, then ask.
-        delay(350)
-        addSearching = true
-        try {
-            addResults = MusicRepository.search(q, com.grayguava.legato.base.model.SearchFilter.SONGS)
-                .mapNotNull { (it as? com.grayguava.legato.base.model.SearchResult.Track)?.song ?: (it as? com.grayguava.legato.base.model.SearchResult.TopTrack)?.song }
-                .distinctBy { it.videoId }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            addError = com.grayguava.legato.ui.friendlyError(e)
-        } finally { addSearching = false }
-    }
     var order by remember(id) { mutableStateOf(com.grayguava.legato.ui.browse.ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -930,30 +907,12 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             }
         }
         if (adding) {
-            val list = addResults ?: recent
-            item(key = "addLabel") {
-                Text(
-                    when {
-                        addSearching -> "Searching…"
-                        addResults == null -> if (recent.isEmpty()) "Search for songs to add" else "Played lately"
-                        list.isEmpty() -> "Nothing found"
-                        else -> "Songs"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            item(key = "addSongs") {
+                com.grayguava.legato.ui.browse.AddSongsResults(
+                    addSearch, inList,
+                    onAdd = { LibraryStore.addToPlaylist(id, it) },
                 )
             }
-            if (addError != null) item(key = "addError") {
-                Column(Modifier.padding(horizontal = 24.dp)) {
-                    Text(addError!!, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { addAttempt++ }) { Text("Retry search") }
-                }
-            }
-            items(list) { song ->
-                AddRow(song, song.videoId in inList) { LibraryStore.addToPlaylist(id, song) }
-            }
-            item(key = "addBottom") { Spacer(Modifier.height(24.dp)) }
             return@LazyColumn
         }
         if (songs.isEmpty()) {
