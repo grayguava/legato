@@ -556,18 +556,24 @@ public fun FloatingDialog(
             },
         ) {
             Column(
-                modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 19.dp),
+                modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (title != null) {
-                    ProvideTextStyle(
-                        TextStyle(
-                            fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    ) { title() }
+                    Box(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ProvideTextStyle(
+                            TextStyle(
+                                fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        ) { title() }
+                    }
+                    // The header always closes with the same hairline the buttons open with.
+                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(hairline))
                 }
-                if (title != null && text != null) Spacer(Modifier.height(6.dp))
                 if (text != null) {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)) {
                         ProvideTextStyle(
@@ -575,7 +581,16 @@ public fun FloatingDialog(
                                 fontSize = 13.sp, lineHeight = 18.sp,
                                 textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
                             ),
-                        ) { text() }
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth().padding(
+                                    start = 16.dp, end = 16.dp,
+                                    top = if (title != null) 14.dp else 19.dp,
+                                    bottom = 19.dp,
+                                ),
+                                contentAlignment = Alignment.TopCenter,
+                            ) { text() }
+                        }
                     }
                 }
             }
