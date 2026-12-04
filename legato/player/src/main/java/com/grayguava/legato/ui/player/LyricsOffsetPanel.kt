@@ -1,7 +1,6 @@
 package com.grayguava.legato.ui.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -81,8 +80,7 @@ public fun LyricsOffsetPanel(videoId: String, autoMs: Long, onBack: () -> Unit) 
         val grid = RoundedCornerShape(12.dp)
         Column(
             Modifier.fillMaxWidth().clip(grid)
-                .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), grid),
+                .background(Color.White.copy(alpha = 0.06f)),
         ) {
             steps.forEachIndexed { r, row ->
                 if (r > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
