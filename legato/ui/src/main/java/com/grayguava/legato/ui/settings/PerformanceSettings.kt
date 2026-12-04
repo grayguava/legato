@@ -15,8 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -80,8 +78,6 @@ internal fun HighPerformanceRows(ui: InterfaceSettings) {
                 selected = chosen,
                 label = { "$it Hz" },
                 onSelect = { hz -> AppSettings.updateUi { it.copy(refreshRateHz = hz) } },
-                modifier = Modifier.align(Alignment.End),
-                compact = true,
             )
         })
     }

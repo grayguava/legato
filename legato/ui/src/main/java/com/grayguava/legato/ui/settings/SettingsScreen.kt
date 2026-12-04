@@ -674,7 +674,7 @@ private fun settingsSections(
                 },
                 Entry("Output precision", "16-bit 32-bit float sample rate") {
                     SettingRow("Output precision", summary = outputSummary(context, pb.floatOutput), icon = SfIcons.Waveform, beta = true, below = {
-                        PillSegmented(listOf(false, true), pb.floatOutput, { if (it) "32-bit float" else "16-bit PCM" }, { v -> AppSettings.updatePlayback { it.copy(floatOutput = v) } }, modifier = Modifier.align(Alignment.End), compact = true)
+                        PillSegmented(listOf(false, true), pb.floatOutput, { if (it) "32-bit float" else "16-bit PCM" }, { v -> AppSettings.updatePlayback { it.copy(floatOutput = v) } })
                         Text(
                             "Float keeps hi-res files in 32-bit all the way to the output, effects included. 16-bit is dithered once, after the effects. Takes effect after a restart.",
                             style = MaterialTheme.typography.bodySmall,
@@ -726,7 +726,7 @@ private fun settingsSections(
                 },
                 if (pb.loudnessNormalization) Entry("Volume level", "loud louder quiet normal volume level loudness target boost") {
                     SettingRow("Volume level", summary = pb.volumeLevel.summary, icon = Icons.AutoMirrored.Rounded.VolumeUp, below = {
-                        PillSegmented(VolumeLevel.entries, pb.volumeLevel, { it.label }, { v -> AppSettings.updatePlayback { it.copy(volumeLevel = v) } }, modifier = Modifier.align(Alignment.End), compact = true)
+                        PillSegmented(VolumeLevel.entries, pb.volumeLevel, { it.label }, { v -> AppSettings.updatePlayback { it.copy(volumeLevel = v) } })
                     })
                 } else null,
                 if (pb.loudnessNormalization) Entry("Normalize on the phone speaker", "loudness volume speaker louder quiet normalization level") {
@@ -800,8 +800,6 @@ private fun settingsSections(
                                     com.grayguava.legato.ui.ScreenCache.invalidate("home:${r.name}")
                                     AppSettings.updatePlayback { it.copy(recommender = r) }
                                 },
-                                modifier = Modifier.align(Alignment.End),
-                                compact = true,
                             )
                         },
                     )
@@ -818,8 +816,6 @@ private fun settingsSections(
                                 pb.listeningHistoryTarget,
                                 { it.label },
                                 { target -> AppSettings.updatePlayback { it.copy(listeningHistoryTarget = target) } },
-                                modifier = Modifier.align(Alignment.End),
-                                compact = true,
                             )
                         },
                     )
@@ -913,8 +909,6 @@ private fun settingsSections(
                                     }
                                 },
                                 { AppSettings.setGlassMode(it) },
-                                modifier = Modifier.align(Alignment.End),
-                                compact = true,
                             )
                         },
                     )
