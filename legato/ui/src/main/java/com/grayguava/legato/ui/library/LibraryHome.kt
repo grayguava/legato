@@ -112,6 +112,7 @@ import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.components.pressable
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -712,11 +713,9 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val playlist = playlists.firstOrNull { it.id == id }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
     var savingOnline by remember { mutableStateOf(false) }
     var choosingPrivacy by remember { mutableStateOf(false) }
     var privateShare by remember { mutableStateOf(false) }
-    if (adding && playlist != null) AddSongsSheet(id, onDismiss = { adding = false })
     // Changes made on YouTube Music since, once this page's own have gone.
     val remoteId = playlist?.remoteId
     LaunchedEffect(id, signedIn, remoteId) {
@@ -731,6 +730,32 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val search = remember(id) { com.grayguava.legato.ui.browse.PlaylistSearch() }
     val query = search.query
     val searching = search.open
+    val adding = searching && search.adding
+    // The same field, looking for songs to add instead of filtering the list.
+    val records by History.records.collectAsState()
+    val recent = remember(records) { History.recents(records, 20) }
+    val inList = remember(songs) { songs.map { it.videoId }.toSet() }
+    var addResults by remember { mutableStateOf<List<com.grayguava.legato.base.model.Song>?>(null) }
+    var addSearching by remember { mutableStateOf(false) }
+    var addError by remember { mutableStateOf<String?>(null) }
+    var addAttempt by remember { mutableStateOf(0) }
+    LaunchedEffect(adding, query, addAttempt) {
+        addError = null
+        val q = if (adding) query.trim() else ""
+        if (q.isEmpty()) { addResults = null; addSearching = false; return@LaunchedEffect }
+        // Wait for a pause in the typing, then ask.
+        delay(350)
+        addSearching = true
+        try {
+            addResults = MusicRepository.search(q, com.grayguava.legato.base.model.SearchFilter.SONGS)
+                .mapNotNull { (it as? com.grayguava.legato.base.model.SearchResult.Track)?.song ?: (it as? com.grayguava.legato.base.model.SearchResult.TopTrack)?.song }
+                .distinctBy { it.videoId }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            addError = com.grayguava.legato.ui.friendlyError(e)
+        } finally { addSearching = false }
+    }
     var order by remember(id) { mutableStateOf(com.grayguava.legato.ui.browse.ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -738,6 +763,8 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val sortAnchor = remember { MenuAnchor() }
     val moreAnchor = remember { MenuAnchor() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The field lives in the header, so a search opened from the menu brings it back into view.
+    LaunchedEffect(searching) { if (searching) listState.animateScrollToItem(0) }
     val matching = remember(songs, query, order) {
         val found = songs.indices.filter { songs[it].title.contains(query.trim(), true) || songs[it].artist.contains(query.trim(), true) }
         when (order) {
@@ -802,7 +829,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val tools: @Composable (Modifier) -> Unit = { modifier ->
         ListTools(
             songs,
-            onShare = share,
             modifier = modifier,
             privacy = playlist.privacy,
             onPrivacy = if (online) ({ choosingPrivacy = true }) else null,
@@ -827,7 +853,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             MenuItem.Row(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { close(); songs.asReversed().forEach { actions.playNext(it) } },
             MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach { actions.addToQueue(it) } },
             MenuItem.Separator,
-            MenuItem.Row(Icons.Rounded.Add, "Add songs") { close(); adding = true },
+            MenuItem.Row(Icons.Rounded.Add, "Add songs") { close(); search.openAdd() },
             MenuItem.Row(Icons.Rounded.Edit, "Rename") { close(); renaming = true },
             MenuItem.Row(Icons.Rounded.Share, "Share") { close(); share() },
             MenuItem.Row(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) },
@@ -861,9 +887,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         com.grayguava.legato.ui.browse.CollapsingBar(playlist.name, listState, onBack, forceCollapsed = searching,
             artworkBehind = songs.any { it.thumbnailUrl != null }) {
             Row(Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (searching) search.close() else search.open = true }) {
-                    Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Search this list")
-                }
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
                 }
@@ -894,7 +917,10 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         onShuffle = { actions.playAll(shown, 0, true, playlist.name) },
                         onSmartShuffle = { actions.smartShuffle(shown, playlist.name) },
                         onSave = null,
-                        onAddSongs = { adding = true },
+                        onShare = share,
+                        onAddSongs = { if (adding) search.close() else search.openAdd() },
+                        searching = searching,
+                        onSearch = { if (searching) search.close() else search.openFilter() },
                         modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp))
                     // The same row of tools as a YouTube Music playlist's page.
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))
@@ -903,6 +929,33 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 }
             }
+        }
+        if (adding) {
+            val list = addResults ?: recent
+            item(key = "addLabel") {
+                Text(
+                    when {
+                        addSearching -> "Searching…"
+                        addResults == null -> if (recent.isEmpty()) "Search for songs to add" else "Played lately"
+                        list.isEmpty() -> "Nothing found"
+                        else -> "Songs"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
+            if (addError != null) item(key = "addError") {
+                Column(Modifier.padding(horizontal = 24.dp)) {
+                    Text(addError!!, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { addAttempt++ }) { Text("Retry search") }
+                }
+            }
+            items(list) { song ->
+                AddRow(song, song.videoId in inList) { LibraryStore.addToPlaylist(id, song) }
+            }
+            item(key = "addBottom") { Spacer(Modifier.height(24.dp)) }
+            return@LazyColumn
         }
         if (songs.isEmpty()) {
             item {

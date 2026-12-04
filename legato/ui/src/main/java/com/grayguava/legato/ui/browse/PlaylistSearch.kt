@@ -23,7 +23,11 @@ internal class PlaylistSearch {
     var open by mutableStateOf(false)
     var query by mutableStateOf("")
     var bounds by mutableStateOf(Rect.Zero)
-    fun close() { open = false; query = ""; bounds = Rect.Zero }
+    /** True when the same field is looking for songs to add, false when filtering the list. */
+    var adding by mutableStateOf(false)
+    fun openFilter() { adding = false; query = ""; open = true }
+    fun openAdd() { adding = true; query = ""; open = true }
+    fun close() { open = false; adding = false; query = ""; bounds = Rect.Zero }
 }
 
 internal fun Modifier.dismissPlaylistSearch(search: PlaylistSearch): Modifier = composed {
@@ -64,5 +68,10 @@ internal fun PlaylistSearchField(search: PlaylistSearch, modifier: Modifier = Mo
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     androidx.activity.compose.BackHandler { search.close(); focus.clearFocus(); keyboard?.hide() }
-    ListSearchField(search.query, { search.query = it }, modifier.onGloballyPositioned { search.bounds = it.boundsInRoot() }, autoFocus = true)
+    ListSearchField(
+        search.query, { search.query = it },
+        modifier.onGloballyPositioned { search.bounds = it.boundsInRoot() },
+        autoFocus = true,
+        placeholder = if (search.adding) "Search for songs" else "Search this list",
+    )
 }

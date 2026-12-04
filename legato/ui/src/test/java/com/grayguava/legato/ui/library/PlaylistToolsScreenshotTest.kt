@@ -27,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** A phone playlist with Add songs and Download all, and the Add songs sheet, to build/screenshots/playlist. */
+/** A phone playlist with Add songs and Download all, and its inline search, to build/screenshots/playlist. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
@@ -58,14 +58,55 @@ class PlaylistToolsScreenshotTest {
         LocalPlaylistScreen(id, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {})
     }
 
-    @Test fun addSheet() = shoot("playlist/add") { AddSongsSheet(id, onDismiss = {}) }
+    @Test fun addSearch() = shoot("playlist/add", openAdd = true) {
+        LocalPlaylistScreen(id, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {})
+    }
 
-    private fun shoot(name: String, openSearch: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
+    @Test fun addButtonOpens() {
+        compose.setContent {
+            LegatoTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    LocalPlaylistScreen(id, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {})
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Add songs").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("Search for songs").assertExists()
+    }
+
+    /** The button is first used on a playlist with no songs, so it can't follow the play row's enabled state. */
+    @Test fun addSongsWorksOnAnEmptyPlaylist() {
+        val empty = LibraryStore.createPlaylist("Empty")
+        compose.setContent {
+            LegatoTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    LocalPlaylistScreen(empty, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {})
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Add songs").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("Search for songs").assertExists()
+    }
+
+    private fun shoot(name: String, openSearch: Boolean = false, openAdd: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
         compose.setContent { LegatoTheme() { Surface(color = MaterialTheme.colorScheme.background) { content() } } }
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
         if (openSearch) {
             compose.onNodeWithContentDescription("Search this list").performClick()
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+        }
+        if (openAdd) {
+            compose.onNodeWithContentDescription("Add songs").performClick()
             compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
         }

@@ -16,31 +16,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,102 +48,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.library.MusicRepository
-import com.grayguava.legato.library.history.History
-import com.grayguava.legato.library.LibraryStore
-import com.grayguava.legato.base.model.SearchFilter
-import com.grayguava.legato.base.model.SearchResult
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.base.model.ROW_ART_PX
 import com.grayguava.legato.ui.components.Artwork
-import com.grayguava.legato.ui.components.FloatingCard
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.MenuRow
 import com.grayguava.legato.ui.components.SheetButton
-import kotlinx.coroutines.delay
-
-/**
- * Find songs and put them in the playlist [playlistId]: a search box, and
- * while it's empty, what was played lately. Each song has a + that turns
- * into a check once it's in.
- */
-@Composable
-public fun AddSongsSheet(playlistId: String, onDismiss: () -> Unit) {
-    val playlists by LibraryStore.playlists.collectAsState()
-    val playlist = playlists.firstOrNull { it.id == playlistId }
-    val inList = playlist?.songs?.map { it.videoId }?.toSet().orEmpty()
-    val records by History.records.collectAsState()
-    val recent = remember(records) { History.recents(records, 20) }
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<Song>?>(null) }
-    var searching by remember { mutableStateOf(false) }
-    var searchError by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(query, attempt) {
-        val q = query.trim()
-        searchError = null
-        if (q.isEmpty()) { results = null; searching = false; return@LaunchedEffect }
-        // Wait for a pause in the typing, then ask.
-        delay(350)
-        searching = true
-        try {
-            results = MusicRepository.search(q, SearchFilter.SONGS)
-                .mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
-                .distinctBy { it.videoId }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            searchError = com.grayguava.legato.ui.friendlyError(e)
-        } finally { searching = false }
-    }
-    FloatingCard(
-        onDismiss = onDismiss,
-        title = "Add songs",
-        icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
-        expandable = true,
-        header = {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                placeholder = { Text("Search for songs") },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                shape = RoundedCornerShape(18.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-        },
-    ) {
-        val list = results ?: recent
-        Column(Modifier.weight(1f, fill = false).heightIn(min = 120.dp).verticalScroll(rememberScrollState())) {
-            Text(
-                when {
-                    searching -> "Searching…"
-                    results == null -> if (recent.isEmpty()) "Search for songs to add" else "Played lately"
-                    list.isEmpty() -> "Nothing found"
-                    else -> "Songs"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            )
-            searchError?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(10.dp))
-                androidx.compose.material3.TextButton(onClick = { attempt++ }) { Text("Retry search") }
-            }
-            list.forEach { song ->
-                AddRow(song, song.videoId in inList) {
-                    LibraryStore.addToPlaylist(playlistId, song)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
 
 @Composable
 internal fun AddRow(song: Song, added: Boolean, onAdd: () -> Unit) {

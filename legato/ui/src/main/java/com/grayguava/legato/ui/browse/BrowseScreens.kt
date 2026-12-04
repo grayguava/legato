@@ -407,7 +407,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
     }
 }
 
-/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to save, search and add songs. */
+/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to share, save, add songs and search. */
 @Composable
 internal fun ListPlayRow(
     enabled: Boolean,
@@ -423,9 +423,17 @@ internal fun ListPlayRow(
     onSearch: (() -> Unit)? = null,
     /** For the app's own playlists: adds songs to it, beside Play. */
     onAddSongs: (() -> Unit)? = null,
+    /** For the app's own playlists: shares the list, left of Shuffle. */
+    onShare: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onShare != null) Box(
+            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onShare),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Share, "Share", tint = colors.onSurface)
+        }
         ShuffleButton(onShuffle, onSmartShuffle, Modifier.size(56.dp), enabled = enabled, compact = true)
         Box(
             Modifier.weight(1f).height(56.dp)
@@ -440,8 +448,10 @@ internal fun ListPlayRow(
                 Text("Play", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             }
         }
+        // Adding and searching don't depend on the list having songs yet: an
+        // empty playlist is exactly where Add songs is first used.
         if (onAddSongs != null) Box(
-            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onAddSongs),
+            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onAddSongs),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add songs", tint = colors.onSurface)
@@ -453,7 +463,7 @@ internal fun ListPlayRow(
             Icon(if (saved) Icons.Filled.Check else Icons.Filled.Add, actionLabel ?: if (saved) "Remove from library" else "Save to library", tint = colors.onSurface)
         }
         if (onSearch != null) Box(
-            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onSearch),
+            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onSearch),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -467,7 +477,13 @@ internal fun ListPlayRow(
 
 /** "Search this list", in a glass field under the buttons. Closing is the search button's own X. */
 @Composable
-internal fun ListSearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
+internal fun ListSearchField(
+    query: String,
+    onQuery: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    autoFocus: Boolean = false,
+    placeholder: String = "Search this list",
+) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -491,7 +507,7 @@ internal fun ListSearchField(query: String, onQuery: (String) -> Unit, modifier:
         Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text("Search this list", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             androidx.compose.foundation.text.BasicTextField(
                 query, onQuery,
                 singleLine = true,
