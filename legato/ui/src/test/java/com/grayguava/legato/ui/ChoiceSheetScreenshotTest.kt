@@ -4,7 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -26,8 +29,9 @@ import com.grayguava.legato.ui.components.ChoiceSheet
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
-import com.grayguava.legato.ui.player.SleepTimerDialog
+import com.grayguava.legato.ui.player.SleepTimerPanel
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -79,8 +83,13 @@ class ChoiceSheetScreenshotTest {
     @Test fun sleepTimer() {
         SleepTimer.startMinutes(30)
         SleepTimer.addMinutes(-12)
-        show { SleepTimerDialog(onDismiss = {}) }
-        save("sleep_timer")
+        show {
+            Column(Modifier.width(256.dp).background(Color(0xFF1C1C1E)).padding(8.dp)) {
+                SleepTimerPanel(onBack = {}, onPicked = {})
+            }
+        }
+        saveWindow("sleep_timer")
+        compose.onNodeWithText("15").assertIsDisplayed()
         SleepTimer.cancel()
     }
 

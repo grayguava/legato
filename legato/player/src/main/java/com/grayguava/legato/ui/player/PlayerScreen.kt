@@ -310,7 +310,7 @@ public fun PlayerLayout(
     var menuMounted by remember { mutableStateOf(false) }
     LaunchedEffect(showMenu) { if (showMenu) menuMounted = true }
     var menuAnchorRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var showSleep by remember { mutableStateOf(false) }
+    var sleepPage by remember { mutableStateOf(false) }
     var showOffset by remember { mutableStateOf(false) }
     var showLyricsSource by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
@@ -340,7 +340,7 @@ public fun PlayerLayout(
     var seenTouch by remember { mutableLongStateOf(touchedAt) }
     val focusable = state.ui.lyricsFocus && pane == Pane.LYRICS && state.isPlaying &&
         ((state.lyrics as? LyricsState.Found)?.lyrics is com.grayguava.legato.lyrics.Lyrics.Synced)
-    val sheetOpen = showMenu || showSleep || showOffset || showLyricsSource || showDetails
+    val sheetOpen = showMenu || sleepPage || showOffset || showLyricsSource || showDetails
     LaunchedEffect(touchedAt, focusable, sheetOpen) {
         // A sheet opening or closing leaves the controls as they are, the tap that opened
         // it included: bringing them back resized the lyrics under the sheet as it slid
@@ -1206,11 +1206,19 @@ public fun PlayerLayout(
         if (windDown > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (windDown * 0.55f).coerceIn(0f, 0.55f) }.background(Color.Black))
         }
-        if (showSleep) SleepTimerDialog(onDismiss = { showSleep = false })
         if (showMenu || menuMounted) {
             androidx.activity.compose.BackHandler(enabled = showMenu) { showMenu = false }
             val menu = LocalSongMenu.current
             fun close() { showMenu = false }
+            val sleepPanel: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = if (sleepPage) {
+                {
+                    SleepTimerPanel(
+                        onBack = { sleepPage = false },
+                        // The timer starts on the tap; the panel plays out with the page still drawn.
+                        onPicked = { showMenu = false },
+                    )
+                }
+            } else null
             CompositionLocalProvider(
                 LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 LocalBackdrop provides backdrop,
@@ -1220,7 +1228,7 @@ public fun PlayerLayout(
                     visible = showMenu,
                     anchor = menuAnchorRect,
                     onDismiss = ::close,
-                    onFinished = { menuMounted = false },
+                    onFinished = { menuMounted = false; sleepPage = false },
                     onShare = {
                         close()
                         val (at, length) = menu?.progressOf?.invoke(current) ?: (0L to 0L)
@@ -1241,7 +1249,7 @@ public fun PlayerLayout(
                         else menu?.viewArtist?.invoke(current)
                     },
                     onSongInfo = { close(); showDetails = true },
-                    onSleepTimer = { close(); showSleep = true },
+                    onSleepTimer = { sleepPage = true },
                     onLyricsOffset = { close(); showOffset = true },
                     onCopyLog = {
                         close()
@@ -1251,6 +1259,9 @@ public fun PlayerLayout(
                             com.grayguava.legato.base.Pills.done("Log copied", context)
                         }
                     },
+                    page = sleepPanel,
+                    onBack = { if (sleepPage) sleepPage = false else close() },
+                    pageKey = sleepPage,
                 )
             }
         }

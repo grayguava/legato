@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -416,6 +416,10 @@ public fun IosMenu(
     onFinished: () -> Unit,
     /** Open right below the anchor (above it when it doesn't fit), instead of settling at the bottom. */
     placeBesideAnchor: Boolean = false,
+    /** Where Back goes instead of closing, for a menu with a page on top of its rows. */
+    onBack: () -> Unit = onDismiss,
+    /** Restarts the scroll at the top when it changes, so a page doesn't inherit the rows' offset. */
+    pageKey: Any? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val insets = WindowInsets.safeDrawing
@@ -434,7 +438,7 @@ public fun IosMenu(
             onFinished()
         }
     }
-    androidx.activity.compose.BackHandler(enabled = visible, onBack = onDismiss)
+    androidx.activity.compose.BackHandler(enabled = visible, onBack = onBack)
     Layout(
         modifier = Modifier
             .fillMaxSize()
@@ -481,7 +485,7 @@ public fun IosMenu(
                 Column(
                     Modifier
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(remember(pageKey) { ScrollState(0) })
                         .padding(vertical = 8.dp),
                     content = content,
                 )
@@ -573,6 +577,10 @@ public fun SongActionsMenu(
     onCopyLog: (() -> Unit)? = null,
     /** Page panels open beside the item; the player's menu settles at the bottom. */
     placeBesideAnchor: Boolean = false,
+    /** A page drawn instead of the song's rows; Back returns to the rows. */
+    page: (@Composable ColumnScope.() -> Unit)? = null,
+    onBack: () -> Unit = onDismiss,
+    pageKey: Any? = null,
 ) {
     IosMenu(
         visible = visible,
@@ -580,11 +588,17 @@ public fun SongActionsMenu(
         onDismiss = onDismiss,
         onFinished = onFinished,
         placeBesideAnchor = placeBesideAnchor,
+        onBack = onBack,
+        pageKey = pageKey,
     ) {
-        MenuPanel(songMenuItems(
-            song, onShare, onPlayNext, onAddToQueue, onRemoveFromPlaylist,
-            onUpgradeQuality, onStartRadio, onOpenAlbum, onOpenArtist, onSongInfo, onSleepTimer, onLyricsOffset, onCopyLog
-        ))
+        if (page != null) {
+            page()
+        } else {
+            MenuPanel(songMenuItems(
+                song, onShare, onPlayNext, onAddToQueue, onRemoveFromPlaylist,
+                onUpgradeQuality, onStartRadio, onOpenAlbum, onOpenArtist, onSongInfo, onSleepTimer, onLyricsOffset, onCopyLog
+            ))
+        }
     }
 }
 

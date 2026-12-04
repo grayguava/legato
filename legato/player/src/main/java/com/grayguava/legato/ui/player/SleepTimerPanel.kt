@@ -26,11 +26,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,76 +54,87 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.settings.AppSettings
+import androidx.compose.ui.unit.sp
 import com.grayguava.legato.audio.playback.SleepTimer
-import com.grayguava.legato.ui.components.LocalFloatingCard
-import com.grayguava.legato.ui.components.ShellSheet
-import com.grayguava.legato.ui.components.SheetButton
-import com.grayguava.legato.ui.components.SheetTone
+import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.ui.components.FocusRing
 import com.grayguava.legato.ui.icons.SfIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val MINUTES = listOf(15, 30, 45, 60, 90)
+private val PanelInk = Color.White.copy(alpha = 0.92f)
+private val PanelSecondary = Color.White.copy(alpha = 0.60f)
 
 /**
- * The sleep timer as a floating card: while a timer runs, a ring counts it
- * down with buttons to add time or turn it off; below, tiles for how long
- * to play on, or until the song ends. Picking one lights its tile and the
- * card closes a moment later.
+ * The sleep timer as a page of the player's menu: while a timer runs, a ring
+ * counts it down with buttons to add time or turn it off; below, tiles for how
+ * long to play on, or until the song ends. Picking one lights its tile and the
+ * panel closes a moment later.
  */
 @Composable
-public fun SleepTimerDialog(onDismiss: () -> Unit) {
+public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
     val state by SleepTimer.state.collectAsState()
     val label = sleepTimerLabel()
-    ShellSheet(
-        onDismiss = onDismiss,
-        title = "Sleep timer",
-        icon = Icons.Rounded.Bedtime,
-        subtitle = label ?: "Pick when the music stops",
-    ) {
-        val ui by AppSettings.ui.collectAsState()
-        val still = ui.reduceAnimation
-        val card = LocalFloatingCard.current
-        val scope = rememberCoroutineScope()
-        var picked by remember { mutableStateOf<Any?>(null) }
-        fun pick(key: Any, start: () -> Unit) {
-            if (picked != null) return
-            picked = key
-            start()
-            scope.launch {
-                if (!still) delay(380)
-                card?.close() ?: onDismiss()
-            }
+    val ui by AppSettings.ui.collectAsState()
+    val still = ui.reduceAnimation
+    val scope = rememberCoroutineScope()
+    var picked by remember { mutableStateOf<Any?>(null) }
+    fun pick(key: Any, start: () -> Unit) {
+        if (picked != null) return
+        picked = key
+        start()
+        scope.launch {
+            if (!still) delay(380)
+            onPicked()
         }
+    }
 
+    Row(
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) { Icon(SfIcons.Back, "Back", tint = PanelInk, modifier = Modifier.size(19.dp)) }
+        Spacer(Modifier.width(4.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Sleep timer", color = PanelInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+            Text(label ?: "Pick when the music stops", color = PanelSecondary, fontSize = 14.sp, lineHeight = 17.sp)
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         AnimatedVisibility(
             visible = state != SleepTimer.State.Off,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            Running(state, still, onAdd = {  SleepTimer.addMinutes(5) }, onOff = {  SleepTimer.cancel() })
+            Running(state, still, onAdd = { SleepTimer.addMinutes(5) }, onOff = { SleepTimer.cancel() })
         }
 
         val playback by AppSettings.playback.collectAsState()
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(10.125.dp)).clickable {
+            Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(10.dp)).clickable {
                 AppSettings.updatePlayback { it.copy(sleepWindDown = !it.sleepWindDown) }
             }.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Wind down", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text("Wind down", color = PanelInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     "The music fades away over the last few minutes and the player dims",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = PanelSecondary, fontSize = 12.sp, lineHeight = 15.sp,
                 )
             }
-            androidx.compose.material3.Switch(checked = playback.sleepWindDown, onCheckedChange = { v ->  AppSettings.updatePlayback { it.copy(sleepWindDown = v) } })
+            Spacer(Modifier.width(8.dp))
+            Switch(checked = playback.sleepWindDown, onCheckedChange = { v -> AppSettings.updatePlayback { it.copy(sleepWindDown = v) } })
         }
+
         val rows = MINUTES.map { m -> m as Any } + EndOfSong
-        Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             rows.chunked(3).forEachIndexed { r, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEachIndexed { c, key ->
@@ -137,12 +149,12 @@ public fun SleepTimerDialog(onDismiss: () -> Unit) {
                             },
                         ) {
                             if (minutes != null) {
-                                Text("$minutes", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                                Text("min", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("$minutes", color = PanelInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                                Text("min", style = MaterialTheme.typography.labelLarge, color = PanelSecondary)
                             } else {
-                                Icon(SfIcons.MusicNote, null, Modifier.size(26.dp))
+                                Icon(SfIcons.MusicNote, null, Modifier.size(24.dp), tint = PanelInk)
                                 Spacer(Modifier.height(4.dp))
-                                Text("End of song", style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                                Text("End of song", color = PanelInk, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center)
                             }
                         }
                     }
@@ -189,6 +201,7 @@ private fun Running(state: SleepTimer.State, still: Boolean, onAdd: () -> Unit, 
                 val left = ((at.endsAtMs - now) / 1000).coerceAtLeast(0)
                 Text(
                     if (left >= 3600) "%d:%02d".format(left / 3600, left / 60 % 60) else "%d:%02d".format(left / 60, left % 60),
+                    color = PanelInk,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -199,19 +212,36 @@ private fun Running(state: SleepTimer.State, still: Boolean, onAdd: () -> Unit, 
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (at != null) "Music stops when the ring runs out" else "Music stops when this song ends",
+                if (at != null) "Stops when the ring runs out" else "Stops when this song ends",
                 style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
+                color = PanelSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (at != null) SheetButton("+5 min", onClick = onAdd, modifier = Modifier.weight(1f), tone = SheetTone.Neutral)
-                SheetButton("Turn off", onClick = onOff, modifier = Modifier.weight(1f), tone = SheetTone.Danger)
+                if (at != null) PanelButton("+5 min", onClick = onAdd, modifier = Modifier.weight(1f))
+                PanelButton("Turn off", onClick = onOff, modifier = Modifier.weight(1f), danger = true)
             }
         }
     }
 }
 
-/** A square option tile that rises in with the card and lights up in the accent when chosen. */
+/** A small capsule action inside the panel, in the menu's own white-on-charcoal inks. */
+@Composable
+private fun PanelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val ink = if (danger) scheme.error else PanelInk
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(if (danger) scheme.error.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.12f))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+}
+
+/** A square option tile that rises in with the panel and lights up in the accent when chosen. */
 @Composable
 private fun Tile(index: Int, still: Boolean, lit: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -228,7 +258,7 @@ private fun Tile(index: Int, still: Boolean, lit: Boolean, modifier: Modifier, o
     val shape = RoundedCornerShape(22.dp)
     Column(
         modifier
-            .aspectRatio(1.05f)
+            .aspectRatio(0.92f)
             .graphicsLayer {
                 alpha = appear.value.coerceIn(0f, 1f)
                 translationY = (1f - appear.value) * 20.dp.toPx()
@@ -236,11 +266,11 @@ private fun Tile(index: Int, still: Boolean, lit: Boolean, modifier: Modifier, o
                 scaleY = press * (0.9f + 0.1f * appear.value)
             }
             .clip(shape)
-            .background(scheme.onSurface.copy(alpha = 0.06f))
+            .background(Color.White.copy(alpha = 0.06f))
             .background(scheme.primary.copy(alpha = 0.22f * glow))
-            .border(1.dp, scheme.onSurface.copy(alpha = 0.08f * (1f - glow)), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.08f * (1f - glow)), shape)
             .border(1.dp, scheme.primary.copy(alpha = 0.6f * glow), shape)
-            .clickable(interactionSource = interaction, indication = com.grayguava.legato.ui.components.FocusRing(shape), role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = FocusRing(shape), role = Role.Button, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

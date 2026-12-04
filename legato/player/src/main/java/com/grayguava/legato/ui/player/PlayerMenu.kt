@@ -1,5 +1,6 @@
 package com.grayguava.legato.ui.player
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Rect
 import com.grayguava.legato.base.model.Song
@@ -27,6 +28,10 @@ public fun PlayerActionsMenu(
     onSleepTimer: () -> Unit,
     onLyricsOffset: () -> Unit,
     onCopyLog: () -> Unit,
+    /** The sleep timer page, drawn instead of the rows while [onBack] returns to them. */
+    page: (@Composable ColumnScope.() -> Unit)? = null,
+    onBack: () -> Unit = onDismiss,
+    pageKey: Any? = null,
 ) {
     SongActionsMenu(
         song = song,
@@ -45,5 +50,8 @@ public fun PlayerActionsMenu(
         onSleepTimer = onSleepTimer,
         onLyricsOffset = onLyricsOffset,
         onCopyLog = onCopyLog,
+        page = page,
+        onBack = onBack,
+        pageKey = pageKey,
     )
 }
