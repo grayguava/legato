@@ -65,7 +65,13 @@ public fun AccountCopyOptions(
         }
         if (save) {
             PillSegmented(PlaylistPrivacy.entries, privacy, { it.label }, onPrivacy, Modifier.padding(top = 8.dp))
-            Text(privacy.meaning, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(
+                privacy.meaning,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
         }
     }
 }
