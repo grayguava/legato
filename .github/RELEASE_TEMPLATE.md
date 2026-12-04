@@ -35,6 +35,7 @@
 - Sorting a local playlist, and its **…** menu, open the app's own glass panel beside the button; Playlists > See all sorts the same way.
 - Home drops a shelf whose cards already all appear in a wider one, so Charts' Languages row no longer repeats Featured playlists for you; the wider shelf keeps its extra charts.
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
+- **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
 - Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
 ### Docs
