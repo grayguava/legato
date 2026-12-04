@@ -78,10 +78,7 @@ public fun LyricsOffsetPanel(videoId: String, autoMs: Long, onBack: () -> Unit) 
             listOf(100L to "+0.1", 500L to "+0.5"),
         )
         val grid = RoundedCornerShape(12.dp)
-        Column(
-            Modifier.fillMaxWidth().clip(grid)
-                .background(Color.White.copy(alpha = 0.06f)),
-        ) {
+        Column(Modifier.fillMaxWidth().clip(grid)) {
             steps.forEachIndexed { r, row ->
                 if (r > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
                 Row(Modifier.fillMaxWidth().height(44.dp)) {
