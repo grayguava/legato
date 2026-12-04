@@ -545,7 +545,6 @@ private fun settingsSections(
     val ui by AppSettings.ui.collectAsState()
     val lib by AppSettings.library.collectAsState()
     val metered = remember { AppSettings.onMeteredNetwork() }
-    var qualityDialog by remember { mutableStateOf<Boolean?>(null) } // true = Wi-Fi, false = mobile
     var folderDialog by remember { mutableStateOf(false) }
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var imageCacheBytes by remember { mutableLongStateOf(0L) }
@@ -555,16 +554,6 @@ private fun settingsSections(
         imageCacheBytes = withContext(Dispatchers.IO) { SingletonImageLoader.get(context).diskCache?.size ?: 0L }
     }
 
-    qualityDialog?.let { wifi ->
-        ChoiceSheet(
-            title = if (wifi) "Quality on Wi-Fi" else "Quality on mobile data",
-            options = AudioQuality.entries,
-            selected = if (wifi) pb.wifiQuality else pb.mobileQuality,
-            label = { "${it.label} · ${it.summary}" },
-            onSelect = { q -> AppSettings.updatePlayback { if (wifi) it.copy(wifiQuality = q) else it.copy(mobileQuality = q) } },
-            onDismiss = { qualityDialog = null },
-        )
-    }
     if (sponsorBlockDialog) SponsorBlockDialog(onDismiss = { sponsorBlockDialog = false })
 
     if (hiddenDialog) HiddenDialog(onDismiss = { hiddenDialog = false })
@@ -667,10 +656,24 @@ private fun settingsSections(
             listOfNotNull(
                 // The two look alike; the one for the network in use now says so.
                 Entry("On Wi-Fi", "stream quality bitrate") {
-                    NavRow("On Wi-Fi", { qualityDialog = true }, summary = if (!metered) "In use now" else null, icon = SfIcons.Wifi, value = pb.wifiQuality.label)
+                    SettingRow(
+                        "On Wi-Fi",
+                        summary = listOfNotNull(if (!metered) "In use now" else null, pb.wifiQuality.summary).joinToString(" · "),
+                        icon = SfIcons.Wifi,
+                        below = {
+                            PillSegmented(AudioQuality.entries, pb.wifiQuality, { it.label }, { q -> AppSettings.updatePlayback { it.copy(wifiQuality = q) } })
+                        },
+                    )
                 },
                 Entry("On mobile data", "stream quality bitrate cellular") {
-                    NavRow("On mobile data", { qualityDialog = false }, summary = if (metered) "In use now" else null, icon = SfIcons.Cellular, value = pb.mobileQuality.label)
+                    SettingRow(
+                        "On mobile data",
+                        summary = listOfNotNull(if (metered) "In use now" else null, pb.mobileQuality.summary).joinToString(" · "),
+                        icon = SfIcons.Cellular,
+                        below = {
+                            PillSegmented(AudioQuality.entries, pb.mobileQuality, { it.label }, { q -> AppSettings.updatePlayback { it.copy(mobileQuality = q) } })
+                        },
+                    )
                 },
                 Entry("Output precision", "16-bit 32-bit float sample rate") {
                     SettingRow("Output precision", summary = outputSummary(context, pb.floatOutput), icon = SfIcons.Waveform, beta = true, below = {
