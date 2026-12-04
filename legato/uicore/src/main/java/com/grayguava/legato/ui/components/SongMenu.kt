@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -251,7 +250,7 @@ public fun AddToPlaylistDialog(song: Song, onDone: () -> Unit, onDismiss: () -> 
         text = {
             if (naming) {
                 Column {
-                    OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("Name") })
+                    com.grayguava.legato.ui.components.AppTextField(name, { name = it }, placeholder = "Name", autoFocus = true)
                     if (online) AccountCopyOptions(saveOnline, { saveOnline = it }, privacy, { privacy = it }, Modifier.padding(top = 12.dp))
                 }
             } else {

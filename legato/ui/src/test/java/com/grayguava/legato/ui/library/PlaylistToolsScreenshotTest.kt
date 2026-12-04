@@ -62,6 +62,10 @@ class PlaylistToolsScreenshotTest {
         LocalPlaylistScreen(id, PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), onBack = {})
     }
 
+    @Test fun newPlaylistDialog() = shoot("playlist/new") {
+        NewPlaylistDialog(signedIn = true, onDismiss = {}) { _, _ -> }
+    }
+
     @Test fun addButtonOpens() {
         compose.setContent {
             LegatoTheme {

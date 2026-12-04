@@ -52,7 +52,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -608,7 +607,7 @@ internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, o
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("Name") }) },
+        text = { com.grayguava.legato.ui.components.AppTextField(name, { name = it }, placeholder = "Name", autoFocus = true) },
         confirmButton = { SheetButton("Save", onClick = { onConfirm(name) }) },
         dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
     )
@@ -629,7 +628,7 @@ internal fun NewPlaylistDialog(signedIn: Boolean, onDismiss: () -> Unit, onCreat
         title = { Text("New playlist") },
         text = {
             Column {
-                OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("Name") })
+                com.grayguava.legato.ui.components.AppTextField(name, { name = it }, placeholder = "Name", autoFocus = true)
                 if (signedIn) AccountCopyOptions(online, { online = it }, privacy, { privacy = it }, Modifier.padding(top = 12.dp))
             }
         },
