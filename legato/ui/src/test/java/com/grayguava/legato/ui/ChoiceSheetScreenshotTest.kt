@@ -29,6 +29,7 @@ import com.grayguava.legato.ui.components.ChoiceSheet
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
+import com.grayguava.legato.ui.player.LyricsOffsetPanel
 import com.grayguava.legato.ui.player.SleepTimerPanel
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
@@ -93,8 +94,22 @@ class ChoiceSheetScreenshotTest {
         SleepTimer.cancel()
     }
 
-    @Test fun confirm() {
-        show {
+    @Test fun lyricsOffset() {
+        com.grayguava.legato.settings.AppSettings.setLyricsOffset("4NRXx6U8ABQ", 300, keepZero = true)
+        try {
+            show {
+                Column(Modifier.width(256.dp).background(Color(0xFF1C1C1E)).padding(8.dp)) {
+                    LyricsOffsetPanel("4NRXx6U8ABQ", autoMs = 0L, onBack = {})
+                }
+            }
+            saveWindow("lyrics_offset")
+            compose.onNodeWithText("0.3 s earlier").assertIsDisplayed()
+        } finally {
+            com.grayguava.legato.settings.AppSettings.setLyricsOffset("4NRXx6U8ABQ", 0)
+        }
+    }
+
+    @Test fun confirm() {        show {
             FloatingDialog(
                 onDismissRequest = {},
                 title = { Text("Delete playlist?") },

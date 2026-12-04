@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -70,7 +69,6 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -125,14 +123,12 @@ import com.grayguava.legato.settings.SoundSettings
 import com.grayguava.legato.audio.playback.AudioFormatInfo
 import com.grayguava.legato.audio.playback.PlaybackRequests
 import com.grayguava.legato.ui.components.Artwork
-import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.menuAnchor
 import com.grayguava.legato.ui.components.LocalBackdrop
 import com.grayguava.legato.ui.components.LocalHazeState
 import com.grayguava.legato.ui.components.LocalSongMenu
 import com.grayguava.legato.ui.components.MarqueeText
-import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SongInfoDialog
 import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.icons.SfIcons
@@ -311,7 +307,7 @@ public fun PlayerLayout(
     LaunchedEffect(showMenu) { if (showMenu) menuMounted = true }
     var menuAnchorRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var sleepPage by remember { mutableStateOf(false) }
-    var showOffset by remember { mutableStateOf(false) }
+    var offsetPage by remember { mutableStateOf(false) }
     var showLyricsSource by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -340,7 +336,7 @@ public fun PlayerLayout(
     var seenTouch by remember { mutableLongStateOf(touchedAt) }
     val focusable = state.ui.lyricsFocus && pane == Pane.LYRICS && state.isPlaying &&
         ((state.lyrics as? LyricsState.Found)?.lyrics is com.grayguava.legato.lyrics.Lyrics.Synced)
-    val sheetOpen = showMenu || sleepPage || showOffset || showLyricsSource || showDetails
+    val sheetOpen = showMenu || sleepPage || offsetPage || showLyricsSource || showDetails
     LaunchedEffect(touchedAt, focusable, sheetOpen) {
         // A sheet opening or closing leaves the controls as they are, the tap that opened
         // it included: bringing them back resized the lyrics under the sheet as it slid
@@ -1210,15 +1206,32 @@ public fun PlayerLayout(
             androidx.activity.compose.BackHandler(enabled = showMenu) { showMenu = false }
             val menu = LocalSongMenu.current
             fun close() { showMenu = false }
-            val sleepPanel: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = if (sleepPage) {
-                {
-                    SleepTimerPanel(
-                        onBack = { sleepPage = false },
-                        // The timer starts on the tap; the panel plays out with the page still drawn.
-                        onPicked = { showMenu = false },
-                    )
+            val panelPage: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = when {
+                sleepPage -> {
+                    {
+                        SleepTimerPanel(
+                            onBack = { sleepPage = false },
+                            // The timer starts on the tap; the panel plays out with the page still drawn.
+                            onPicked = { showMenu = false },
+                        )
+                    }
                 }
-            } else null
+                offsetPage -> {
+                    {
+                        LyricsOffsetPanel(
+                            videoId = current.videoId,
+                            autoMs = autoOffsetMs,
+                            onBack = { offsetPage = false },
+                        )
+                    }
+                }
+                else -> null
+            }
+            val pageKey = when {
+                sleepPage -> "sleep"
+                offsetPage -> "offset"
+                else -> null
+            }
             CompositionLocalProvider(
                 LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 LocalBackdrop provides backdrop,
@@ -1228,7 +1241,7 @@ public fun PlayerLayout(
                     visible = showMenu,
                     anchor = menuAnchorRect,
                     onDismiss = ::close,
-                    onFinished = { menuMounted = false; sleepPage = false },
+                    onFinished = { menuMounted = false; sleepPage = false; offsetPage = false },
                     onShare = {
                         close()
                         val (at, length) = menu?.progressOf?.invoke(current) ?: (0L to 0L)
@@ -1250,7 +1263,7 @@ public fun PlayerLayout(
                     },
                     onSongInfo = { close(); showDetails = true },
                     onSleepTimer = { sleepPage = true },
-                    onLyricsOffset = { close(); showOffset = true },
+                    onLyricsOffset = { offsetPage = true },
                     onCopyLog = {
                         close()
                         scope.launch {
@@ -1259,68 +1272,15 @@ public fun PlayerLayout(
                             com.grayguava.legato.base.Pills.done("Log copied", context)
                         }
                     },
-                    page = sleepPanel,
-                    onBack = { if (sleepPage) sleepPage = false else close() },
-                    pageKey = sleepPage,
+                    page = panelPage,
+                    onBack = { when { sleepPage -> sleepPage = false; offsetPage -> offsetPage = false; else -> close() } },
+                    pageKey = pageKey,
                 )
             }
         }
-        if (showOffset) LyricsOffsetDialog(current.videoId, autoOffsetMs, onDismiss = { showOffset = false })
         if (showLyricsSource) LyricsSourceDialog(current, state.durationMs, onDismiss = { showLyricsSource = false })
         if (showDetails) SongInfoDialog(current, state.durationMs, onDismiss = { showDetails = false })
     }
-}
-
-/**
- * Shifts this song's lyrics earlier or later when they run out of step with
- * the audio. Kept per song. Starts from [autoMs], the shift found by
- * comparing lyrics sources, until one is set here; Reset goes back to it.
- */
-@Composable
-private fun LyricsOffsetDialog(videoId: String, autoMs: Long, onDismiss: () -> Unit) {
-    val lyrics by AppSettings.lyrics.collectAsState()
-    val manual = lyrics.offsets[videoId]
-    val ms = manual ?: autoMs
-    // A chosen 0 is kept when there's an automatic shift it overrides.
-    fun set(v: Long) = AppSettings.setLyricsOffset(videoId, v.coerceIn(-10_000, 10_000), keepZero = autoMs != 0L)
-    FloatingDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Lyrics offset") },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    when {
-                        ms == 0L -> "In step"
-                        ms > 0 -> "%.1f s earlier".format(ms / 1000f)
-                        else -> "%.1f s later".format(-ms / 1000f)
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                if (manual == null && autoMs != 0L) {
-                    Text(
-                        "Set to match the other lyrics sources",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                Text(
-                    "Earlier if the words come after the singing, later if they come before.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(-500L to "−0.5", -100L to "−0.1", 100L to "+0.1", 500L to "+0.5").forEach { (step, label) ->
-                        OutlinedButton(onClick = { set(ms + step) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(label) }
-                    }
-                }
-            }
-        },
-        confirmButton = { SheetButton("Done", onClick = onDismiss, closes = true) },
-        dismissButton = { SheetButton("Reset", onClick = { AppSettings.setLyricsOffset(videoId, 0) }) },
-    )
 }
 
 /** Title and artist with the heart and "…" glass buttons on the right. */
