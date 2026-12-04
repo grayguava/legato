@@ -532,7 +532,6 @@ private fun settingsSections(
         if (uri != null) AccountStore.setLocalPhoto(uri)
     }
     var sponsorBlockDialog by remember { mutableStateOf(false) }
-    var historyTargetDialog by remember { mutableStateOf(false) }
     var hiddenDialog by remember { mutableStateOf(false) }
     val hidden by LibraryStore.hidden.collectAsState()
     val lyricsSettings by AppSettings.lyrics.collectAsState()
@@ -569,16 +568,6 @@ private fun settingsSections(
     if (sponsorBlockDialog) SponsorBlockDialog(onDismiss = { sponsorBlockDialog = false })
 
     if (hiddenDialog) HiddenDialog(onDismiss = { hiddenDialog = false })
-    if (historyTargetDialog) {
-        ChoiceSheet(
-            title = "Sync listening history",
-            options = com.grayguava.legato.settings.ListeningHistoryTarget.entries,
-            selected = pb.listeningHistoryTarget,
-            label = { "${it.label} · ${it.summary}" },
-            onSelect = { target -> AppSettings.updatePlayback { it.copy(listeningHistoryTarget = target) } },
-            onDismiss = { historyTargetDialog = false },
-        )
-    }
     if (signOutTarget != null) {
         FloatingDialog(
             onDismissRequest = { signOutTarget = null },
@@ -816,9 +805,20 @@ private fun settingsSections(
                     )
                 },
                 Entry("Sync listening history", "youtube account privacy sync history") {
-                    NavRow("Sync listening history", { historyTargetDialog = true },
+                    SettingRow(
+                        "Sync listening history",
                         summary = "YouTube Music needs a signed-in account.",
-                        icon = SfIcons.History, value = pb.listeningHistoryTarget.label)
+                        icon = SfIcons.History,
+                        belowStart = 0.dp,
+                        below = {
+                            PillSegmented(
+                                com.grayguava.legato.settings.ListeningHistoryTarget.entries,
+                                pb.listeningHistoryTarget,
+                                { it.label },
+                                { target -> AppSettings.updatePlayback { it.copy(listeningHistoryTarget = target) } },
+                            )
+                        },
+                    )
                 },
                 Entry("Pause account sync", "private pause youtube history recommendations") {
                     ToggleRow("Pause account sync", pb.pauseListeningHistory,
