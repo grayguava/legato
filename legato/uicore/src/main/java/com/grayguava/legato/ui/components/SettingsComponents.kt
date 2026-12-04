@@ -34,8 +34,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -139,7 +142,7 @@ public fun SettingRow(
             }
         }
         if (below != null) {
-            Column(Modifier.padding(start = belowStart ?: if (icon != null || leading != null) 52.dp else 0.dp, top = 12.dp), content = below)
+            Column(Modifier.fillMaxWidth().padding(start = belowStart ?: if (icon != null || leading != null) 52.dp else 0.dp, top = 12.dp), content = below)
         }
     }
 }
@@ -197,11 +200,19 @@ public fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boo
  * touch target; iOS's 32pt control would be too short to tap here.
  */
 @Composable
-public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = MaterialTheme.colorScheme
+    val textStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    // Compact takes only the room its longest label needs, so a caller can set
+    // it at the end of a row instead of across the whole width.
+    val measured = if (compact) {
+        val measurer = rememberTextMeasurer()
+        val widest = options.maxOf { measurer.measure(AnnotatedString(label(it)), textStyle).size.width }
+        with(LocalDensity.current) { widest.toDp() + 24.dp }
+    } else null
     BoxWithConstraints(
         modifier
-            .fillMaxWidth()
+            .then(if (measured != null) Modifier.width(measured * options.size + 6.dp) else Modifier.fillMaxWidth())
             .height(48.dp)
             // 30% of the height, so the track and the pill inside it read as one iOS control.
             .clip(RoundedCornerShape(14.4f.dp))
