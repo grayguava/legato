@@ -126,6 +126,43 @@ public object PlaylistSync {
         }
     }
 
+    /**
+     * Takes one entry out of one of the account's own playlists, for one with
+     * no copy here. The set-video-id names which entry when a track is in it twice.
+     */
+    public fun removeFromAccountPlaylist(playlistId: String, song: Song, done: (Boolean) -> Unit) {
+        val setVideoId = song.setVideoId
+        if (setVideoId == null) { done(false); return }
+        scope.launch {
+            val ok = try {
+                Innertube.removeFromPlaylist(playlistId, listOf(setVideoId to song.videoId))
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't remove ${song.videoId} from $playlistId", e)
+                false
+            }
+            withContext(Dispatchers.Main) { done(ok) }
+        }
+    }
+
+    /** Deletes one of the account's own playlists; [done] hears, on the main thread, whether it went. */
+    public fun deleteAccountPlaylist(playlistId: String, done: (Boolean) -> Unit) {
+        scope.launch {
+            val ok = try {
+                Innertube.deletePlaylist(playlistId)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't delete $playlistId", e)
+                false
+            }
+            withContext(Dispatchers.Main) { done(ok) }
+        }
+    }
+
     private fun currentAccount(): String? = AccountStore.account.value?.email?.takeIf { it.isNotBlank() }
 
     /** Unlinks playlists made in another account than the one signed in, and drops their waiting changes. */

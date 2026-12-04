@@ -57,6 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.grayguava.legato.base.model.durationMillis
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +87,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.MusicRepository
+import com.grayguava.legato.library.PlaylistSync
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
@@ -549,6 +551,16 @@ public fun CollectionScreen(
     val moreAnchor = remember { MenuAnchor() }
     val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
     val loaded = (state as? UiState.Success)?.data
+    val own = loaded?.let { rememberOwnPlaylist(it) }
+    // A copy here is edited through its Library page; only a playlist that lives on the account alone is edited here.
+    val localPlaylists by com.grayguava.legato.library.LibraryStore.playlists.collectAsState()
+    val editable = own != null && loaded != null &&
+        localPlaylists.none { it.remoteId?.removePrefix("VL") == loaded.browseId.removePrefix("VL") }
+    val adding = searching && search.adding
+    // The same field, looking for songs to add instead of filtering the list.
+    val addSearch = rememberAddSongsSearch(adding, query)
+    val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
+    var deleting by remember { mutableStateOf(false) }
     val shown = remember(loaded, query, order) {
         val songs = loaded?.songs.orEmpty()
         val q = query.trim()
@@ -573,19 +585,50 @@ public fun CollectionScreen(
     // The page's own menu: what can be done with the whole list.
     AnchoredMenu(moreOpen, moreAnchor, onClosed = { moreOpen = false }) { close ->
         val c = loaded ?: return@AnchoredMenu emptyList()
-        listOf(
-            MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() },
-            MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } },
-            MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } },
-            MenuItem.Separator,
-            MenuItem.Row(Icons.Filled.Share, "Share") {
+        buildList {
+            add(MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() })
+            add(MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } })
+            add(MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } })
+            add(MenuItem.Separator)
+            add(MenuItem.Row(Icons.Filled.Share, "Share") {
                 close()
                 com.grayguava.legato.ui.share.ListShare.shareList(
                     context, c.title, c.browseId,
                     com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")),
                     c.subtitle,
                 )
+            })
+            if (editable) {
+                add(MenuItem.Separator)
+                add(MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete playlist") { close(); deleting = true })
+            }
+        }
+    }
+    // Deleting one of the account's own playlists, after asking.
+    if (deleting && loaded != null) {
+        val name = loaded.title
+        com.grayguava.legato.ui.components.FloatingDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text("Delete \"$name\"?") },
+            text = { Text("The playlist goes from YouTube Music. The songs stay where they are.") },
+            confirmButton = {
+                com.grayguava.legato.ui.components.SheetButton(
+                    "Delete",
+                    tone = com.grayguava.legato.ui.components.SheetTone.Danger,
+                    onClick = {
+                        PlaylistSync.deleteAccountPlaylist(loaded.browseId) { ok ->
+                            deleting = false
+                            if (ok) {
+                                com.grayguava.legato.base.Pills.done("Deleted \"$name\"", context)
+                                onBack()
+                            } else {
+                                com.grayguava.legato.base.Pills.error("Couldn't delete it", context)
+                            }
+                        }
+                    },
+                )
             },
+            dismissButton = { com.grayguava.legato.ui.components.SheetButton("Cancel", onClick = { deleting = false }, closes = true) },
         )
     }
 
@@ -630,7 +673,6 @@ public fun CollectionScreen(
                                     PlaylistHeading(c.title, c.subtitle, c.thumbnailUrl, c.songs, isAlbum)
                                 }
                                 val saved = c != null && savedLists.any { it.browseId == c.browseId }
-                                val own = c?.let { rememberOwnPlaylist(it) }
                                 // Already in the account's library (made there, or saved there): nothing for a plus to add.
                                 val accountLists by com.grayguava.legato.library.LibraryCache.playlists.collectAsState()
                                 val inAccount = own != null || (c != null && accountLists.any { it.browseId?.removePrefix("VL") == c.browseId.removePrefix("VL") })
@@ -648,16 +690,17 @@ public fun CollectionScreen(
                                             )
                                         }
                                     }),
+                                    onShare = own?.let { o -> { o.share() } },
+                                    onAddSongs = if (editable) ({ if (adding) search.close() else search.openAdd() }) else null,
                                     searching = searching,
-                                    onSearch = { if (searching) search.close() else search.open = true },
+                                    onSearch = { if (searching) search.close() else search.openFilter() },
                                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                                 )
                                 if (c != null) {
-                                    // Your own playlist keeps its tools: privacy, sharing your copy.
+                                    // Your own playlist keeps its privacy control; sharing is beside Shuffle now.
                                     if (own != null) com.grayguava.legato.ui.library.ListTools(
                                         c.songs, Modifier.fillMaxWidth().padding(bottom = 16.dp),
                                         // No heart here: the plus beside Play already saves it.
-                                        onShare = { own.share() },
                                         privacy = own.privacy,
                                         onPrivacy = { own.choose() },
                                     )
@@ -673,6 +716,19 @@ public fun CollectionScreen(
                     }
                     if (c == null) {
                         items(8) { SongRowPlaceholder() }
+                    } else if (adding && editable) {
+                        item(key = "addSongs") {
+                            AddSongsResults(addSearch, inList, onAdd = { song ->
+                                PlaylistSync.addToAccountPlaylist(c.browseId, song) { ok ->
+                                    if (ok) {
+                                        com.grayguava.legato.base.Pills.done("Added to ${c.title}", context)
+                                        loader.reload()
+                                    } else {
+                                        com.grayguava.legato.base.Pills.error("Couldn't add it", context)
+                                    }
+                                }
+                            })
+                        }
                     } else {
                         itemsIndexed(shown, key = { i, song -> "$i:${song.videoId}" }) { i, song ->
                             SongListItem(
@@ -696,6 +752,12 @@ public fun CollectionScreen(
                                 },
                                 onPlayNext = { pageActions.playNext(song) },
                                 onAddToQueue = { pageActions.addToQueue(song) },
+                                onRemoveFromPlaylist = if (editable) ({
+                                    PlaylistSync.removeFromAccountPlaylist(c.browseId, song) { ok ->
+                                        if (ok) loader.reload()
+                                        else com.grayguava.legato.base.Pills.error("Couldn't remove it", context)
+                                    }
+                                }) else null,
                             )
                         }
                     }
