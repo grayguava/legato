@@ -809,7 +809,6 @@ private fun settingsSections(
                         "Sync listening history",
                         summary = "YouTube Music needs a signed-in account.",
                         icon = SfIcons.History,
-                        belowStart = 0.dp,
                         below = {
                             PillSegmented(
                                 com.grayguava.legato.settings.ListeningHistoryTarget.entries,
