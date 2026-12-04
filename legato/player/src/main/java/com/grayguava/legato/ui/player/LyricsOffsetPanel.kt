@@ -64,9 +64,14 @@ public fun LyricsOffsetPanel(videoId: String, autoMs: Long, onBack: () -> Unit) 
             color = PanelSecondary, fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 12.dp),
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(-500L to "−0.5", -100L to "−0.1", 100L to "+0.1", 500L to "+0.5").forEach { (step, label) ->
-                PanelButton(label, onClick = { set(ms + step) }, modifier = Modifier.weight(1f))
+        val steps = listOf(-500L to "−0.5", -100L to "−0.1", 100L to "+0.1", 500L to "+0.5")
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            steps.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { (step, label) ->
+                        PanelButton(label, onClick = { set(ms + step) }, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
         if (manual != null) {
