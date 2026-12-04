@@ -37,6 +37,7 @@
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
 - **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
 - Segmented switches take iOS's corner radius, a quarter of their height, instead of a rounder squircle-like shape.
+- Audio quality is picked with a segmented switch on each of Wi-Fi and mobile data, instead of a sheet.
 - Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
 ### Docs
