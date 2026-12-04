@@ -38,6 +38,7 @@
 - **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
 - Segmented switches are pills now: the track and the chosen segment take half the height, so they read as one capsule.
 - Audio quality is picked with a segmented switch on each of Wi-Fi and mobile data, instead of a sheet.
+- The sleep timer is a page of the player's **…** menu now: the countdown, **+5 min** and **Turn off** sit in the panel, instead of rising as a sheet.
 - Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
 ### Docs
