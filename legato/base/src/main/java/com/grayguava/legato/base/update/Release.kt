@@ -15,13 +15,25 @@ import okhttp3.Request
 /** Where the app asks for its newest release. */
 public const val RELEASES_API: String = "https://api.github.com/repos/grayguava/legato/releases/latest"
 
+/** Where one release is asked for, by its tag. */
+private const val RELEASE_TAG_API: String = "https://api.github.com/repos/grayguava/legato/releases/tags/"
+
 /** A file a release carries: the name it was uploaded under and where to get it. */
 @Serializable
 public data class ReleaseFile(val name: String, val url: String, val bytes: Long = 0L)
 
-/** One published release: its version and every file it carries. */
+/**
+ * One published release: its version, every file it carries, and the notes it
+ * published. The notes are empty for a release whose body was left blank, and
+ * for one stored by a build that didn't keep them.
+ */
 @Serializable
-public data class Release(val tag: String, val version: String, val files: List<ReleaseFile>)
+public data class Release(
+    val tag: String,
+    val version: String,
+    val files: List<ReleaseFile>,
+    val body: String = "",
+)
 
 private val json = Json { ignoreUnknownKeys = true }
 
@@ -37,7 +49,8 @@ public fun parseRelease(answer: String): Release? {
         val bytes = asset.long("size")
         ReleaseFile(name, url, bytes)
     }
-    return Release(tag = tag, version = tag.removePrefix("v"), files = files)
+    val body = root.string("body").orEmpty()
+    return Release(tag = tag, version = tag.removePrefix("v"), files = files, body = body)
 }
 
 private fun JsonObject.string(key: String): String? = runCatching { get(key)?.jsonPrimitive?.contentOrNull }.getOrNull()
@@ -172,6 +185,35 @@ public suspend fun fetchLatestRelease(url: String = RELEASES_API): ReleaseLookup
 
 /** Github's answer for one release is about 12 KB; anything near a megabyte is not that. */
 private const val MAX_ANSWER = 1_048_576L
+
+/**
+ * The notes [version] published, read from its own release page. Null when
+ * GitHub has no such release, or the call didn't finish; a caller with a cached
+ * copy keeps it for that second case. Notes can be edited after a release, so
+ * this is asked again on the first launch of the version rather than trusted
+ * from the download.
+ */
+public suspend fun fetchReleaseNotes(version: String): String? = withContext(Dispatchers.IO) {
+    for (tag in listOf("v$version", version)) {
+        val request = Request.Builder()
+            .url(RELEASE_TAG_API + tag)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .build()
+        val body = try {
+            Http.client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful || response.body.contentLength() > MAX_ANSWER) return@use null
+                parseRelease(response.body.string())?.body?.takeIf { it.isNotBlank() }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (body != null) return@withContext body
+    }
+    null
+}
 
 /** The checksum file a release published. Null when the call fails. */
 public suspend fun fetchChecksum(url: String): String? = runCatching { Http.text(url, limit = 16_384) }.getOrNull()
