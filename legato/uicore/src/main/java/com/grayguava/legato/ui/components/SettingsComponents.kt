@@ -203,8 +203,9 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            // 30% of the height, so the track and the pill inside it read as one iOS control.
-            .clip(RoundedCornerShape(14.4f.dp))
+            // iOS keeps a control's corners at 8pt of 32, a quarter of the height,
+            // not the rounder shape a pill would take.
+            .clip(RoundedCornerShape(12.dp))
             .background(c.surfaceContainer)
             .padding(3.dp),
     ) {
@@ -229,7 +230,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
                 .offset { IntOffset(x.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(12.6f.dp))
+                .clip(RoundedCornerShape(10.5f.dp))
                 .background(c.onSurface.copy(alpha = 0.18f)),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
@@ -239,7 +240,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.6f.dp))
+                        .clip(RoundedCornerShape(10.5f.dp))
                         .selectable(selected = i == index, role = Role.RadioButton) { onSelect(option) },
                     contentAlignment = Alignment.Center,
                 ) {
