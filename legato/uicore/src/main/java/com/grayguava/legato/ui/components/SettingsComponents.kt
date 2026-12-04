@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -203,9 +204,9 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            // iOS keeps a control's corners at 8pt of 32, a quarter of the height,
-            // not the rounder shape a pill would take.
-            .clip(RoundedCornerShape(12.dp))
+            // A pill: the corners take half the height, so the track and the
+            // chosen segment read as one capsule.
+            .clip(CircleShape)
             .background(c.surfaceContainer)
             .padding(3.dp),
     ) {
@@ -230,7 +231,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
                 .offset { IntOffset(x.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(10.5f.dp))
+                .clip(CircleShape)
                 .background(c.onSurface.copy(alpha = 0.18f)),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
@@ -240,7 +241,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.5f.dp))
+                        .clip(CircleShape)
                         .selectable(selected = i == index, role = Role.RadioButton) { onSelect(option) },
                     contentAlignment = Alignment.Center,
                 ) {
