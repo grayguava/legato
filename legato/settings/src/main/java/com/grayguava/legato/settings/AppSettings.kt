@@ -338,6 +338,10 @@ public data class UpdateSettings(
     val lastCheckedAt: Long = 0L,
     /** The newer release the last look found, kept so a restart needn't ask again. */
     val found: Release? = null,
+    /** The version this app last started on, so a launch after an update can be told from a fresh install. */
+    val lastRunVersion: String = "",
+    /** The version whose notes are waiting to be shown; cleared once they are, kept across launches until then. */
+    val pendingNotesVersion: String = "",
 )
 
 @Serializable

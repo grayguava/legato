@@ -2,12 +2,15 @@ package com.grayguava.legato.ui.update
 
 import android.content.Context
 import android.os.Build
+import com.grayguava.legato.base.update.NotesSection
 import com.grayguava.legato.base.update.Release
 import com.grayguava.legato.base.update.ReleaseFile
 import com.grayguava.legato.base.update.ReleaseLookup
 import com.grayguava.legato.base.update.apkFor
 import com.grayguava.legato.base.update.fetchLatestRelease
+import com.grayguava.legato.base.update.fetchReleaseNotes
 import com.grayguava.legato.base.update.isNewerVersion
+import com.grayguava.legato.base.update.parseReleaseNotes
 import com.grayguava.legato.base.update.versionCodeOf
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.BuildConfig
@@ -68,6 +71,13 @@ public object UpdateStore {
     /** Whether a newer release is known, whether or not its offer was put off: the dot on the account button. */
     public val waiting: StateFlow<Boolean> = _waiting.asStateFlow()
 
+    /** A release's notes, waiting to be read after the update that brought them. */
+    public data class WhatsNew(val version: String, val sections: List<NotesSection>)
+
+    private val _whatsNew = MutableStateFlow<WhatsNew?>(null)
+    /** The first launch of a new version, once its notes are in hand; null when there is nothing to show. */
+    public val whatsNew: StateFlow<WhatsNew?> = _whatsNew.asStateFlow()
+
     /** Restores the last look's result and looks again at startup, when the setting allows it. */
     public fun start(context: Context) {
         if (app != null) return
@@ -76,6 +86,8 @@ public object UpdateStore {
         scope.launch {
             ApkCache.prune(appContext, BuildConfig.VERSION_NAME)
             restore(appContext)
+            markLaunch()
+            loadNotes(appContext)
             val updates = AppSettings.updates.value
             if (updates.checkOnStartup && System.currentTimeMillis() - updates.lastCheckedAt > LOOK_EVERY_MS) {
                 look(appContext, quiet = true)
@@ -142,6 +154,14 @@ public object UpdateStore {
         AppSettings.updateUpdates { it.copy(postponedVersion = versionCodeOf(release.version)) }
     }
 
+    /** Closes the what's-new popup and settles this version's notes for good. */
+    public fun dismissWhatsNew() {
+        val version = _whatsNew.value?.version ?: return
+        _whatsNew.value = null
+        AppSettings.updateUpdates { it.copy(pendingNotesVersion = "") }
+        app?.let { ApkCache.deleteNotes(it, version) }
+    }
+
     /** Deletes the downloaded apks, putting a ready install back to "Download". */
     public fun clearCache(context: Context) {
         if (_phase.value is UpdatePhase.Downloading) return
@@ -150,8 +170,43 @@ public object UpdateStore {
         _phase.value = UpdatePhase.Available(ready.release, ready.apk)
     }
 
-    private fun restore(context: Context) {
-        val found = AppSettings.updates.value.found ?: return
+    /**
+     * Notes that this launch follows an update rather than a fresh install.
+     * The version stays pending until its notes have been shown, so a launch
+     * with no connection asks again next time.
+     */
+    private fun markLaunch() {
+        val settings = AppSettings.updates.value
+        val current = BuildConfig.VERSION_NAME
+        if (settings.lastRunVersion == current) return
+        val updated = settings.lastRunVersion.isNotEmpty() && !BuildConfig.DEBUG
+        AppSettings.updateUpdates {
+            it.copy(
+                lastRunVersion = current,
+                pendingNotesVersion = if (updated) current else it.pendingNotesVersion,
+            )
+        }
+    }
+
+    /** Reads the pending version's notes, from its release page when it can, then the cache. */
+    private suspend fun loadNotes(context: Context) {
+        val version = AppSettings.updates.value.pendingNotesVersion
+        if (version.isEmpty()) return
+        val cached = ApkCache.readNotes(context, version)
+        // Asked again even when cached: notes are sometimes edited after a release,
+        // and the cache is what a launch without a connection falls back to.
+        val fresh = fetchReleaseNotes(version)
+        if (fresh != null) ApkCache.writeNotes(context, version, fresh)
+        val body = fresh ?: cached ?: return
+        val sections = parseReleaseNotes(body)
+        if (sections.isEmpty()) {
+            AppSettings.updateUpdates { it.copy(pendingNotesVersion = "") }
+            return
+        }
+        _whatsNew.value = WhatsNew(version, sections)
+    }
+
+    private fun restore(context: Context) {        val found = AppSettings.updates.value.found ?: return
         if (!isNewerVersion(found.version, BuildConfig.VERSION_NAME)) return
         _waiting.value = true
         val apk = found.apkFor(Build.SUPPORTED_ABIS.toList()) ?: run {
@@ -193,6 +248,8 @@ public object UpdateStore {
             return
         }
         AppSettings.updateUpdates { it.copy(found = release) }
+        // Kept beside the apk, so the first launch of it has the notes even offline.
+        if (release.body.isNotBlank()) ApkCache.writeNotes(context, release.version, release.body)
         _waiting.value = true
         val apk = release.apkFor(Build.SUPPORTED_ABIS.toList()) ?: run {
             _phase.value = UpdatePhase.Failed(UpdateError.NO_APK, release)

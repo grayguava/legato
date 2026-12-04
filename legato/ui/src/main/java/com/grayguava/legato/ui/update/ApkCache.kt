@@ -71,8 +71,9 @@ public sealed interface DownloadResult {
 }
 
 /**
- * The apks the update check keeps on disk: one file per release and
- * architecture, named as the release named it, so a retry costs no data.
+ * The apks and release notes the update check keeps on disk: one file per
+ * release and architecture, named as the release named it, so a retry costs no
+ * data. Notes wait beside the apk until they have been shown.
  */
 public object ApkCache {
     private const val FOLDER = "update_apks"
@@ -83,6 +84,9 @@ public object ApkCache {
     /** The version a cached apk's name carries, whatever separators the release put around it. */
     private val VERSION_IN_NAME = Regex("""(\d+)\.(\d+)\.(\d+)""")
 
+    /** The prefix a cached release's notes go under; the version follows it. */
+    private const val NOTES_PREFIX = "notes-"
+
     /** The installed name every published release carries; a debug build adds `.debug` to its own. */
     private const val RELEASE_PACKAGE = "com.grayguava.legato"
 
@@ -92,25 +96,45 @@ public object ApkCache {
     /** Where [apk] of [release] is kept, whether or not it has been downloaded yet. */
     public fun file(context: Context, apk: ReleaseFile): File = File(directory(context), apk.name)
 
-    /** Every apk the cache holds, in bytes. */
+    /** Every apk and notes file the cache holds, in bytes. */
     public fun usedBytes(context: Context): Long =
         directory(context).listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
-    /** Deletes every apk the cache holds. A download in flight is left to fail on its own. */
+    /** Deletes every apk and notes file the cache holds. A download in flight is left to fail on its own. */
     public fun clear(context: Context) {
         directory(context).listFiles()?.forEach { it.delete() }
+    }
+
+    /** Where [version]'s notes wait, whether or not they have been read yet. */
+    public fun notesFile(context: Context, version: String): File = File(directory(context), "$NOTES_PREFIX$version.md")
+
+    /** Keeps [body] as [version]'s notes, replacing any earlier copy. */
+    public fun writeNotes(context: Context, version: String, body: String) {
+        directory(context).mkdirs()
+        runCatching { notesFile(context, version).writeText(body) }
+    }
+
+    /** [version]'s notes as they were kept, or null when none were. */
+    public fun readNotes(context: Context, version: String): String? =
+        notesFile(context, version).takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
+
+    /** Drops [version]'s notes once they have been shown. */
+    public fun deleteNotes(context: Context, version: String) {
+        notesFile(context, version).delete()
     }
 
     /**
      * Deletes apks of [installedVersion] or older. Called at startup so the
      * file from the update just installed doesn't sit in the cache for months.
+     * Its notes stay until they have been shown; an older version's notes go.
      */
     public fun prune(context: Context, installedVersion: String) {
         val installed = versionCodeOf(installedVersion)
         directory(context).listFiles()?.forEach { file ->
             val version = VERSION_IN_NAME.find(file.name)?.value?.let(::versionCodeOf) ?: 0
-            // A file whose name holds no version stays: it isn't ours to judge.
-            if (version != 0 && version <= installed) file.delete()
+            if (version == 0) return@forEach
+            val notes = file.name.startsWith(NOTES_PREFIX)
+            if (if (notes) version < installed else version <= installed) file.delete()
         }
     }
 

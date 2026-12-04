@@ -744,6 +744,13 @@ public fun AppRoot(vm: PlayerViewModel) {
             CompositionLocalProvider(LocalBackdrop provides backdrop.takeIf { sampled }) {
                 menuLayer.panel?.invoke()
             }
+            // The first launch of a new version says what changed, once.
+            val whatsNew by com.grayguava.legato.ui.update.UpdateStore.whatsNew.collectAsState()
+            whatsNew?.let { news ->
+                com.grayguava.legato.ui.components.WhatsNewDialog(news.version, news.sections) {
+                    com.grayguava.legato.ui.update.UpdateStore.dismissWhatsNew()
+                }
+            }
         }
     }
 }

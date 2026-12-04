@@ -159,10 +159,10 @@ internal fun UpdatesPage() {
         GroupLabel("Downloads")
         GroupCard {
             ClearDangerRow(
-                title = "Clear APK cache",
+                title = "Clear update cache",
                 summary = "Using ${size(cacheBytes)}",
                 confirmLabel = "Clear cache",
-                whatGoes = "The downloaded update apk goes back to free space. Nothing else changes.",
+                whatGoes = "The downloaded update and its release notes go back to free space. Nothing else changes.",
                 onClear = {
                     UpdateStore.clearCache(context)
                     cacheBytes = 0L
