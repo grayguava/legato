@@ -73,24 +73,6 @@ import com.grayguava.legato.ui.components.MenuRow
 import com.grayguava.legato.ui.components.SheetButton
 import kotlinx.coroutines.delay
 
-/** Opens [AddSongsSheet]; for a playlist made in the app. */
-@Composable
-public fun AddSongsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .height(44.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .clickable {  onClick() }
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Add songs", style = MaterialTheme.typography.labelLarge)
-    }
-}
-
 /**
  * Find songs and put them in the playlist [playlistId]: a search box, and
  * while it's empty, what was played lately. Each song has a + that turns
@@ -247,12 +229,11 @@ private fun ListHeart(saved: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The row under a list's Play and Shuffle: download it all, and for the app's own playlists, add songs. */
+/** The row under a list's Play and Shuffle: download it all, and for the app's own playlists, share it. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 public fun ListTools(
     songs: List<Song>,
-    onAddSongs: (() -> Unit)?,
     modifier: Modifier = Modifier,
     /** Whether the list's heart is on; null shows no heart (the app's own playlists). */
     saved: Boolean? = null,
@@ -265,7 +246,6 @@ public fun ListTools(
     androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (saved != null) ListHeart(saved, onSave)
         if (onPrivacy != null) com.grayguava.legato.ui.components.PrivacyButton(privacy, onPrivacy)
-        if (onAddSongs != null) AddSongsButton(onAddSongs)
         if (onShare != null) RoundToolButton(Icons.Rounded.Share, "Share", onShare)
     }
 }

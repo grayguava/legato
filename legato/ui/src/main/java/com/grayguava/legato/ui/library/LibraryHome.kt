@@ -802,7 +802,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val tools: @Composable (Modifier) -> Unit = { modifier ->
         ListTools(
             songs,
-            onAddSongs = { adding = true },
             onShare = share,
             modifier = modifier,
             privacy = playlist.privacy,
@@ -895,6 +894,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         onShuffle = { actions.playAll(shown, 0, true, playlist.name) },
                         onSmartShuffle = { actions.smartShuffle(shown, playlist.name) },
                         onSave = null,
+                        onAddSongs = { adding = true },
                         modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp))
                     // The same row of tools as a YouTube Music playlist's page.
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))

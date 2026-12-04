@@ -35,6 +35,7 @@
 - Sorting a local playlist, and its **…** menu, open the app's own glass panel beside the button; Playlists > See all sorts the same way.
 - Home drops a shelf whose cards already all appear in a wider one, so Charts' Languages row no longer repeats Featured playlists for you; the wider shelf keeps its extra charts.
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
+- A local playlist's **Add songs** is a glass button beside **Play**, where a YouTube Music playlist keeps its save and search, instead of a pill under the controls.
 - **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
 - Segmented switches are pills now: the track and the chosen segment take half the height, so they read as one capsule.
 - Audio quality is picked with a segmented switch on each of Wi-Fi and mobile data, instead of a sheet.

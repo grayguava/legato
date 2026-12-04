@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -406,7 +407,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
     }
 }
 
-/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to save and search the list. */
+/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to save, search and add songs. */
 @Composable
 internal fun ListPlayRow(
     enabled: Boolean,
@@ -420,6 +421,8 @@ internal fun ListPlayRow(
     /** Whether the list is being searched; null leaves the search button off. */
     searching: Boolean? = null,
     onSearch: (() -> Unit)? = null,
+    /** For the app's own playlists: adds songs to it, beside Play. */
+    onAddSongs: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -436,6 +439,12 @@ internal fun ListPlayRow(
                 Spacer(Modifier.width(8.dp))
                 Text("Play", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             }
+        }
+        if (onAddSongs != null) Box(
+            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onAddSongs),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add songs", tint = colors.onSurface)
         }
         if (onSave != null) Box(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onSave),
@@ -630,7 +639,7 @@ public fun CollectionScreen(
                                 if (c != null) {
                                     // Your own playlist keeps its tools: privacy, sharing your copy.
                                     if (own != null) com.grayguava.legato.ui.library.ListTools(
-                                        c.songs, onAddSongs = null, Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                                        c.songs, Modifier.fillMaxWidth().padding(bottom = 16.dp),
                                         // No heart here: the plus beside Play already saves it.
                                         onShare = { own.share() },
                                         privacy = own.privacy,
