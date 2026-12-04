@@ -20,12 +20,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +47,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.audio.playback.SleepTimer
@@ -62,8 +59,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val MINUTES = listOf(15, 30, 45, 60, 90)
-private val PanelInk = Color.White.copy(alpha = 0.92f)
-private val PanelSecondary = Color.White.copy(alpha = 0.60f)
 
 /**
  * The sleep timer as a page of the player's menu: while a timer runs, a ring
@@ -89,26 +84,7 @@ public fun SleepTimerPanel(onBack: () -> Unit, onPicked: () -> Unit) {
     }
 
     // The back button, in the same round tile the menu puts Share in.
-    Row(
-        Modifier.fillMaxWidth().height(60.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val backInteraction = remember { MutableInteractionSource() }
-        val backPressed by backInteraction.collectIsPressedAsState()
-        Box(
-            Modifier.size(36.dp).clip(CircleShape)
-                .background(if (backPressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
-                .clickable(interactionSource = backInteraction, indication = null, role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) { Icon(SfIcons.Back, "Back", tint = PanelInk, modifier = Modifier.size(26.dp)) }
-    }
-    Text(
-        "Sleep timer",
-        Modifier.fillMaxWidth().padding(bottom = 10.dp),
-        color = PanelInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
-        textAlign = TextAlign.Center,
-    )
+    MenuPageHeader("Sleep timer", onBack)
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         AnimatedVisibility(
@@ -205,23 +181,6 @@ private fun Running(state: SleepTimer.State, still: Boolean, onAdd: () -> Unit, 
             }
         }
     }
-}
-
-/** A small capsule action inside the panel, in the menu's own white-on-charcoal inks. */
-@Composable
-private fun PanelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false) {
-    val scheme = MaterialTheme.colorScheme
-    val ink = if (danger) scheme.error else PanelInk
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    Box(
-        modifier
-            .height(34.dp)
-            .clip(CircleShape)
-            .background(if (danger) scheme.error.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.12f))
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
 
 /** One duration as a menu row: the label, and a tick once it is the one picked. */
