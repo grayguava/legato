@@ -47,6 +47,7 @@
 - A playlist that lives only on your YouTube Music account is editable in the app now: **Share** sits beside **Shuffle**, **Add songs** beside **Play**, a long press on a song takes it out, and **Delete playlist** is in the **…** menu.
 - **Sync listening history** is a two-way switch in Settings, right on its row, instead of a sheet with two choices.
 - Sharing lyrics opens the app's own popup now: the card as it will look, a **Story** / **Card** switch, and **Save**, **Share** and **Close** in one place. Pick the lines on the lyrics page first.
+- Sharing your Replay opens the app's own popup now too, with the card as it will be sent and **Save**, **Share** and **Close** in one place.
 - Segmented switches are pills now: the track and the chosen segment take half the height, so they read as one capsule.
 - Audio quality is picked with a segmented switch on each of Wi-Fi and mobile data, instead of a sheet.
 - The sleep timer is a page of the player's **…** menu now: the countdown, **+5 min** and **Turn off** sit in the panel, instead of rising as a sheet.
