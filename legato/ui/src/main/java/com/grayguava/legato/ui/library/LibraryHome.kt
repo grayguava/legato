@@ -274,18 +274,18 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         }
         item {
             // The collections as a 2x2 grid: hairlines inside only, no fill, no outer border.
-            Column {
+            Column(Modifier.padding(top = 12.dp)) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                    CollectionCell(SfIcons.ThinChart, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
+                    CollectionCell(SfIcons.ThinRepeat, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
                     VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
                     CollectionCell(SfIcons.ThinHistory, "Recents", "Recently played", Modifier.weight(1f)) { nav.history() }
                 }
                 HorizontalDivider(thickness = 0.5.dp)
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                    CollectionCell(SfIcons.ThinSmartphone, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
+                    CollectionCell(SfIcons.ThinFolderFill, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
                     if (library.showCachedSongs) {
                         VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
-                        CollectionCell(SfIcons.ThinStorage, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
+                        CollectionCell(SfIcons.ThinExternalDrive, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
                     } else {
                         Spacer(Modifier.weight(1f))
                     }

@@ -42,6 +42,7 @@ import com.composables.sfsymbols.monochrome.SFDropHalffull
 import com.composables.sfsymbols.monochrome.SFSliderVertical3
 import com.composables.sfsymbols.monochrome.SFLine3HorizontalDecreaseCircle
 import com.composables.sfsymbols.monochrome.SFFolder
+import com.composables.sfsymbols.monochrome.SFFolderFill
 import com.composables.sfsymbols.monochrome.SFForwardEnd
 import com.composables.sfsymbols.monochrome.SFGaugeWithDotsNeedle67percent
 import com.composables.sfsymbols.monochrome.SFGear
@@ -77,6 +78,7 @@ import com.composables.sfsymbols.monochrome.SFMoonZzz
 import com.composables.sfsymbols.monochrome.SFPauseFill
 import com.composables.sfsymbols.monochrome.SFPlayFill
 import com.composables.sfsymbols.monochrome.SFRadio
+import com.composables.sfsymbols.monochrome.SFRepeat
 import com.composables.sfsymbols.monochrome.SFServerRack
 import com.composables.sfsymbols.monochrome.SFSquareAndArrowUp
 import com.composables.sfsymbols.monochrome.SFSparkles
@@ -85,6 +87,7 @@ import com.composables.sfsymbols.monochrome.SFRectanglePortraitAndArrowForward
 import com.composables.sfsymbols.monochrome.SFRectangleSplit2x1
 import com.composables.sfsymbols.monochrome.SFStar
 import com.composables.sfsymbols.monochrome.SFInternaldrive
+import com.composables.sfsymbols.monochrome.SFExternaldrive
 import com.composables.sfsymbols.monochrome.SFHifispeaker
 import com.composables.sfsymbols.monochrome.SFIpad
 import com.composables.sfsymbols.monochrome.SFTextformat
@@ -137,6 +140,7 @@ public object SfIcons {
     val Equalizer: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSliderVertical3) }
     val Filter: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLine3HorizontalDecreaseCircle) }
     val Folder: ImageVector by lazy { bold(SfSymbols.Monochrome.SFFolder) }
+    val FolderFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFFolderFill) }
     val Forward: ImageVector by lazy { bold(SfSymbols.Monochrome.SFForwardEnd) }
     val ForwardFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFForwardFill) }
     val Gauge: ImageVector by lazy { bold(SfSymbols.Monochrome.SFGaugeWithDotsNeedle67percent) }
@@ -171,6 +175,7 @@ public object SfIcons {
     val PlayFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlayFill) }
     val Plus: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlus) }
     val Quality: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmarkSeal) }
+    val Repeat: ImageVector by lazy { bold(SfSymbols.Monochrome.SFRepeat) }
     val Restart: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowClockwise) }
     val Safari: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSafari) }
     val SafariFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSafariFill) }
@@ -189,6 +194,7 @@ public object SfIcons {
     val PlayNext: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTextInsert) }
     val SleepTimer: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMoonZzz) }
     val Storage: ImageVector by lazy { bold(SfSymbols.Monochrome.SFInternaldrive) }
+    val ExternalDrive: ImageVector by lazy { bold(SfSymbols.Monochrome.SFExternaldrive) }
     val Surround: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHifispeaker) }
     val Tablet: ImageVector by lazy { bold(SfSymbols.Monochrome.SFIpad) }
     val TextFormat: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTextformat) }
@@ -311,6 +317,9 @@ public object SfIcons {
     }
 
     val ThinHeartFill: ImageVector by lazy { thin(SfSymbols.Monochrome.SFHeartFill) }
+    val ThinFolderFill: ImageVector by lazy { thin(SfSymbols.Monochrome.SFFolderFill) }
+    val ThinRepeat: ImageVector by lazy { thin(SfSymbols.Monochrome.SFRepeat) }
+    val ThinExternalDrive: ImageVector by lazy { thin(SfSymbols.Monochrome.SFExternaldrive) }
     val ThinChart: ImageVector by lazy { thin(SfSymbols.Monochrome.SFChartBar) }
     val ThinHistory: ImageVector by lazy { thin(SfSymbols.Monochrome.SFClockArrowTriangleheadCounterclockwiseRotate90) }
     val ThinSmartphone: ImageVector by lazy { thin(SfSymbols.Monochrome.SFSmartphone) }
