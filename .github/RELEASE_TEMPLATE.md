@@ -41,7 +41,7 @@
 - A local playlist's controls now match a YouTube Music playlist's: **Share**, **Shuffle**, **Play**, **Add songs** and **Search** in one row.
 - **Add songs** and **Search** share the same field under the controls: one looks for songs to add, the other looks through the list. **Add songs** also works before the playlist has any songs.
 - Library's collections sit in a border-only 2x2 grid over a hairline: Replay, Recents, On this phone and Cached songs.
-- Library's playlists are cards now: **New playlist** and **Liked Music** lead the grid, six playlists show on Library itself, and **See all** appears only past six.
+- Library's playlists are cards now: **New playlist** and **Liked Music** lead the grid, three playlists show on Library itself, and **See all playlists** is the fourth card when there are more.
 - Naming a playlist, new or renamed, uses a filled field inside the popup, with the keyboard already up.
 - Every popup's title now sits above a hairline, with its own space, matching the line above the buttons.
 - The privacy note in the new-playlist popup is centred and quieter, so it reads as a hint rather than another setting.
