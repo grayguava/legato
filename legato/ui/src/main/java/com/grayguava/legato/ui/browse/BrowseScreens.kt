@@ -599,15 +599,17 @@ public fun CollectionScreen(
             add(MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } })
-            add(MenuItem.Separator)
-            add(MenuItem.Row(Icons.Filled.Share, "Share") {
-                close()
-                com.grayguava.legato.ui.share.ListShare.shareList(
-                    context, c.title, c.browseId,
-                    com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")),
-                    c.subtitle,
-                )
-            })
+            if (!isLikedPage) {
+                add(MenuItem.Separator)
+                add(MenuItem.Row(Icons.Filled.Share, "Share") {
+                    close()
+                    com.grayguava.legato.ui.share.ListShare.shareList(
+                        context, c.title, c.browseId,
+                        com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")),
+                        c.subtitle,
+                    )
+                })
+            }
             if (editable) {
                 add(MenuItem.Separator)
                 add(MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete playlist") { close(); deleting = true })

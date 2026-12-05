@@ -671,12 +671,16 @@ public fun collectionMenu(list: MenuList, onDismiss: () -> Unit = {}): List<Menu
     val actions = LocalCollectionMenu.current
     val context = LocalContext.current
     val kind = if (list.type == BrowseType.ALBUM) "album" else "playlist"
+    // Liked Music is a personal list, not a shareable collection.
+    val liked = list.type == BrowseType.PLAYLIST && list.browseId.removePrefix("VL") == "LM"
     return buildList {
-        add(MenuItem.Tile(SfIcons.Share, "Share") {
-            onDismiss()
-            ListShare.shareList(context, list.title, list.browseId, listOf(list.thumbnailUrl), list.subtitle)
-        })
-        add(MenuItem.Separator)
+        if (!liked) {
+            add(MenuItem.Tile(SfIcons.Share, "Share") {
+                onDismiss()
+                ListShare.shareList(context, list.title, list.browseId, listOf(list.thumbnailUrl), list.subtitle)
+            })
+            add(MenuItem.Separator)
+        }
         if (actions != null) {
             add(MenuItem.Row(SfIcons.PlayNext, "Play next") { onDismiss(); actions.playNext(list.browseId) })
             add(MenuItem.Row(SfIcons.DragHandle, "Add to queue") { onDismiss(); actions.addToQueue(list.browseId) })
@@ -694,12 +698,16 @@ public fun homeCollectionMenu(list: MenuList, onDismiss: () -> Unit = {}): List<
     val saved by LibraryStore.savedLists.collectAsState()
     val isSaved = saved.any { it.browseId == list.browseId }
     val kind = if (list.type == BrowseType.ALBUM) "album" else "playlist"
+    // Liked Music is a personal list, not a shareable collection.
+    val liked = list.type == BrowseType.PLAYLIST && list.browseId.removePrefix("VL") == "LM"
     return buildList {
-        add(MenuItem.Tile(SfIcons.Share, "Share") {
-            onDismiss()
-            ListShare.shareList(context, list.title, list.browseId, listOf(list.thumbnailUrl), list.subtitle)
-        })
-        add(MenuItem.Separator)
+        if (!liked) {
+            add(MenuItem.Tile(SfIcons.Share, "Share") {
+                onDismiss()
+                ListShare.shareList(context, list.title, list.browseId, listOf(list.thumbnailUrl), list.subtitle)
+            })
+            add(MenuItem.Separator)
+        }
         if (actions != null) {
             add(MenuItem.Row(SfIcons.PlayFill, "Play") { onDismiss(); actions.play(list.browseId, list.title, false) })
             add(MenuItem.Row(SfIcons.PlayNext, "Play next") { onDismiss(); actions.playNext(list.browseId) })
