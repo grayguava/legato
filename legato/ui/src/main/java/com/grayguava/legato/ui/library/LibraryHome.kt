@@ -105,7 +105,6 @@ import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
-import com.grayguava.legato.ui.components.PlaylistCover
 import com.grayguava.legato.ui.components.PrivacyDialog
 import com.grayguava.legato.ui.components.PrivacyMeaning
 import com.grayguava.legato.ui.components.PrivateShareDialog
@@ -334,7 +333,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) {
                             // The account's own Liked Music card when there is one;
                             // otherwise the same thumb card over the local list.
-                            if (likedRow != null) PlaylistCard(likedRow) else LikedCard(liked.map { it.thumbnailUrl }, liked.size, nav.liked)
+                            if (likedRow != null) PlaylistCard(likedRow) else LikedCard(liked.size, nav.liked)
                         }
                     }
                 }
@@ -504,22 +503,12 @@ private fun NewPlaylistCard(signedIn: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Liked Music as a card, styled like the account's thumb card: liked artwork, thumb when there is none. */
+/** Liked Music as a card, in the purple running into pink, thumb like the account's own. */
 @Composable
-private fun LikedCard(thumbnails: List<String?>, count: Int, onClick: () -> Unit) {
-    val subtitle = when (count) {
-        0 -> "Auto playlist"
-        1 -> "1 song"
-        else -> "$count songs"
-    }
-    LibraryCard("Liked Music", subtitle, onClick) {
-        val thumbs = thumbnails.filterNotNull()
-        if (thumbs.isNotEmpty()) {
-            PlaylistCover("Liked Music", thumbs, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
-        } else {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
-            Icon(SfIcons.ThinHandThumbsUpFill, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+private fun LikedCard(count: Int, onClick: () -> Unit) {
+    LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE)))))
+        Icon(SfIcons.ThinHandThumbsUpFill, null, Modifier.size(56.dp), tint = Color.White)
     }
 }
 
