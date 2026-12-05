@@ -772,7 +772,6 @@ private fun settingsSections(
                         "Recommendations",
                         summary = "Whose picks autoplay adds and Home's \"Because you played\" shows. Songs still play from YouTube Music.",
                         icon = SfIcons.Sparkles,
-                        belowStart = 0.dp,
                         below = {
                             PillSegmented(
                                 Recommender.entries,
@@ -878,7 +877,6 @@ private fun settingsSections(
                             else "Needs Android 13 or newer; this phone draws the dynamic blur instead"
                         },
                         icon = SfIcons.Sparkles,
-                        belowStart = 0.dp,
                         below = {
                             PillSegmented(
                                 listOf(GlassMode.STATIC, GlassMode.DEFAULT, GlassMode.LIQUID),
