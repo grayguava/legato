@@ -85,7 +85,8 @@ public object LyricCard {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val image = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val square = cover?.let(ShareCard::centerSquare)
-        val tone = square?.let(::averageColour) ?: Color.rgb(70, 60, 90)
+        // No cover to wash from: stay neutral charcoal, never an invented colour.
+        val tone = square?.let(::averageColour) ?: Color.rgb(38, 38, 40)
 
         // The background: the cover's colour at the top, deepening to near black.
         paint.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(shade(tone, 0.55f), shade(tone, 0.28f), Color.rgb(14, 12, 14)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
