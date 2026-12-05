@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -180,13 +181,13 @@ public object LyricCard {
 }
 
 /**
- * Shares lines of a song as a lyric card. With [pickable], tap up to
- * [LyricCard.MAX_LINES] of [lines] first (starting from [startAt]); without,
+ * Shares lines of a song as a lyric card, in a popup. With [pickable], tap up
+ * to [LyricCard.MAX_LINES] of [lines] first (starting from [startAt]); without,
  * [lines] are already the chosen ones. Then see the card, switch it to a
  * story, save it, or share it. Only the picture goes out, no text with it.
  */
 @Composable
-public fun LyricCardSheet(song: Song, lines: List<String>, startAt: Int, onDismiss: () -> Unit, pickable: Boolean = true) {
+public fun LyricCardPopup(song: Song, lines: List<String>, startAt: Int, onDismiss: () -> Unit, pickable: Boolean = true) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picked = remember {
@@ -224,7 +225,7 @@ public fun LyricCardSheet(song: Song, lines: List<String>, startAt: Int, onDismi
             picked.isEmpty() -> "Tap the lines to put on the card"
             else -> "${picked.size} of ${LyricCard.MAX_LINES} lines picked"
         },
-        startExpanded = !pickable,
+        centered = true,
         actions = {
             SheetButton(
                 "Save",
@@ -273,7 +274,7 @@ public fun LyricCardSheet(song: Song, lines: List<String>, startAt: Int, onDismi
             onClick = {  story = !story },
         )
         if (pickable) {
-            LazyColumn(Modifier.weight(1f, fill = false).padding(top = 4.dp), state = list) {
+            LazyColumn(Modifier.heightIn(max = 320.dp).padding(top = 4.dp), state = list) {
                 itemsIndexed(lines) { i, line ->
                     val on = i in picked
                     val full = !on && picked.size >= LyricCard.MAX_LINES

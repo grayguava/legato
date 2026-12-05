@@ -218,6 +218,7 @@ public fun FloatingCard(
         val windowFrost = FrostBehind(enabled = blurring, standIn = frost != Frost.FAILED)
         val frosted = windowFrost || frost == Frost.READY
         val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
+        val hairline = if (dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.14f)
         val iosFill = if (dark) Color(0xFF1C1C1E).copy(alpha = if (frosted) 0.72f else 0.96f)
                       else Color(0xFFF2F2F2).copy(alpha = if (frosted) 0.78f else 0.98f)
         val shown by animateFloatAsState(
@@ -457,7 +458,7 @@ public fun FloatingCard(
                             )
                         }
                         if (title != null) {
-                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = if (centered) 14.dp else 4.dp, bottom = if (centered) 12.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (icon != null) {
                                     Box(
                                         Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
@@ -480,6 +481,8 @@ public fun FloatingCard(
                                     ) { Icon(Icons.Rounded.Close, "Close", Modifier.size(17.dp)) }
                                 }
                             }
+                            // A popup's header closes with the same hairline as an alert's.
+                            if (centered) Box(Modifier.fillMaxWidth().height(0.5.dp).background(hairline))
                         } else {
                             Spacer(Modifier.size(4.dp))
                         }

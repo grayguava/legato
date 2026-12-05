@@ -134,7 +134,7 @@ public fun LyricsView(
     controlsVisible: Boolean = true,
 ) {
     // The song and its lines as they were when sharing began, so a song
-    // change while the sheet is open can't mix one song's words with another's.
+    // change while the popup is open can't mix one song's words with another's.
     var sharing by remember { mutableStateOf<Pair<com.grayguava.legato.base.model.Song, List<String>>?>(null) }
     var shareStartAt by remember { mutableStateOf(-1) }
     // Synced lines picked for a lyric card, by index; picking starts with a
@@ -215,10 +215,10 @@ public fun LyricsView(
                 }
             }
         }
-        // The action row may hide while the sheet is open; keep the sheet independent.
-        sharing?.let { (song, shared) -> com.grayguava.legato.ui.share.LyricCardSheet(song, shared, startAt = shareStartAt, onDismiss = { sharing = null }) }
+        // The action row may hide while the popup is open; keep the popup independent.
+        sharing?.let { (song, shared) -> com.grayguava.legato.ui.share.LyricCardPopup(song, shared, startAt = shareStartAt, onDismiss = { sharing = null }) }
         sharingPicked?.let { (song, picked) ->
-            com.grayguava.legato.ui.share.LyricCardSheet(song, picked, startAt = 0, onDismiss = { sharingPicked = null }, pickable = false)
+            com.grayguava.legato.ui.share.LyricCardPopup(song, picked, startAt = 0, onDismiss = { sharingPicked = null }, pickable = false)
         }
     }
 }
