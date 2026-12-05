@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -47,7 +46,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +59,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.grayguava.legato.ui.components.MenuPanelHost
+import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.ui.components.collectionMenu
 import com.grayguava.legato.ui.components.MenuPanelView
 import com.grayguava.legato.ui.components.menuAnchor
@@ -206,14 +205,10 @@ public fun SearchScreen(
                 onBrowse = { focus.clearFocus(); onBrowse(it) },
             )
             else -> Column {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(SearchFilter.entries) { f ->
-                        FilterChip(selected = f == filter, onClick = { vm.setFilter(f) }, label = { Text(f.label) })
-                    }
-                }
+                PillSegmented(
+                    SearchFilter.entries, filter, { it.label }, vm::setFilter,
+                    Modifier.padding(horizontal = 16.dp),
+                )
                 Results(results, contentPadding, currentVideoId, isPlaying, onPlay, onPlayNext, onAddToQueue, onBrowse, vm::retry)
             }
         }
