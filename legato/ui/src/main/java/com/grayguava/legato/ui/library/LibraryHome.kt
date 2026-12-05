@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.grayguava.legato.settings.AppSettings
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,11 +51,13 @@ import androidx.compose.material.icons.rounded.Search
 import com.grayguava.legato.ui.browse.coverWash
 import com.grayguava.legato.ui.browse.dismissPlaylistSearch
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -165,8 +169,6 @@ internal object LibraryPins {
 private const val YT_PLAYLISTS = "library:ytPlaylists"
 
 /** Covers and the icon tiles all sit on this square, ten percent up from 48. */
-private val ROW_ART = 53.dp
-private val ROW_ART_SHAPE = RoundedCornerShape(10.dp)
 private val CARD_SHAPE = RoundedCornerShape(14.dp)
 
 /**
@@ -271,11 +273,24 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             })
         }
         item {
-            Column(Modifier.padding(vertical = 4.dp)) {
-                CollectionRow(SfIcons.ThinChart, "Replay", "Your top songs") { nav.replay() }
-                CollectionRow(SfIcons.ThinHistory, "Recents", "Recently played") { nav.history() }
-                CollectionRow(SfIcons.ThinSmartphone, "On this phone", "Local files") { nav.local() }
-                if (library.showCachedSongs) CollectionRow(SfIcons.ThinStorage, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept") { nav.cached() }
+            // The collections as a 2x2 grid: hairlines inside only, no fill, no outer border.
+            Column {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                    CollectionCell(SfIcons.ThinChart, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
+                    VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
+                    CollectionCell(SfIcons.ThinHistory, "Recents", "Recently played", Modifier.weight(1f)) { nav.history() }
+                }
+                HorizontalDivider(thickness = 0.5.dp)
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                    CollectionCell(SfIcons.ThinSmartphone, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
+                    if (library.showCachedSongs) {
+                        VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
+                        CollectionCell(SfIcons.ThinStorage, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+                HorizontalDivider(thickness = 0.5.dp)
             }
         }
         item(key = "playlist-header") {
@@ -284,13 +299,13 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Playlists", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                    "Playlists", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (signedIn) {
-                    Box(Modifier.size(32.dp).pressable({ if (!refreshing) { pulled = false; refresh() } }, 0.9f), Alignment.Center) {
-                        if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(18.dp))
+                    Box(Modifier.size(40.dp).pressable({ if (!refreshing) { pulled = false; refresh() } }, 0.9f), Alignment.Center) {
+                        if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
                     }
                 }
                 if (rows.size > 6) {
@@ -306,13 +321,19 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         item(key = "playlists-grid") {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.weight(1f)) { NewPlaylistCard(signedIn) { naming = true } }
-                    Box(Modifier.weight(1f)) { LikedCard(liked.size, nav.liked) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.fillMaxWidth(0.9f)) { NewPlaylistCard(signedIn) { naming = true } }
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
+                    }
                 }
                 top.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { row ->
-                            Box(Modifier.weight(1f)) { PlaylistCard(row) }
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                Box(Modifier.fillMaxWidth(0.9f)) { PlaylistCard(row) }
+                            }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
@@ -438,25 +459,6 @@ private fun CoverWash(url: String, into: Color, modifier: Modifier) {
     }
 }
 
-/** A square picture, icon or cover, that starts every library row. */
-@Composable
-private fun RowArt(background: Brush? = null, content: @Composable () -> Unit = {}) {
-    Box(
-        Modifier.size(ROW_ART).clip(ROW_ART_SHAPE)
-            .then(if (background != null) Modifier.background(background) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)),
-        Alignment.Center,
-    ) { content() }
-}
-
-/** The text half of every library row: a name, and the line that explains it. */
-@Composable
-private fun RowText(title: String, subtitle: String, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 /** A card in Playlists: a square picture, then the name and the line that explains it. */
 @Composable
 private fun LibraryCard(
@@ -520,21 +522,18 @@ private fun PlaylistCard(row: LibraryPlaylistRow, modifier: Modifier = Modifier)
     }
 }
 
-/** One collection as a row: icon, title, the count that explains it. */
+/** One cell of the collections grid: icon, title, the line that explains it. No fill. */
 @Composable
-private fun CollectionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun CollectionCell(icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxHeight().pressable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowArt { Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
-        RowText(title, subtitle, Modifier.padding(start = 14.dp).weight(1f))
-        Icon(
-            imageVector = SfIcons.ChevronForward,
-            contentDescription = null,
-            modifier = Modifier.size(16.5.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-        )
+        Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
