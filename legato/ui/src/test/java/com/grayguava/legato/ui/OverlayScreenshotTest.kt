@@ -139,6 +139,11 @@ class OverlayScreenshotTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         com.grayguava.legato.library.LibraryStore.init(context)
         com.grayguava.legato.library.LibraryStore.importJson(kotlinx.serialization.json.Json.parseToJsonElement("{}"))
+        // The screenshot canvas can't draw the glass layer's RuntimeShader.
+        val ui = com.grayguava.legato.settings.AppSettings.ui.value
+        com.grayguava.legato.settings.AppSettings.updateUi {
+            it.withGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
+        }
         try {
             listOf("a", "b", "c").forEach { id ->
                 com.grayguava.legato.library.LibraryStore.setLiked(
@@ -146,16 +151,21 @@ class OverlayScreenshotTest {
                 )
             }
             show {
-                com.grayguava.legato.ui.library.LikedScreen(
-                    PaddingValues(),
-                    com.grayguava.legato.ui.browse.SongActions(null, false, { _, _, _, _ -> }, {}, {}),
-                    onBack = {},
-                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalContentColor provides Color.White,
+                ) {
+                    com.grayguava.legato.ui.library.LikedScreen(
+                        PaddingValues(),
+                        com.grayguava.legato.ui.browse.SongActions(null, false, { _, _, _, _ -> }, {}, {}),
+                        onBack = {},
+                    )
+                }
             }
             saveWindow("liked_screen")
             compose.onNodeWithText("Liked Music").assertIsDisplayed()
         } finally {
             com.grayguava.legato.library.LibraryStore.importJson(kotlinx.serialization.json.Json.parseToJsonElement("{}"))
+            com.grayguava.legato.settings.AppSettings.updateUi { ui }
         }
     }
 

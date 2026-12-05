@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
@@ -55,7 +54,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -665,127 +663,10 @@ private fun SaveToAccountDialog(name: String, onDismiss: () -> Unit, onSave: (Pl
     )
 }
 
-/** Where Liked Music's songs are shown from: this phone, or the account. */
-private enum class LikedTab { LOCAL, YOUTUBE }
-
-/** The one liked playlist: this phone's likes, and signed in the account's too. */
+/** Liked Music is the thumb page itself: this phone's likes, and the account's too when signed in. */
 @Composable
 public fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
-    val localLiked by LibraryStore.localLiked.collectAsState()
-    val pendingLikes by LibraryStore.pendingLikes.collectAsState()
-    val disliked by LibraryStore.disliked.collectAsState()
-    val signedIn by AccountStore.signedIn.collectAsState()
-    val settings by AppSettings.library.collectAsState()
-    var tab by androidx.compose.runtime.saveable.rememberSaveable {
-        mutableStateOf(if (settings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
-    }
-    val cacheBump by com.grayguava.legato.library.LibraryCache.collectionUpdates.collectAsState()
-    val ytSongs = remember(cacheBump, signedIn) {
-        if (signedIn) com.grayguava.legato.library.LibraryCache.collection("VLLM")?.songs.orEmpty() else emptyList()
-    }
-    LaunchedEffect(signedIn, tab) {
-        if (signedIn && tab == LikedTab.YOUTUBE) runCatching { MusicRepository.collection("VLLM") }
-    }
-    val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
-    val songs = remember(localLiked, pendingLikes, ytSongs, disliked, pendingUnliked, tab, signedIn) {
-        val merged = mutableListOf<com.grayguava.legato.base.model.Song>()
-        val seen = HashSet<String>()
-        fun add(song: com.grayguava.legato.base.model.Song) {
-            if (song.videoId !in disliked && song.videoId !in pendingUnliked && seen.add(song.videoId)) merged += song
-        }
-        if (!signedIn || tab == LikedTab.LOCAL) {
-            pendingLikes.filter { it.liked }.forEach { add(it.ref.toSong()) }
-            localLiked.forEach { add(it.toSong()) }
-        } else {
-            ytSongs.forEach { add(it) }
-        }
-        merged
-    }
-    val coverThumb = songs.firstOrNull()?.thumbnailUrl
-    val tint = rememberCoverTint(coverThumb?.artworkAt(CARD_ART_PX))
-    val band = rememberRubberBand()
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-    GlassPage(Modifier.fillMaxSize(), overlay = {
-        CollapsingBar("Liked Music", listState, onBack, artworkBehind = coverThumb != null)
-    }) {
-        com.grayguava.legato.ui.components.GlassBackground(
-            background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
-        ) {
-            LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
-                item(key = "header") {
-                    Box {
-                        HeaderBackdrop(coverThumb?.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
-                        Column(
-                            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 78.dp, start = 24.dp, end = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            PlaylistHeading(
-                                "Liked Music",
-                                if (signedIn && tab == LikedTab.YOUTUBE) "YouTube Music" else "On this phone",
-                                coverThumb,
-                                songs,
-                                cover = if (coverThumb == null) {
-                                    {
-                                        Box(
-                                            Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE)))),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(SfIcons.ThinHandThumbsUpFill, null, Modifier.size(96.dp), tint = Color.White)
-                                        }
-                                    }
-                                } else null,
-                            )
-                            ListPlayRow(
-                                enabled = songs.isNotEmpty(),
-                                saved = false,
-                                onPlay = { actions.playAll(songs, 0, false, "Liked Music") },
-                                onShuffle = { actions.playAll(songs, 0, true, "Liked Music") },
-                                onSmartShuffle = { actions.smartShuffle(songs, "Liked Music") },
-                                onSave = null,
-                                modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
-                            )
-                            if (signedIn) {
-                                PillSegmented(
-                                    LikedTab.entries, tab,
-                                    { if (it == LikedTab.LOCAL) "Local" else "YouTube Music" },
-                                    { tab = it },
-                                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                                )
-                                Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Sync to YouTube Music", style = MaterialTheme.typography.bodyLarge)
-                                    Spacer(Modifier.width(12.dp))
-                                    AppSwitch(settings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
-                                }
-                            }
-                        }
-                    }
-                }
-                if (songs.isEmpty()) {
-                    item {
-                        MessageState(
-                            Icons.Rounded.Favorite, "No liked songs", Modifier.padding(top = 32.dp),
-                            message = if (signedIn && tab == LikedTab.YOUTUBE) "Songs you like on YouTube Music will show here."
-                            else "Tap the heart in the player, or Like in a song's menu.",
-                        )
-                    }
-                } else {
-                    itemsIndexed(songs, key = { _, s -> s.videoId }) { i, song ->
-                        SongListItem(
-                            song = song,
-                            onClick = { actions.playAll(songs, i, false, "Liked Music") },
-                            modifier = Modifier.animateItem(),
-                            isCurrent = song.videoId == actions.currentVideoId,
-                            isPlaying = actions.isPlaying,
-                            onPlayNext = { actions.playNext(song) },
-                            onAddToQueue = { actions.addToQueue(song) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-    }
+    com.grayguava.legato.ui.browse.CollectionScreen("VLLM", contentPadding, actions, onBack)
 }
 
 /**
