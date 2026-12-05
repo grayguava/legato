@@ -98,6 +98,7 @@ import com.grayguava.legato.ui.ScreenCache
 import com.grayguava.legato.ui.browse.SongActions
 import com.grayguava.legato.ui.components.AccountCopyOptions
 import com.grayguava.legato.ui.components.AnchoredMenu
+import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GlassIconButton
@@ -105,6 +106,7 @@ import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
+import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.ui.components.PrivacyDialog
 import com.grayguava.legato.ui.components.PrivacyMeaning
 import com.grayguava.legato.ui.components.PrivateShareDialog
@@ -251,17 +253,14 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
-    // YouTube's own Liked Music, by its fixed id: when the account has one, it is
-    // the Liked entry (its artwork is the better card); ours is only the fallback
-    // for when there is none, so local likes stay reachable signed out.
-    val likedRow = rows.firstOrNull { it.pin == "VLLM" }
-    // The pinned ones, then the most played; past three, the grid's fourth card is See all.
+    // The pinned ones, then the most played, past the account's own Liked Music:
+    // the pink thumb card is the one Liked entry, here and in See all alike.
     val top = remember(rows, libraryUi.pinnedPlaylists) {
         val pool = rows.filter { it.pin != "VLLM" }
         val pinned = pool.filter { it.pin in libraryUi.pinnedPlaylists }
         (pinned + pool.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
     }
-    val showAll = rows.size > top.size + if (likedRow != null) 1 else 0
+    val showAll = rows.count { it.pin != "VLLM" } > 3
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -330,11 +329,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { NewPlaylistCard(signedIn) { naming = true } }
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.fillMaxWidth(0.9f)) {
-                            // The account's own Liked Music card when there is one;
-                            // otherwise the same thumb card over the local list.
-                            if (likedRow != null) PlaylistCard(likedRow) else LikedCard(liked.size, nav.liked)
-                        }
+                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
                     }
                 }
                 // Past three playlists, the fourth card is the way to all of them.
@@ -386,8 +381,9 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
     val sortAnchor = remember { MenuAnchor() }
     val rows = rememberPlaylistRows(nav)
     val shown = remember(rows, order, pinned) {
-        val top = rows.filter { it.pin in pinned }
-        top + order.sort(rows.filter { it !in top })
+        val pool = rows.filter { it.pin != "VLLM" }
+        val top = pool.filter { it.pin in pinned }
+        top + order.sort(pool.filter { it !in top })
     }
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     // Behind it all, the cover of the first playlist in view, blurred across the top and running
@@ -659,22 +655,81 @@ private fun SaveToAccountDialog(name: String, onDismiss: () -> Unit, onSave: (Pl
     )
 }
 
-/** Songs liked in the app (and on YouTube Music, when signed in). */
+/** Where Liked Music's songs are shown from: this phone, or the account. */
+private enum class LikedTab { LOCAL, YOUTUBE }
+
+/** The one liked playlist: this phone's likes, and signed in the account's too. */
 @Composable
-public fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit, onOpenYouTubeLikes: () -> Unit) {
-    val liked by LibraryStore.liked.collectAsState()
+public fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
+    val localLiked by LibraryStore.localLiked.collectAsState()
+    val pendingLikes by LibraryStore.pendingLikes.collectAsState()
+    val disliked by LibraryStore.disliked.collectAsState()
     val signedIn by AccountStore.signedIn.collectAsState()
-    val songs = remember(liked) { liked.map { it.toSong() } }
+    val settings by AppSettings.library.collectAsState()
+    var tab by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf(if (settings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
+    }
+    val cacheBump by com.grayguava.legato.library.LibraryCache.collectionUpdates.collectAsState()
+    val ytSongs = remember(cacheBump, signedIn) {
+        if (signedIn) com.grayguava.legato.library.LibraryCache.collection("VLLM")?.songs.orEmpty() else emptyList()
+    }
+    LaunchedEffect(signedIn, tab) {
+        if (signedIn && tab == LikedTab.YOUTUBE) runCatching { MusicRepository.collection("VLLM") }
+    }
+    val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
+    val songs = remember(localLiked, pendingLikes, ytSongs, disliked, pendingUnliked, tab, signedIn) {
+        val merged = mutableListOf<com.grayguava.legato.base.model.Song>()
+        val seen = HashSet<String>()
+        fun add(song: com.grayguava.legato.base.model.Song) {
+            if (song.videoId !in disliked && song.videoId !in pendingUnliked && seen.add(song.videoId)) merged += song
+        }
+        if (!signedIn || tab == LikedTab.LOCAL) {
+            pendingLikes.filter { it.liked }.forEach { add(it.ref.toSong()) }
+            localLiked.forEach { add(it.toSong()) }
+        } else {
+            ytSongs.forEach { add(it) }
+        }
+        merged
+    }
+    val coverUrl = songs.firstOrNull()?.thumbnailUrl?.artworkAt(CARD_ART_PX)
+    val seed = com.grayguava.legato.ui.theme.rememberArtworkSeed(coverUrl)
+    val background = MaterialTheme.colorScheme.background
+    val accent by androidx.compose.animation.animateColorAsState(
+        seed?.let { androidx.compose.ui.graphics.lerp(background, it, 0.24f) } ?: background,
+        androidx.compose.animation.core.tween(800), label = "likedAccent",
+    )
+    com.grayguava.legato.ui.components.GlassBackground(
+        background = {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to accent, 0.6f to accent,
+                1f to androidx.compose.ui.graphics.lerp(background, accent, 0.45f))))
+            coverUrl?.let { CoverWash(it, accent, Modifier.fillMaxWidth().height(440.dp)) }
+        },
+    ) {
     LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         item { PageHeader("Liked Music", onBack = onBack) }
         if (signedIn) {
             item {
-                TextButton(onClick = onOpenYouTubeLikes, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Liked on YouTube Music") }
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    PillSegmented(
+                        LikedTab.entries, tab,
+                        { if (it == LikedTab.LOCAL) "Local" else "YouTube Music" },
+                        { tab = it },
+                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    )
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sync to YouTube Music", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        AppSwitch(settings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
+                    }
+                }
             }
         }
         if (songs.isEmpty()) {
             item {
-                MessageState(Icons.Rounded.Favorite, "No liked songs", Modifier.padding(top = 32.dp), message = "Tap the heart in the player, or Like in a song's menu.")
+                MessageState(
+                    Icons.Rounded.Favorite, "No liked songs", Modifier.padding(top = 32.dp),
+                    message = if (signedIn && tab == LikedTab.YOUTUBE) "Songs you like on YouTube Music will show here."
+                    else "Tap the heart in the player, or Like in a song's menu.",
+                )
             }
             return@LazyColumn
         }
@@ -697,6 +752,7 @@ public fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBa
                 onAddToQueue = { actions.addToQueue(song) },
             )
         }
+    }
     }
 }
 

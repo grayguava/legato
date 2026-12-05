@@ -538,7 +538,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                     }
                     page("playlists") { com.grayguava.legato.ui.library.AllPlaylistsScreen(content, libraryNav, onBack = { nav.popBackStack() }) }
                     page("liked") {
-                        LikedScreen(content, actions, onBack = { nav.popBackStack() }, onOpenYouTubeLikes = { nav.openBrowse("VLLM", BrowseType.PLAYLIST) })
+                        LikedScreen(content, actions, onBack = { nav.popBackStack() })
                     }
                     page("playlist/{id}", listOf(navArgument("id") { type = NavType.StringType })) { e ->
                         LocalPlaylistScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })

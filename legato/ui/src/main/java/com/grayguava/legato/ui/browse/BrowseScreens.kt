@@ -86,13 +86,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.library.PlaylistSync
-import com.grayguava.legato.library.account.AccountStore
-import com.grayguava.legato.settings.AppSettings
-import com.grayguava.legato.ui.components.AppSwitch
-import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
@@ -526,9 +521,6 @@ internal fun ListSearchField(
     }
 }
 
-/** Where Liked Music's songs are shown from: this phone, or the account. */
-private enum class LikedTab { LOCAL, YOUTUBE }
-
 @Composable
 public fun CollectionScreen(
     browseId: String,
@@ -558,17 +550,6 @@ public fun CollectionScreen(
     val sortAnchor = remember { MenuAnchor() }
     val moreAnchor = remember { MenuAnchor() }
     val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
-    val syncSettings by AppSettings.library.collectAsState()
-    val signedIn by AccountStore.signedIn.collectAsState()
-    val mergedLiked by LibraryStore.liked.collectAsState()
-    val disliked by LibraryStore.disliked.collectAsState()
-    val pendingLikes by LibraryStore.pendingLikes.collectAsState()
-    val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
-    val localLiked by LibraryStore.localLiked.collectAsState()
-    val isLikedPage = browseId.removePrefix("VL") == "LM"
-    var likedTab by androidx.compose.runtime.saveable.rememberSaveable(browseId) {
-        mutableStateOf(if (syncSettings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
-    }
     val loaded = (state as? UiState.Success)?.data
     val own = loaded?.let { rememberOwnPlaylist(it) }
     // A copy here is edited through its Library page; only a playlist that lives on the account alone is edited here.
@@ -580,25 +561,8 @@ public fun CollectionScreen(
     val addSearch = rememberAddSongsSearch(adding, query)
     val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
     var deleting by remember { mutableStateOf(false) }
-    val shown = remember(loaded, query, order, syncSettings.syncLikes, mergedLiked, disliked, pendingUnliked, likedTab, localLiked, pendingLikes) {
-        // Liked Music splits by where the likes live: this phone's copies (and
-        // likes not yet pushed) under Local, the account's own under YouTube
-        // Music. Either way a disliked or unliked song leaves at once.
-        val base = when {
-            !isLikedPage -> loaded?.songs.orEmpty()
-            likedTab == LikedTab.LOCAL -> {
-                val merged = mutableListOf<Song>()
-                val seen = HashSet<String>()
-                fun add(song: Song) {
-                    if (song.videoId !in disliked && song.videoId !in pendingUnliked && seen.add(song.videoId)) merged += song
-                }
-                pendingLikes.filter { it.liked }.forEach { add(it.ref.toSong()) }
-                localLiked.forEach { add(it.toSong()) }
-                merged
-            }
-            else -> loaded?.songs.orEmpty().filter { it.videoId !in disliked && it.videoId !in pendingUnliked }
-        }
-        val songs = base
+    val shown = remember(loaded, query, order) {
+        val songs = loaded?.songs.orEmpty()
         val q = query.trim()
         val found = if (q.isEmpty()) songs else songs.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
         when (order) {
@@ -625,7 +589,7 @@ public fun CollectionScreen(
             add(MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } })
-            if (!isLikedPage) {
+            if (c.browseId.removePrefix("VL") != "LM") {
                 add(MenuItem.Separator)
                 add(MenuItem.Row(Icons.Filled.Share, "Share") {
                     close()
@@ -734,19 +698,6 @@ public fun CollectionScreen(
                                     onSearch = { if (searching) search.close() else search.openFilter() },
                                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                                 )
-                                if (c != null && isLikedPage && signedIn) {
-                                    PillSegmented(
-                                        LikedTab.entries, likedTab,
-                                        { if (it == LikedTab.LOCAL) "Local" else "YouTube Music" },
-                                        { likedTab = it },
-                                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                                    )
-                                    Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Sync to YouTube Music", style = MaterialTheme.typography.bodyLarge)
-                                        Spacer(Modifier.width(12.dp))
-                                        AppSwitch(syncSettings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
-                                    }
-                                }
                                 if (c != null) {
                                     // Your own playlist keeps its privacy control; sharing is beside Shuffle now.
                                     if (own != null) com.grayguava.legato.ui.library.ListTools(
