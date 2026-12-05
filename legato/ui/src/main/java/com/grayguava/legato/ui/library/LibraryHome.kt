@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -273,29 +274,33 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             })
         }
         item {
-            // The collections as a 2x2 grid: hairlines inside only, no fill, no outer border.
-            Column(Modifier.padding(top = 12.dp)) {
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                    CollectionCell(SfIcons.ThinRepeat, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
-                    VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
-                    CollectionCell(SfIcons.ThinHistory, "Recents", "Recently played", Modifier.weight(1f)) { nav.history() }
-                }
-                HorizontalDivider(thickness = 0.5.dp)
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                    CollectionCell(SfIcons.ThinFolderFill, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
-                    if (library.showCachedSongs) {
+            // The collections as a centred 2x2 grid, inset from the edges: hairlines inside only.
+            Column {
+                Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                        CollectionCell(SfIcons.ThinRepeat, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
                         VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
-                        CollectionCell(SfIcons.ThinExternalDrive, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
-                    } else {
-                        Spacer(Modifier.weight(1f))
+                        CollectionCell(SfIcons.ThinHistory, "Recents", "Recently played", Modifier.weight(1f)) { nav.history() }
+                    }
+                    HorizontalDivider(thickness = 0.5.dp)
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                        CollectionCell(SfIcons.ThinFolderFill, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
+                        if (library.showCachedSongs) {
+                            VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
+                            CollectionCell(SfIcons.ThinExternalDrive, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
+                // A separate hairline under the grid, evenly spaced from it and from the title below.
+                Spacer(Modifier.height(12.dp))
                 HorizontalDivider(thickness = 0.5.dp)
             }
         }
         item(key = "playlist-header") {
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -522,18 +527,32 @@ private fun PlaylistCard(row: LibraryPlaylistRow, modifier: Modifier = Modifier)
     }
 }
 
-/** One cell of the collections grid: icon, title, the line that explains it. No fill. */
+/** One centred cell of the collections grid: icon over its name and line. No fill. */
 @Composable
 private fun CollectionCell(icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.fillMaxHeight().pressable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier.fillMaxHeight().pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.padding(start = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(
+            title,
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
