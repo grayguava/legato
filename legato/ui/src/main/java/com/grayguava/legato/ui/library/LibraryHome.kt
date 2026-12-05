@@ -106,6 +106,7 @@ import com.grayguava.legato.ui.components.MenuItem
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
 import com.grayguava.legato.ui.components.PrivacyDialog
+import com.grayguava.legato.ui.components.PrivacyMeaning
 import com.grayguava.legato.ui.components.PrivateShareDialog
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
@@ -626,7 +627,7 @@ private fun SaveToAccountDialog(name: String, onDismiss: () -> Unit, onSave: (Pl
             Column {
                 Text("Makes a copy of $name on YouTube Music, songs and all. Changes you make here go there too.")
                 com.grayguava.legato.ui.components.PillSegmented(PlaylistPrivacy.entries, privacy, { it.label }, { privacy = it }, Modifier.padding(top = 16.dp))
-                Text(privacy.meaning, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                PrivacyMeaning(privacy)
             }
         },
         confirmButton = { SheetButton("Save", onClick = { onSave(privacy) }) },

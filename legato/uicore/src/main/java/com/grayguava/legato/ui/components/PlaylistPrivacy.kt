@@ -69,15 +69,21 @@ public fun AccountCopyOptions(
         }
         if (save) {
             PillSegmented(PlaylistPrivacy.entries, privacy, { it.label }, onPrivacy, Modifier.padding(top = 8.dp))
-            Text(
-                privacy.meaning,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
+            PrivacyMeaning(privacy)
         }
     }
+}
+
+/** What [privacy] means, centred and muted under the switch that picks it. */
+@Composable
+public fun PrivacyMeaning(privacy: PlaylistPrivacy, modifier: Modifier = Modifier) {
+    Text(
+        privacy.meaning,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp),
+    )
 }
 
 /** Picks who can see a playlist on YouTube Music: the same switch a new playlist starts with, in an alert. */
@@ -90,13 +96,7 @@ public fun PrivacyDialog(current: PlaylistPrivacy?, onSelect: (PlaylistPrivacy) 
         text = {
             Column {
                 PillSegmented(PlaylistPrivacy.entries, choice, { it.label }, { choice = it })
-                Text(
-                    choice.meaning,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
+                PrivacyMeaning(choice)
             }
         },
         confirmButton = { SheetButton("Save", onClick = { onSelect(choice); onDismiss() }) },
