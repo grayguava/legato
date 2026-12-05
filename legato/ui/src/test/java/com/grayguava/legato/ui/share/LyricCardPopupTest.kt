@@ -25,14 +25,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
-/** The share popup opens on the line being sung, and the other lines can be tapped onto the card. */
+/** The share popup shows the card, a Story/Card switch and Save, Share and Close. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class LyricCardPopupTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
-    @Test fun picksLines() {
+    @Test fun switchesStoryAndCard() {
         AppSettings.init(ApplicationProvider.getApplicationContext())
         val lines = listOf(
             "Oh Danny boy, the pipes, the pipes are calling",
@@ -45,16 +45,24 @@ class LyricCardPopupTest {
         compose.setContent {
             MaterialTheme(darkColorScheme(primary = Color(0xFFFF8A65))) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF101014)))
-                LyricCardPopup(Song("x", "Danny Boy", "Johnny Cash", null), lines, startAt = 1, onDismiss = {})
+                LyricCardPopup(Song("x", "Danny Boy", "Johnny Cash", null), lines, onDismiss = {})
             }
         }
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
-        compose.onNodeWithText("1 of 6 lines picked").assertIsDisplayed()
-        compose.onNodeWithText(lines[2]).assertIsDisplayed().performClick()
+        compose.onNodeWithText("Share lyrics").assertIsDisplayed()
+        compose.onNodeWithText("Story").assertIsDisplayed()
+        compose.onNodeWithText("Card").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertIsDisplayed()
+        compose.onNodeWithText("Share").assertIsDisplayed()
+        compose.onNodeWithText("Close").assertIsDisplayed()
+        compose.onNodeWithText("Story").performClick()
+        // Let the switch recompose, then let the story card's worker draw land before the shot.
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
-        compose.onNodeWithText("2 of 6 lines picked").assertIsDisplayed()
+        Thread.sleep(800)
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
 
         val back = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(back.width, back.height, Bitmap.Config.ARGB_8888)

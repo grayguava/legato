@@ -14,40 +14,33 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Article
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,10 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.Song
-import com.grayguava.legato.ui.components.FloatingCard
+import com.grayguava.legato.ui.components.FloatingDialog
+import com.grayguava.legato.ui.components.LocalIosAlert
+import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
 import kotlinx.coroutines.Dispatchers
@@ -181,21 +176,15 @@ public object LyricCard {
 }
 
 /**
- * Shares lines of a song as a lyric card, in a popup. With [pickable], tap up
- * to [LyricCard.MAX_LINES] of [lines] first (starting from [startAt]); without,
- * [lines] are already the chosen ones. Then see the card, switch it to a
- * story, save it, or share it. Only the picture goes out, no text with it.
+ * Shares lines of a song as a lyric card, in the app's own popup: the card as
+ * it will look, a Story/Card switch, and Save, Share and Close. The lines are
+ * picked on the lyrics page before this opens. Only the picture goes out, no
+ * text with it.
  */
 @Composable
-public fun LyricCardPopup(song: Song, lines: List<String>, startAt: Int, onDismiss: () -> Unit, pickable: Boolean = true) {
+public fun LyricCardPopup(song: Song, lines: List<String>, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val picked = remember {
-        mutableStateListOf<Int>().apply {
-            if (!pickable) addAll(lines.indices.take(LyricCard.MAX_LINES))
-            else if (startAt in lines.indices) add(startAt)
-        }
-    }
     var story by remember { mutableStateOf(false) }
     // This song's cover, and whether looking for it is over; the card waits
     // for it, so it never goes out with another song's picture.
@@ -208,111 +197,78 @@ public fun LyricCardPopup(song: Song, lines: List<String>, startAt: Int, onDismi
         cover = kotlinx.coroutines.withTimeoutOrNull(8_000) { runCatching { ShareCard.loadImage(context, song.thumbnailUrl, 720) }.getOrNull() }
         coverDone = true
     }
-    val chosen = picked.sorted().map { lines[it] }
-    LaunchedEffect(chosen, story, cover, coverDone) {
-        preview = if (chosen.isEmpty() || !coverDone) null else withContext(Dispatchers.Default) { LyricCard.draw(cover, chosen, song.title, song.artist, story) }
+    LaunchedEffect(lines, story, cover, coverDone) {
+        preview = if (lines.isEmpty() || !coverDone) null else withContext(Dispatchers.Default) { LyricCard.draw(cover, lines, song.title, song.artist, story) }
     }
-    val list = rememberLazyListState()
-    // Open on the line being sung, a little way down so the lines before it show too.
-    LaunchedEffect(Unit) { if (pickable && startAt > 0) list.scrollToItem((startAt - 2).coerceAtLeast(0)) }
     val fileName = "Legato-lyrics-${song.videoId}${if (story) "-story" else ""}.png"
-    FloatingCard(
-        onDismiss = onDismiss,
-        title = "Share lyrics",
-        icon = Icons.Rounded.FormatQuote,
-        subtitle = when {
-            !pickable -> "The lines you picked, laid out on a card with the cover."
-            picked.isEmpty() -> "Tap the lines to put on the card"
-            else -> "${picked.size} of ${LyricCard.MAX_LINES} lines picked"
-        },
-        centered = true,
-        actions = {
-            SheetButton(
-                "Save",
-                icon = Icons.Rounded.Download,
-                enabled = preview != null,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    val card = preview ?: return@SheetButton
-                    scope.launch {
-                        val saved = runCatching { ShareCard.saveImage(context, card, fileName) }.isSuccess
-                        if (saved) com.grayguava.legato.base.Pills.done("Saved to Pictures/Legato", context) else com.grayguava.legato.base.Pills.error("Couldn't save the card", context)
-                    }
-                },
-            )
-            SheetButton(
-                "Share",
-                icon = Icons.Rounded.IosShare,
-                tone = SheetTone.Primary,
-                enabled = preview != null,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    val card = preview ?: return@SheetButton
-                    // The picture alone: apps that take text as well would paste the lines under it.
-                    scope.launch { ShareCard.sendImage(context, card, fileName, text = null, label = song.title) }
-                },
-            )
-        },
-    ) {
-        // The card as it will look.
-        val ratio by animateFloatAsState(LyricCard.WIDTH / LyricCard.height(story).toFloat(), label = "cardRatio")
-        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-            val p = preview
-            val frame = Modifier.width(if (pickable) 150.dp else 200.dp).aspectRatio(ratio).clip(RoundedCornerShape(18.dp))
-            if (p != null) {
-                Image(p.asImageBitmap(), "Lyric card", frame, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            } else {
-                Box(frame.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.FormatQuote, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        SheetButton(
-            if (story) "Make it a card" else "Make it a story",
-            icon = if (story) Icons.AutoMirrored.Rounded.Article else Icons.Rounded.Smartphone,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-            onClick = {  story = !story },
-        )
-        if (pickable) {
-            LazyColumn(Modifier.heightIn(max = 320.dp).padding(top = 4.dp), state = list) {
-                itemsIndexed(lines) { i, line ->
-                    val on = i in picked
-                    val full = !on && picked.size >= LyricCard.MAX_LINES
-                    val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent, label = "pick")
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(bg)
-                            .clickable(enabled = !full) {
-                                if (on) picked.remove(i) else picked.add(i)
+    FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Share lyrics") },
+        text = {
+            // An alert doesn't scroll; a tall story on a short screen gets its own.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "The lines you picked, laid out on a card with the cover.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    PillSegmented(
+                        listOf(true, false), story, { if (it) "Story" else "Card" }, { story = it },
+                        Modifier.padding(top = 12.dp),
+                    )
+                    // The card as it will look.
+                    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        val p = preview
+                        // Follow the picture that's actually drawn, so a switch never letterboxes it.
+                        val ratio = p?.let { it.width.toFloat() / it.height } ?: (LyricCard.WIDTH / LyricCard.height(story).toFloat())
+                        val frame = Modifier.width(160.dp).aspectRatio(ratio).clip(RoundedCornerShape(18.dp))
+                        if (p != null) {
+                            Image(p.asImageBitmap(), "Lyric card", frame, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                        } else {
+                            Box(frame.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.FormatQuote, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                            if (on) "Picked" else "Not picked",
-                            Modifier.size(22.dp),
-                            tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (full) 0.35f else 0.8f),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            line,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                            color = when {
-                                on -> MaterialTheme.colorScheme.onSurface
-                                full -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
+                        }
+                    }
+                    // Pills, not the alert's text actions: the dialog's own row is Close.
+                    CompositionLocalProvider(LocalIosAlert provides false) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SheetButton(
+                                "Save",
+                                icon = Icons.Rounded.Download,
+                                enabled = preview != null,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val card = preview ?: return@SheetButton
+                                    scope.launch {
+                                        val saved = runCatching { ShareCard.saveImage(context, card, fileName) }.isSuccess
+                                        if (saved) com.grayguava.legato.base.Pills.done("Saved to Pictures/Legato", context) else com.grayguava.legato.base.Pills.error("Couldn't save the card", context)
+                                    }
+                                },
+                            )
+                            SheetButton(
+                                "Share",
+                                icon = Icons.Rounded.IosShare,
+                                tone = SheetTone.Primary,
+                                enabled = preview != null,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val card = preview ?: return@SheetButton
+                                    // The picture alone: apps that take text as well would paste the lines under it.
+                                    scope.launch { ShareCard.sendImage(context, card, fileName, text = null, label = song.title) }
+                                },
+                            )
+                        }
                     }
                 }
             }
-        } else {
-            Spacer(Modifier.height(4.dp))
-        }
-    }
+        },
+        confirmButton = { SheetButton("Close", onClick = onDismiss, closes = true) },
+    )
 }

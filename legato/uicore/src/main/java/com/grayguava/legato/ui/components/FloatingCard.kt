@@ -607,7 +607,7 @@ public enum class SheetTone { Primary, Neutral, Danger }
 public val LocalSheetTone: ProvidableCompositionLocal<SheetTone> = compositionLocalOf { SheetTone.Neutral }
 
 /** Set inside [FloatingDialog]: its buttons draw as iOS alert actions, not pills. */
-private val LocalIosAlert: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+internal val LocalIosAlert: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
 /**
  * A pill button for popups. Filled in the accent for the main action,

@@ -31,7 +31,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +80,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.lyrics.LyricGap
@@ -133,16 +131,30 @@ public fun LyricsView(
     /** Follow the player's existing focus timer and touch-to-reveal controls. */
     controlsVisible: Boolean = true,
 ) {
-    // The song and its lines as they were when sharing began, so a song
-    // change while the popup is open can't mix one song's words with another's.
-    var sharing by remember { mutableStateOf<Pair<com.grayguava.legato.base.model.Song, List<String>>?>(null) }
-    var shareStartAt by remember { mutableStateOf(-1) }
-    // Synced lines picked for a lyric card, by index; picking starts with a
-    // long press on a line and ends with Cancel or Share.
-    val syncedLines = ((state as? LyricsState.Found)?.lyrics as? Lyrics.Synced)?.lines
-    val selection = remember(syncedLines) { androidx.compose.runtime.mutableStateListOf<Int>() }
-    // The picked lines handed to the card sheet, frozen when Share was pressed.
-    var sharingPicked by remember { mutableStateOf<Pair<com.grayguava.legato.base.model.Song, List<String>>?>(null) }
+    // The lines the view shows, in its own order, for picking onto a card.
+    val lyrics = (state as? LyricsState.Found)?.lyrics
+    val shareable: List<String>? = remember(lyrics) {
+        when (lyrics) {
+            is Lyrics.Synced -> lyrics.lines.map { it.text }
+            is Lyrics.Plain -> lyrics.text.lines()
+            null -> null
+        }
+    }
+    // Lines picked for a lyric card, by index; picking starts with a long press
+    // on a line and ends with Cancel or Share.
+    val selection = remember(shareable) { androidx.compose.runtime.mutableStateListOf<Int>() }
+    // The lines handed to the card popup, frozen when Share was pressed, so a
+    // song change while it's open can't mix one song's words with another's.
+    var sharingCard by remember { mutableStateOf<Pair<com.grayguava.legato.base.model.Song, List<String>>?>(null) }
+    val shareSelected = {
+        val song = shareSong
+        val texts = shareable
+        if (song != null && texts != null) {
+            val picked = selection.sorted().mapNotNull { texts.getOrNull(it)?.trim()?.takeIf(String::isNotEmpty) }
+            if (picked.isNotEmpty()) sharingCard = song to picked
+        }
+        selection.clear()
+    }
     Box(modifier.swipeTracks(onNext = onSwipeNext, onPrevious = onSwipePrevious)) {
         when (state) {
             is LyricsState.Loading -> Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -160,39 +172,23 @@ public fun LyricsView(
                     iconBackground = false,
                 )
             }
-            is LyricsState.Found -> when (val lyrics = state.lyrics) {
+            is LyricsState.Found -> when (val found = state.lyrics) {
                 is Lyrics.Synced ->
                     if (synced) SyncedLyrics(
-                        lyrics.lines, position, onSeek, blur, onSyncLine, playing, seeks,
+                        found.lines, position, onSeek, blur, onSyncLine, playing, seeks,
                         selection = selection.takeIf { shareSong != null },
-                        onShareSelection = shareSong?.let { song ->
-                            {
-                                val picked = selection.sorted().mapNotNull { lyrics.lines.getOrNull(it)?.text?.trim()?.takeIf(String::isNotEmpty) }
-                                if (picked.isNotEmpty()) sharingPicked = song to picked
-                                selection.clear()
-                            }
-                        },
+                        onShareSelection = shareSelected,
                     )
                     else PlainLyrics(
-                        lyrics.lines.joinToString("\n") { it.text },
+                        found.lines.joinToString("\n") { it.text },
                         note = null,
-                        // No lines to pick here: a long press shares the song's words whole.
-                        onLongPress = shareSong?.let { song ->
-                            {
-                                val timed = lyrics.lines.filter { it.text.isNotBlank() }.map { it.text.trim() to it.startMs }
-                                shareStartAt = timed.indexOfLast { it.second <= position() }
-                                sharing = song to timed.map { it.first }
-                            }
-                        },
+                        selection = selection.takeIf { shareSong != null },
+                        onShareSelection = shareSelected,
                     )
                 is Lyrics.Plain -> PlainLyrics(
-                    lyrics.text,
-                    onLongPress = shareSong?.let { song ->
-                        {
-                            shareStartAt = -1
-                            sharing = song to lyrics.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                        }
-                    },
+                    found.text,
+                    selection = selection.takeIf { shareSong != null },
+                    onShareSelection = shareSelected,
                 )
             }
         }
@@ -216,9 +212,8 @@ public fun LyricsView(
             }
         }
         // The action row may hide while the popup is open; keep the popup independent.
-        sharing?.let { (song, shared) -> com.grayguava.legato.ui.share.LyricCardPopup(song, shared, startAt = shareStartAt, onDismiss = { sharing = null }) }
-        sharingPicked?.let { (song, picked) ->
-            com.grayguava.legato.ui.share.LyricCardPopup(song, picked, startAt = 0, onDismiss = { sharingPicked = null }, pickable = false)
+        sharingCard?.let { (song, picked) ->
+            com.grayguava.legato.ui.share.LyricCardPopup(song, picked, onDismiss = { sharingCard = null })
         }
     }
 }
@@ -272,49 +267,102 @@ private fun LyricActionButton(icon: ImageVector, description: String, active: Bo
 private fun PlainLyrics(
     text: String,
     note: String? = "These lyrics aren't synced to the music.",
-    /** A long press opens the lyric card for the whole song. */
-    onLongPress: (() -> Unit)? = null,
+    /** Lines picked for a lyric card, by index; null where there's no song to share. */
+    selection: androidx.compose.runtime.snapshots.SnapshotStateList<Int>? = null,
+    onShareSelection: (() -> Unit)? = null,
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp).then(
-            if (onLongPress != null) Modifier.pointerInput(onLongPress) {
-                detectTapGestures(onLongPress = { onLongPress() })
-            } else Modifier,
-        ),
-    ) {
-        if (note != null) {
-            Text(
-                note,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
+    val lines = remember(text) { text.lines() }
+    val selecting = selection?.isNotEmpty() == true
+    androidx.activity.compose.BackHandler(enabled = selecting) { selection?.clear() }
+    val style = lyricsStyle()
+    val romanize = AppSettings.lyrics.collectAsState().value.romanize
+    val romanized by androidx.compose.runtime.produceState<List<String?>>(emptyList(), text, romanize) {
+        if (!romanize) { value = emptyList(); return@produceState }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Romanizer.lines(lines) }
+        // Japanese with kanji: the offline reading first, then the full one when it arrives.
+        if (com.grayguava.legato.lyrics.JapaneseReadings.wanted(lines)) {
+            com.grayguava.legato.lyrics.JapaneseReadings.lines(lines)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
         }
-        val style = lyricsStyle()
-        val romanize = AppSettings.lyrics.collectAsState().value.romanize
-        val romanized by androidx.compose.runtime.produceState<List<String?>>(emptyList(), text, romanize) {
-            if (!romanize) { value = emptyList(); return@produceState }
-            val texts = text.lines()
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Romanizer.lines(texts) }
-            // Japanese with kanji: the offline reading first, then the full one when it arrives.
-            if (com.grayguava.legato.lyrics.JapaneseReadings.wanted(texts)) {
-                com.grayguava.legato.lyrics.JapaneseReadings.lines(texts)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
+    }
+    val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
+    val bright = MaterialTheme.colorScheme.onSurface
+    val plainStyle = style.copy(fontSize = style.fontSize * 0.8f, lineHeight = style.lineHeight * 0.85f)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp)) {
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
             }
-        }
-        val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
-        val shown = remember(text, romanized, dimmed) {
-            if (romanized.none { it != null }) AnnotatedString(text) else buildAnnotatedString {
-                text.lines().forEachIndexed { i, line ->
-                    if (i > 0) append("\n")
-                    append(line)
-                    romanized.getOrNull(i)?.let { r ->
-                        append("\n")
-                        withStyle(SpanStyle(color = dimmed, fontSize = style.fontSize * 0.5f)) { append(r) }
+            lines.forEachIndexed { i, line ->
+                androidx.compose.runtime.key(i) {
+                    if (line.isBlank()) {
+                        // A stanza break keeps its height, but can't be picked.
+                        Text(" ", style = plainStyle)
+                    } else {
+                        val on = selection?.contains(i)
+                        // Picking lines: each sits on its own card, the picked ones a shade lighter.
+                        val card by androidx.compose.animation.animateColorAsState(
+                            when {
+                                selection == null -> Color.Transparent
+                                on == true -> bright.copy(alpha = 0.16f)
+                                else -> bright.copy(alpha = 0.06f)
+                            },
+                            tween(220),
+                            label = "plainLineCard",
+                        )
+                        val shown = remember(line, romanized.getOrNull(i), dimmed, plainStyle.fontSize) {
+                            val reading = romanized.getOrNull(i)
+                            if (reading == null) AnnotatedString(line) else buildAnnotatedString {
+                                append(line)
+                                append("\n")
+                                withStyle(SpanStyle(color = dimmed, fontSize = plainStyle.fontSize * 0.5f)) { append(reading) }
+                            }
+                        }
+                        Text(
+                            shown,
+                            Modifier
+                                .fillMaxWidth()
+                                .background(card, MaterialTheme.shapes.medium)
+                                .then(
+                                    if (selection != null) Modifier.combinedClickable(
+                                        remember { MutableInteractionSource() },
+                                        indication = com.grayguava.legato.ui.components.FocusRing(MaterialTheme.shapes.medium),
+                                        onLongClick = { if (!selecting) selection?.add(i) },
+                                        onClick = {
+                                            val picked = selection
+                                            if (selecting && picked != null) {
+                                                // Tap to add or drop a line, up to the card's limit.
+                                                when {
+                                                    i in picked -> picked.remove(i)
+                                                    picked.size < com.grayguava.legato.ui.share.LyricCard.MAX_LINES -> picked.add(i)
+                                                }
+                                            }
+                                        },
+                                    ) else Modifier,
+                                )
+                                .padding(horizontal = if (selecting) 14.dp else 0.dp, vertical = if (selecting) 8.dp else 4.dp),
+                            style = plainStyle,
+                        )
                     }
                 }
             }
         }
-        Text(shown, Modifier.fillMaxWidth(), style = style.copy(fontSize = style.fontSize * 0.8f, lineHeight = style.lineHeight * 0.85f))
+        AnimatedVisibility(
+            visible = selecting,
+            enter = fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+        ) {
+            SelectionBar(
+                count = selection?.size ?: 0,
+                onCancel = { selection?.clear() },
+                onShare = { onShareSelection?.invoke() },
+            )
+        }
     }
 }
 
