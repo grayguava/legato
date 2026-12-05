@@ -8,6 +8,7 @@ import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.base.model.LikeStatus
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.settings.AppSettings
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -18,7 +19,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -72,6 +75,19 @@ public data class LocalPlaylist(
     val synced: Boolean get() = remoteId != null || privacy != null
 }
 
+/**
+ * A like or unlike made with sync on that YouTube Music hasn't taken yet:
+ * the song as it was liked, the way it should end up, and the account (by
+ * [LibraryCache.owner]) it belongs to. Flushed whenever the account is
+ * signed in and reachable; until then it is part of the liked list as shown.
+ */
+@Serializable
+public data class PendingLike(
+    val ref: SongRef,
+    val liked: Boolean,
+    val account: String = "",
+)
+
 /** An album or playlist from YouTube Music saved to the library with its heart. */
 @Serializable
 public data class SavedList(
@@ -94,12 +110,15 @@ private data class LibraryDocument(
     val hiddenSongs: List<HiddenSong> = emptyList(),
     /** "Don't play [artist]": their songs kept out of suggestions, newest first. */
     val hiddenArtists: List<HiddenArtist> = emptyList(),
+    /** Likes made with sync on that YouTube Music hasn't taken yet, newest first. */
+    val pendingLikes: List<PendingLike> = emptyList(),
 )
 
 /**
- * Liked songs and playlists made in the app, kept on the device. Liking also
- * rates the track on YouTube Music when signed in, so likes follow the
- * account too, and a playlist can be linked to a copy on YouTube Music that
+ * Liked songs and playlists made in the app, kept on the device. With liked
+ * songs synced (see [setSyncLikes]), a like lives on YouTube Music instead:
+ * queued here until the account takes it, shown merged with the account's own
+ * Liked Music. A playlist can also be linked to a copy on YouTube Music that
  * every change here is passed on to (see [PlaylistSync]).
  */
 public object LibraryStore {
@@ -169,6 +188,138 @@ public object LibraryStore {
                     .onFailure { Log.w("LibraryStore", "Couldn't save the library", it) }
             }
         }
+        startSyncCollectors()
+    }
+
+    private var syncCollectorsStarted = false
+
+    /**
+     * Keeps the liked list in step with the sync setting, the account and the
+     * cached Liked Music collection: the setting migrating local copies, a
+     * sign-in adopting any guest pending likes and flushing them, and a fresh
+     * collection snapshot refreshing what sync-on shows.
+     */
+    private fun startSyncCollectors() {
+        if (syncCollectorsStarted) return
+        syncCollectorsStarted = true
+        scope.launch {
+            AppSettings.library.map { it.syncLikes }.distinctUntilChanged().collect { applySyncLikes(it) }
+        }
+        scope.launch {
+            LibraryCache.collectionUpdates.drop(1).collect {
+                publish(doc.value)
+                flushPendingLikes()
+            }
+        }
+        scope.launch {
+            AccountStore.account.collect {
+                if (AccountStore.signedIn.value) {
+                    val owner = LibraryCache.owner()
+                    if (doc.value.pendingLikes.any { it.account.isEmpty() || it.account == "guest" }) {
+                        update { d ->
+                            d.copy(pendingLikes = d.pendingLikes.map {
+                                if (it.account.isEmpty() || it.account == "guest") it.copy(account = owner) else it
+                            })
+                        }
+                    } else {
+                        publish(doc.value)
+                    }
+                    if (AppSettings.library.value.syncLikes) reconcileSyncLikes()
+                } else {
+                    publish(doc.value)
+                }
+            }
+        }
+    }
+
+    private var appliedSyncLikes: Boolean? = null
+
+    /**
+     * Turns liked-song sync on or off, migrating the list either way: on moves
+     * local copies into the pending queue for YouTube Music and refreshes its
+     * Liked Music; off snapshots that collection back into local copies.
+     */
+    public fun setSyncLikes(on: Boolean) {
+        AppSettings.updateLibrary { it.copy(syncLikes = on) }
+        applySyncLikes(on)
+    }
+
+    private fun applySyncLikes(on: Boolean) {
+        if (appliedSyncLikes == on) return
+        appliedSyncLikes = on
+        if (on) reconcileSyncLikes() else materialiseLocalLikes()
+    }
+
+    private fun reconcileSyncLikes() {
+        if (!AppSettings.library.value.syncLikes) return
+        val owner = LibraryCache.owner()
+        val movable = doc.value.liked.filter { !it.videoId.startsWith("local:") }
+        if (movable.isNotEmpty()) {
+            update { d ->
+                val have = d.pendingLikes.mapTo(HashSet()) { it.ref.videoId }
+                val added = d.liked.filter { !it.videoId.startsWith("local:") && it.videoId !in have }
+                    .map { PendingLike(it, true, owner) }
+                d.copy(
+                    liked = d.liked.filter { it.videoId.startsWith("local:") },
+                    pendingLikes = added + d.pendingLikes,
+                )
+            }
+        }
+        flushPendingLikes()
+        if (AccountStore.signedIn.value) {
+            scope.launch { runCatching { MusicRepository.collection("VLLM") } }
+        }
+    }
+
+    private fun materialiseLocalLikes() {
+        update { d ->
+            val unliked = d.pendingLikes.filter { !it.liked }.mapTo(HashSet()) { it.ref.videoId }
+            val merged = mutableListOf<SongRef>()
+            val seen = HashSet<String>()
+            fun add(ref: SongRef) {
+                if (ref.videoId !in unliked && ref.videoId !in d.disliked && seen.add(ref.videoId)) merged += ref
+            }
+            d.pendingLikes.filter { it.liked }.forEach { add(it.ref) }
+            if (AccountStore.signedIn.value) {
+                LibraryCache.collection("VLLM")?.songs?.forEach { add(SongRef.of(it)) }
+            }
+            d.liked.forEach { add(it) }
+            d.copy(liked = merged, pendingLikes = emptyList())
+        }
+    }
+
+    private var flushingLikes = false
+
+    /** Pushes every queued like or unlike for the signed-in account to YouTube Music. */
+    public fun flushPendingLikes() {
+        if (!AccountStore.signedIn.value) return
+        val owner = LibraryCache.owner()
+        synchronized(this) {
+            if (flushingLikes) return
+            flushingLikes = true
+        }
+        scope.launch {
+            try {
+                var flushedAny = false
+                val entries = doc.value.pendingLikes.filter { it.account.isEmpty() || it.account == "guest" || it.account == owner }
+                for (entry in entries) {
+                    val ok = runCatching {
+                        Innertube.rate(entry.ref.videoId, if (entry.liked) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
+                    }.isSuccess
+                    if (ok) {
+                        flushedAny = true
+                        update { d ->
+                            d.copy(pendingLikes = d.pendingLikes.filterNot {
+                                it.ref.videoId == entry.ref.videoId && it.liked == entry.liked
+                            })
+                        }
+                    }
+                }
+                if (flushedAny) runCatching { MusicRepository.collection("VLLM") }
+            } finally {
+                synchronized(this) { flushingLikes = false }
+            }
+        }
     }
 
     /** Saves at once a change still waiting for its save: the app is leaving the screen or closing. */
@@ -176,12 +327,35 @@ public object LibraryStore {
 
     private fun publish(d: LibraryDocument) {
         doc.value = d
-        _liked.value = d.liked
+        val likedNow = effectiveLiked(d)
+        _liked.value = likedNow
         _playlists.value = d.playlists
         _savedLists.value = d.savedLists
         _hidden.value = HiddenList(d.hiddenSongs, d.hiddenArtists)
         _disliked.value = d.disliked
-        LibraryArtwork.keep(d.liked.map { it.thumbnailUrl } + d.playlists.flatMap { p -> p.songs.map { it.thumbnailUrl } })
+        LibraryArtwork.keep(likedNow.map { it.thumbnailUrl } + d.playlists.flatMap { p -> p.songs.map { it.thumbnailUrl } })
+    }
+
+    /**
+     * The liked list as shown: this phone's own copies normally; with sync on,
+     * the not-yet-pushed likes first, then local-file likes (which can never
+     * go to YouTube Music), then YouTube Music's Liked Music — one entry per
+     * song, pending unlikes and dislikes winning over the rest.
+     */
+    private fun effectiveLiked(d: LibraryDocument): List<SongRef> {
+        if (!AppSettings.library.value.syncLikes) return d.liked
+        val owner = LibraryCache.owner()
+        val pending = d.pendingLikes.filter { it.account.isEmpty() || it.account == "guest" || it.account == owner }
+        val unliked = pending.filter { !it.liked }.mapTo(HashSet()) { it.ref.videoId }
+        val merged = mutableListOf<SongRef>()
+        val seen = HashSet<String>()
+        fun add(ref: SongRef) {
+            if (ref.videoId !in unliked && ref.videoId !in d.disliked && seen.add(ref.videoId)) merged += ref
+        }
+        pending.filter { it.liked }.forEach { add(it.ref) }
+        d.liked.filter { it.videoId.startsWith("local:") }.forEach { add(it) }
+        LibraryCache.collection("VLLM")?.songs?.forEach { add(SongRef.of(it)) }
+        return merged
     }
 
     // Locked: the playlist sync writes back from its own thread.
@@ -197,25 +371,51 @@ public object LibraryStore {
      * of autoplay from now on, and rated down on YouTube Music when signed in.
      */
     public fun dislike(song: Song) {
+        val syncing = AppSettings.library.value.syncLikes && !song.videoId.startsWith("local:")
         update { d -> d.copy(liked = d.liked.filterNot { it.videoId == song.videoId }, disliked = d.disliked + song.videoId) }
-        if (AccountStore.signedIn.value && !song.videoId.startsWith("local:")) {
+        if (syncing && AccountStore.signedIn.value) {
             scope.launch {
-                runCatching { Innertube.rate(song.videoId, LikeStatus.DISLIKE) }
+                val ok = runCatching { Innertube.rate(song.videoId, LikeStatus.DISLIKE) }
                     .onFailure { Log.w("LibraryStore", "Couldn't rate ${song.videoId} down on YouTube Music", it) }
+                    .isSuccess
+                if (ok) {
+                    update { d -> d.copy(pendingLikes = d.pendingLikes.filterNot { it.ref.videoId == song.videoId }) }
+                } else {
+                    enqueuePending(song, false)
+                }
             }
+        } else if (syncing) {
+            enqueuePending(song, false)
         }
     }
 
+    private fun enqueuePending(song: Song, liked: Boolean) {
+        val entry = PendingLike(SongRef.of(song), liked, LibraryCache.owner())
+        update { d ->
+            d.copy(pendingLikes = listOf(entry) + d.pendingLikes.filterNot { it.ref.videoId == song.videoId })
+        }
+    }
+
+    /**
+     * Likes or unlikes [song]. With sync on, a YouTube Music song is queued
+     * for YouTube Music and kept out of the local copies; otherwise (and for
+     * local files either way) the copy on this phone is the like.
+     */
     public fun setLiked(song: Song, liked: Boolean) {
+        if (AppSettings.library.value.syncLikes && !song.videoId.startsWith("local:")) {
+            update { d ->
+                d.copy(
+                    liked = d.liked.filterNot { it.videoId == song.videoId },
+                    disliked = if (liked) d.disliked - song.videoId else d.disliked,
+                )
+            }
+            enqueuePending(song, liked)
+            flushPendingLikes()
+            return
+        }
         update { d ->
             val rest = d.liked.filterNot { it.videoId == song.videoId }
             d.copy(liked = if (liked) listOf(SongRef.of(song)) + rest else rest, disliked = if (liked) d.disliked - song.videoId else d.disliked)
-        }
-        if (AccountStore.signedIn.value && !song.videoId.startsWith("local:")) {
-            scope.launch {
-                runCatching { Innertube.rate(song.videoId, if (liked) LikeStatus.LIKE else LikeStatus.INDIFFERENT) }
-                    .onFailure { Log.w("LibraryStore", "Couldn't rate ${song.videoId} on YouTube Music", it) }
-            }
         }
     }
 

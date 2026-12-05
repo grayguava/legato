@@ -355,6 +355,12 @@ public data class LibrarySettings(
      * it's the user's own cache and easy to find in Settings.
      */
     val showCachedSongs: Boolean = true,
+    /**
+     * Likes live on YouTube Music: liking rates the track there with no local
+     * copy kept, and the account's Liked Music is the liked list. Off, likes
+     * are this phone's own list, as they were.
+     */
+    val syncLikes: Boolean = false,
 )
 
 /**

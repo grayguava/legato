@@ -27,6 +27,9 @@ public object LibraryCache {
     private var root: File? = null
     private val _playlists = MutableStateFlow<List<ShelfItem>>(emptyList())
     public val playlists: StateFlow<List<ShelfItem>> = _playlists.asStateFlow()
+    private val _collectionUpdates = MutableStateFlow(0L)
+    /** Bumped whenever a collection snapshot is saved, so listeners can re-read it. */
+    public val collectionUpdates: StateFlow<Long> = _collectionUpdates.asStateFlow()
     private val _owned = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     /**
@@ -73,6 +76,7 @@ public object LibraryCache {
     public fun save(collection: Collection, owner: String) {
         if (this.owner() != owner || owner == "unidentified") return
         write(file(owner, collection.browseId), json.encodeToString(Collection.serializer(), collection))
+        _collectionUpdates.value += 1
         LibraryArtwork.keep(listOf(collection.thumbnailUrl) + collection.songs.map { it.thumbnailUrl })
         val isOwn = collection.owned
         if (isOwn != null && InnertubeParser.isEditablePlaylist(collection.browseId) && _owned.value[collection.browseId] != isOwn) {
