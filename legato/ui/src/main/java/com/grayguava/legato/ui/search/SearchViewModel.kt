@@ -115,7 +115,7 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
     /** Liked songs, your playlists, downloads and the Local Music folder, every word of [q] in the title, artist or album. */
     private suspend fun searchLibrary(q: String): List<com.grayguava.legato.base.model.Song> = kotlinx.coroutines.withContext(Dispatchers.Default) {
         val local = localSongs ?: runCatching {
-            com.grayguava.legato.source.local.LocalMusic.tracks(getApplication(), AppSettings.library.value)
+            com.grayguava.legato.source.local.LocalMusic.tracks(getApplication())
         }.getOrDefault(emptyList()).also { localSongs = it }
         val store = com.grayguava.legato.library.LibraryStore
         val all = store.liked.value.map { it.toSong() } +

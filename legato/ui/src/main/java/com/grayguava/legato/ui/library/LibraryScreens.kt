@@ -103,14 +103,13 @@ private val audioPermission =
 @Composable
 public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
     val context = LocalContext.current
-    val library by AppSettings.library.collectAsState()
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     var songs by remember { mutableStateOf<List<Song>?>(null) }
-    LaunchedEffect(granted, library.localFolder) {
-        if (granted) songs = runCatching { LocalMusic.tracks(context, library) }.getOrDefault(emptyList())
+    LaunchedEffect(granted) {
+        if (granted) songs = runCatching { LocalMusic.tracks(context) }.getOrDefault(emptyList())
     }
 
     LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -127,13 +126,13 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
             }
             songs == null -> items(8) { SongRowPlaceholder() }
             songs.isNullOrEmpty() -> item {
-                MessageState(Icons.Rounded.Folder, "No music found", Modifier.padding(top = 32.dp), message = "Check the folder and filter in Settings › Local music.")
+                MessageState(Icons.Rounded.Folder, "No music found", Modifier.padding(top = 32.dp), message = "Android hasn't indexed any audio on this phone yet. Songs appear here once it has.")
             }
             else -> {
                 val list = songs.orEmpty()
                 item {
                     Text(
-                        "${list.size} songs" + (library.localFolder?.let { " in $it" } ?: ""),
+                        "${list.size} songs",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 20.dp),

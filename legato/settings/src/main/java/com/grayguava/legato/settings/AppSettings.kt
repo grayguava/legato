@@ -346,8 +346,6 @@ public data class UpdateSettings(
 
 @Serializable
 public data class LibrarySettings(
-    /** A MediaStore relative path ("Music/"), or null for every folder. */
-    val localFolder: String? = null,
     val songCacheMb: Int = 512,
     /** Leave out songs and albums marked explicit; see [com.grayguava.legato.settings.ContentFilter]. */
     val hideExplicit: Boolean = false,

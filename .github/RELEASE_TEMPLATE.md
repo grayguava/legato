@@ -14,6 +14,7 @@
 - Home now puts **Your top artists** straight under Find your mood, and carries **new albums & singles** and the **charts** for every account, signed in or not.
 - The Updates page lays the build out as a table and names the download, so the file you get is recognisable.
 - After an update, a one-time **What's new** popup shows that release's notes, retried without a connection and kept quiet on a first install.
+- Local music lives on Library's **On this device** page now; Settings no longer carries a folder picker, and every song Android has indexed shows.
 
 ### Fixes
 

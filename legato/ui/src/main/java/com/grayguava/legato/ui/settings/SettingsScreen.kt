@@ -115,7 +115,6 @@ import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.library.account.SavedAccount
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.LibraryStore
-import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.AudioQuality
 import com.grayguava.legato.settings.GlassMode
@@ -127,7 +126,6 @@ import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.audio.playback.BitPerfectUsb
 import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.Artwork
-import com.grayguava.legato.ui.components.ChoiceSheet
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GroupCard
 import com.grayguava.legato.ui.components.GroupLabel
@@ -545,7 +543,6 @@ private fun settingsSections(
     val ui by AppSettings.ui.collectAsState()
     val lib by AppSettings.library.collectAsState()
     val metered = remember { AppSettings.onMeteredNetwork() }
-    var folderDialog by remember { mutableStateOf(false) }
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var imageCacheBytes by remember { mutableLongStateOf(0L) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -575,23 +572,6 @@ private fun settingsSections(
                 })
             },
             dismissButton = { SheetButton("Cancel", onClick = { signOutTarget = null }, closes = true) },
-        )
-    }
-    if (folderDialog) {
-        var folders by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
-        LaunchedEffect(Unit) { folders = runCatching { LocalMusic.folders(context) }.getOrDefault(emptyList()) }
-        ChoiceSheet(
-            title = "Local music folder",
-            options = listOf<String?>(null) + folders.map { it.first },
-            selected = lib.localFolder,
-            label = { f ->
-                f?.let { name ->
-                    val n = folders.firstOrNull { it.first == name }?.second ?: 0
-                    "$name · $n ${if (n == 1) "song" else "songs"}"
-                } ?: "All audio folders · Every song on the phone"
-            },
-            onSelect = { f -> AppSettings.updateLibrary { it.copy(localFolder = f) } },
-            onDismiss = { folderDialog = false },
         )
     }
     message?.let { m ->
@@ -983,14 +963,6 @@ private fun settingsSections(
                         summary = "Leaves out songs and albums marked explicit on Home, in search, on album and artist pages and in autoplay",
                         icon = SfIcons.Filter,
                     )
-                },
-            ),
-        ),
-        Section(
-            "Local music",
-            listOf(
-                Entry("Local music folder", "device files") {
-                    NavRow("Local music folder", { folderDialog = true }, summary = lib.localFolder ?: "All audio folders", icon = SfIcons.Folder)
                 },
             ),
         ),
