@@ -553,14 +553,16 @@ public fun CollectionScreen(
     val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
     // This phone's likes, as the Local tab shows them, merged by the store.
     val localSongs by LibraryStore.localLikedSongs.collectAsState()
+    // Liked Music's cover lives on the device, so it survives sign-out and an empty list.
+    val likedArt by com.grayguava.legato.library.LibraryCache.likedArt.collectAsState()
     var likedTab by androidx.compose.runtime.saveable.rememberSaveable(browseId) {
         mutableStateOf(if (syncSettings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
     }
     // Signed out there is no account list to fetch: the page is this phone's
     // likes, on the very same screen, with no segments or toggle.
-    val localCollection = remember(isLikedPage, signedIn, localSongs) {
+    val localCollection = remember(isLikedPage, signedIn, localSongs, likedArt) {
         if (isLikedPage && !signedIn) {
-            com.grayguava.legato.library.Collection(LIKED_MUSIC_ID, "Liked Music", "On this phone", null, localSongs)
+            com.grayguava.legato.library.Collection(LIKED_MUSIC_ID, "Liked Music", "On this phone", likedArt, localSongs)
         } else {
             null
         }
@@ -582,6 +584,7 @@ public fun CollectionScreen(
     val moreAnchor = remember { MenuAnchor() }
     val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
     val loaded = (state as? UiState.Success)?.data
+    val coverArt = if (isLikedPage) loaded?.thumbnailUrl ?: likedArt else loaded?.thumbnailUrl
     val own = loaded?.let { rememberOwnPlaylist(it) }
     // A copy here is edited through its Library page; only a playlist that lives on the account alone is edited here.
     val localPlaylists by com.grayguava.legato.library.LibraryStore.playlists.collectAsState()
@@ -673,7 +676,7 @@ public fun CollectionScreen(
     }
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = loaded?.thumbnailUrl != null) {
+        CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = coverArt != null) {
             // Order and more in one glass pill.
             Row(
                 Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp),
@@ -692,7 +695,8 @@ public fun CollectionScreen(
             is UiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) { ErrorState(s.message, { loader.reload() }) }
             else -> {
                 val c = (s as? UiState.Success)?.data
-                val tint = rememberCoverTint(c?.thumbnailUrl.artworkAt(CARD_ART_PX))
+                val art = if (isLikedPage) c?.thumbnailUrl ?: likedArt else c?.thumbnailUrl
+                val tint = rememberCoverTint(art.artworkAt(CARD_ART_PX))
                 val band = com.grayguava.legato.ui.components.rememberRubberBand()
                 com.grayguava.legato.ui.components.GlassBackground(
                     background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
@@ -700,7 +704,7 @@ public fun CollectionScreen(
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                     item(key = "header") {
                         Box {
-                            HeaderBackdrop(c?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                            HeaderBackdrop(art.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                             Column(
                                 Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -711,8 +715,8 @@ public fun CollectionScreen(
                                     Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
                                 } else {
                                     PlaylistHeading(
-                                        c.title, c.subtitle, c.thumbnailUrl, c.songs, isAlbum,
-                                        cover = if (isLikedPage && c.thumbnailUrl == null) {
+                                        c.title, c.subtitle, art, c.songs, isAlbum,
+                                        cover = if (isLikedPage && art == null) {
                                             { LikedCover(glyphSize = 96.dp) }
                                         } else {
                                             null

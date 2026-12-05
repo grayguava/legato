@@ -226,11 +226,8 @@ private fun List<LibraryPlaylistRow>.withoutLiked(): List<LibraryPlaylistRow> = 
 @Composable
 public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: LibraryNav) {
     val liked by LibraryStore.liked.collectAsState()
-    val cacheBump by com.grayguava.legato.library.LibraryCache.collectionUpdates.collectAsState()
-    // The card wears the page's own cover: the account's Liked Music art, or the pink tile.
-    val likedArt = remember(cacheBump) {
-        com.grayguava.legato.library.LibraryCache.collection(LIKED_MUSIC_ID)?.thumbnailUrl
-    }
+    // The card wears the page's own cover, kept on the device so sign-out doesn't change it.
+    val likedArt by com.grayguava.legato.library.LibraryCache.likedArt.collectAsState()
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
