@@ -154,7 +154,8 @@ class OverlayScreenshotTest {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.material3.LocalContentColor provides Color.White,
                 ) {
-                    com.grayguava.legato.ui.library.LikedScreen(
+                    com.grayguava.legato.ui.browse.CollectionScreen(
+                        com.grayguava.legato.base.model.LIKED_MUSIC_ID,
                         PaddingValues(),
                         com.grayguava.legato.ui.browse.SongActions(null, false, { _, _, _, _ -> }, {}, {}),
                         onBack = {},

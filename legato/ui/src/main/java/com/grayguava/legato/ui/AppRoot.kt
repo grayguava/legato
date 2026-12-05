@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.grayguava.legato.base.model.BrowseItem
 import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.ui.browse.ArtistScreen
 import com.grayguava.legato.ui.browse.CollectionScreen
@@ -81,7 +82,6 @@ import com.grayguava.legato.ui.components.LocalHazeState
 import com.grayguava.legato.ui.components.LocalSongMenu
 import com.grayguava.legato.ui.components.SongMenuActions
 import com.grayguava.legato.ui.library.LibraryNav
-import com.grayguava.legato.ui.library.LikedScreen
 import com.grayguava.legato.ui.library.LocalPlaylistScreen
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -282,7 +282,7 @@ public fun AppRoot(vm: PlayerViewModel) {
         cached = { nav.navigate("cached") },
         replay = { nav.navigate("replay") },
         settings = { nav.navigate("settings") },
-        liked = { nav.navigate("liked") },
+        liked = { nav.openBrowse(LIKED_MUSIC_ID) },
         playlist = { id -> nav.navigate("playlist/${Uri.encode(id)}") },
         browse = { id -> nav.openBrowse(id) },
         wrapped = { nav.navigate("wrapped") },
@@ -537,9 +537,6 @@ public fun AppRoot(vm: PlayerViewModel) {
                         LoginScreen(addAccount = true, onDone = { if (nav.currentBackStackEntry == entry) nav.popBackStack() })
                     }
                     page("playlists") { com.grayguava.legato.ui.library.AllPlaylistsScreen(content, libraryNav, onBack = { nav.popBackStack() }) }
-                    page("liked") {
-                        LikedScreen(content, actions, onBack = { nav.popBackStack() })
-                    }
                     page("playlist/{id}", listOf(navArgument("id") { type = NavType.StringType })) { e ->
                         LocalPlaylistScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })
                     }

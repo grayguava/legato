@@ -5,6 +5,7 @@ import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.Innertube
 import com.grayguava.legato.source.isYouTubeId
+import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.legato.base.model.LikeStatus
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.base.model.Song
@@ -137,6 +138,10 @@ public object LibraryStore {
     private val _localLiked = MutableStateFlow<List<SongRef>>(emptyList())
     /** The copies kept on this phone, before any sync merge is applied on top. */
     public val localLiked: StateFlow<List<SongRef>> = _localLiked.asStateFlow()
+
+    private val _localLikedSongs = MutableStateFlow<List<Song>>(emptyList())
+    /** The songs Liked Music's Local tab shows: this phone's copies plus likes not pushed yet. */
+    public val localLikedSongs: StateFlow<List<Song>> = _localLikedSongs.asStateFlow()
 
     private val _playlists = MutableStateFlow<List<LocalPlaylist>>(emptyList())
     public val playlists: StateFlow<List<LocalPlaylist>> = _playlists.asStateFlow()
@@ -275,26 +280,23 @@ public object LibraryStore {
         }
         flushPendingLikes()
         if (AccountStore.signedIn.value) {
-            scope.launch { runCatching { MusicRepository.collection("VLLM") } }
+            scope.launch { runCatching { MusicRepository.collection(LIKED_MUSIC_ID) } }
         }
     }
 
     private fun materialiseLocalLikes() {
         update { d ->
-            val unliked = d.pendingLikes.filter { !it.liked }.mapTo(HashSet()) { it.ref.videoId }
-            val merged = mutableListOf<SongRef>()
-            val seen = HashSet<String>()
-            fun add(ref: SongRef) {
-                if (ref.videoId !in unliked && ref.videoId !in d.disliked && seen.add(ref.videoId)) merged += ref
+            val base = if (AccountStore.signedIn.value) {
+                LibraryCache.collection(LIKED_MUSIC_ID)?.songs.orEmpty().map { SongRef.of(it) } + d.liked
+            } else {
+                d.liked
             }
-            d.pendingLikes.filter { it.liked }.forEach { add(it.ref) }
-            if (AccountStore.signedIn.value) {
-                LibraryCache.collection("VLLM")?.songs?.forEach { add(SongRef.of(it)) }
-            }
-            d.liked.forEach { add(it) }
             // Unlikes stay queued as tombstones: the account still has these
             // songs liked, and the lists here must not show them.
-            d.copy(liked = merged, pendingLikes = d.pendingLikes.filter { !it.liked })
+            d.copy(
+                liked = mergeLiked(d.pendingLikes, base, d.disliked),
+                pendingLikes = d.pendingLikes.filter { !it.liked },
+            )
         }
     }
 
@@ -325,7 +327,7 @@ public object LibraryStore {
                         }
                     }
                 }
-                if (flushedAny) runCatching { MusicRepository.collection("VLLM") }
+                if (flushedAny) runCatching { MusicRepository.collection(LIKED_MUSIC_ID) }
             } finally {
                 synchronized(this) { flushingLikes = false }
             }
@@ -345,6 +347,7 @@ public object LibraryStore {
         _disliked.value = d.disliked
         _pendingLikes.value = d.pendingLikes
         _localLiked.value = d.liked
+        _localLikedSongs.value = localLikedSongs(d)
         LibraryArtwork.keep(likedNow.map { it.thumbnailUrl } + d.playlists.flatMap { p -> p.songs.map { it.thumbnailUrl } })
     }
 
@@ -358,16 +361,31 @@ public object LibraryStore {
         if (!AppSettings.library.value.syncLikes) return d.liked
         val owner = LibraryCache.owner()
         val pending = d.pendingLikes.filter { it.account.isEmpty() || it.account == "guest" || it.account == owner }
+        val base = d.liked.filter { it.videoId.startsWith("local:") } +
+            LibraryCache.collection(LIKED_MUSIC_ID)?.songs.orEmpty().map { SongRef.of(it) }
+        return mergeLiked(pending, base, d.disliked)
+    }
+
+    /**
+     * Pending likes first, then [base], less anything unliked or disliked, one
+     * entry per song. Used by both the list the app shows and the Local tab.
+     */
+    private fun mergeLiked(pending: List<PendingLike>, base: List<SongRef>, disliked: Set<String>): List<SongRef> {
         val unliked = pending.filter { !it.liked }.mapTo(HashSet()) { it.ref.videoId }
         val merged = mutableListOf<SongRef>()
         val seen = HashSet<String>()
         fun add(ref: SongRef) {
-            if (ref.videoId !in unliked && ref.videoId !in d.disliked && seen.add(ref.videoId)) merged += ref
+            if (ref.videoId !in unliked && ref.videoId !in disliked && seen.add(ref.videoId)) merged += ref
         }
         pending.filter { it.liked }.forEach { add(it.ref) }
-        d.liked.filter { it.videoId.startsWith("local:") }.forEach { add(it) }
-        LibraryCache.collection("VLLM")?.songs?.forEach { add(SongRef.of(it)) }
+        base.forEach { add(it) }
         return merged
+    }
+
+    private fun localLikedSongs(d: LibraryDocument): List<Song> {
+        val owner = LibraryCache.owner()
+        val pending = d.pendingLikes.filter { it.account.isEmpty() || it.account == "guest" || it.account == owner }
+        return mergeLiked(pending, d.liked, d.disliked).map { it.toSong() }
     }
 
     // Locked: the playlist sync writes back from its own thread.
@@ -392,7 +410,7 @@ public object LibraryStore {
                     .isSuccess
                 if (ok) {
                     update { d -> d.copy(pendingLikes = d.pendingLikes.filterNot { it.ref.videoId == song.videoId }) }
-                    runCatching { MusicRepository.collection("VLLM") }
+                    runCatching { MusicRepository.collection(LIKED_MUSIC_ID) }
                 } else if (syncing) {
                     enqueuePending(song, false)
                 }

@@ -96,11 +96,14 @@ import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
+import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.base.model.isLikedMusic
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.GlassBackButton
+import com.grayguava.legato.ui.components.LikedCover
 import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
@@ -542,33 +545,22 @@ public fun CollectionScreen(
     }
     val loadingState by loader.state.collectAsState()
     val firstPage by loader.preview.collectAsState()
-    val isLikedPage = browseId.removePrefix("VL") == "LM"
+    val isLikedPage = isLikedMusic(browseId)
     val signedIn by AccountStore.signedIn.collectAsState()
     val syncSettings by AppSettings.library.collectAsState()
     val disliked by LibraryStore.disliked.collectAsState()
     val pendingLikes by LibraryStore.pendingLikes.collectAsState()
     val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
-    val localLiked by LibraryStore.localLiked.collectAsState()
+    // This phone's likes, as the Local tab shows them, merged by the store.
+    val localSongs by LibraryStore.localLikedSongs.collectAsState()
     var likedTab by androidx.compose.runtime.saveable.rememberSaveable(browseId) {
         mutableStateOf(if (syncSettings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
-    }
-    // This phone's likes, as the Local tab shows them: the copies kept here and
-    // the likes not pushed yet, less anything disliked or unliked.
-    val localSongs = remember(localLiked, pendingLikes, disliked, pendingUnliked) {
-        val merged = mutableListOf<Song>()
-        val seen = HashSet<String>()
-        fun add(song: Song) {
-            if (song.videoId !in disliked && song.videoId !in pendingUnliked && seen.add(song.videoId)) merged += song
-        }
-        pendingLikes.filter { it.liked }.forEach { add(it.ref.toSong()) }
-        localLiked.forEach { add(it.toSong()) }
-        merged
     }
     // Signed out there is no account list to fetch: the page is this phone's
     // likes, on the very same screen, with no segments or toggle.
     val localCollection = remember(isLikedPage, signedIn, localSongs) {
         if (isLikedPage && !signedIn) {
-            com.grayguava.legato.library.Collection("VLLM", "Liked Music", "On this phone", null, localSongs)
+            com.grayguava.legato.library.Collection(LIKED_MUSIC_ID, "Liked Music", "On this phone", null, localSongs)
         } else {
             null
         }
@@ -635,7 +627,7 @@ public fun CollectionScreen(
             add(MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } })
-            if (c.browseId.removePrefix("VL") != "LM") {
+            if (!isLikedMusic(c.browseId)) {
                 add(MenuItem.Separator)
                 add(MenuItem.Row(Icons.Filled.Share, "Share") {
                     close()
@@ -721,21 +713,7 @@ public fun CollectionScreen(
                                     PlaylistHeading(
                                         c.title, c.subtitle, c.thumbnailUrl, c.songs, isAlbum,
                                         cover = if (isLikedPage && c.thumbnailUrl == null) {
-                                            {
-                                                Box(
-                                                    Modifier.fillMaxSize().background(
-                                                        Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE))),
-                                                    ),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Icon(
-                                                        com.grayguava.legato.ui.icons.SfIcons.ThinHandThumbsUpFill,
-                                                        null,
-                                                        Modifier.size(96.dp),
-                                                        tint = Color.White,
-                                                    )
-                                                }
-                                            }
+                                            { LikedCover(glyphSize = 96.dp) }
                                         } else {
                                             null
                                         },

@@ -89,6 +89,7 @@ import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.PlaylistLinks
 import com.grayguava.legato.library.PlaylistSync
 import com.grayguava.legato.base.model.CARD_ART_PX
+import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.artworkAt
@@ -109,6 +110,7 @@ import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GlassIconButton
 import com.grayguava.legato.ui.components.GlassPage
+import com.grayguava.legato.ui.components.LikedCover
 import com.grayguava.legato.ui.components.rememberRubberBand
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
@@ -221,6 +223,11 @@ private fun rememberPlaylistRows(nav: LibraryNav): List<LibraryPlaylistRow> {
 @Composable
 public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: LibraryNav) {
     val liked by LibraryStore.liked.collectAsState()
+    val cacheBump by com.grayguava.legato.library.LibraryCache.collectionUpdates.collectAsState()
+    // The card wears the page's own cover: the account's Liked Music art, or the pink tile.
+    val likedArt = remember(cacheBump) {
+        com.grayguava.legato.library.LibraryCache.collection(LIKED_MUSIC_ID)?.thumbnailUrl
+    }
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
@@ -264,11 +271,11 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     // The pinned ones, then the most played, past the account's own Liked Music:
     // the pink thumb card is the one Liked entry, here and in See all alike.
     val top = remember(rows, libraryUi.pinnedPlaylists) {
-        val pool = rows.filter { it.pin != "VLLM" }
+        val pool = rows.filter { it.pin != LIKED_MUSIC_ID }
         val pinned = pool.filter { it.pin in libraryUi.pinnedPlaylists }
         (pinned + pool.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
     }
-    val showAll = rows.count { it.pin != "VLLM" } > 3
+    val showAll = rows.count { it.pin != LIKED_MUSIC_ID } > 3
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -337,7 +344,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { NewPlaylistCard(signedIn) { naming = true } }
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
+                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(likedArt, liked.size, nav.liked) }
                     }
                 }
                 // Past three playlists, the fourth card is the way to all of them.
@@ -389,7 +396,7 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
     val sortAnchor = remember { MenuAnchor() }
     val rows = rememberPlaylistRows(nav)
     val shown = remember(rows, order, pinned) {
-        val pool = rows.filter { it.pin != "VLLM" }
+        val pool = rows.filter { it.pin != LIKED_MUSIC_ID }
         val top = pool.filter { it.pin in pinned }
         top + order.sort(pool.filter { it !in top })
     }
@@ -509,10 +516,16 @@ private fun NewPlaylistCard(signedIn: Boolean, onClick: () -> Unit) {
 
 /** Liked Music as a card, in the purple running into pink, thumb like the account's own. */
 @Composable
-private fun LikedCard(count: Int, onClick: () -> Unit) {
+private fun LikedCard(art: String?, count: Int, onClick: () -> Unit) {
     LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE)))))
-        Icon(SfIcons.ThinHandThumbsUpFill, null, Modifier.size(56.dp), tint = Color.White)
+        if (art != null) {
+            Artwork(
+                art.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(),
+                shape = androidx.compose.ui.graphics.RectangleShape,
+            )
+        } else {
+            LikedCover()
+        }
     }
 }
 
@@ -661,12 +674,6 @@ private fun SaveToAccountDialog(name: String, onDismiss: () -> Unit, onSave: (Pl
         confirmButton = { SheetButton("Save", onClick = { onSave(privacy) }) },
         dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
     )
-}
-
-/** Liked Music is the thumb page itself: this phone's likes, and the account's too when signed in. */
-@Composable
-public fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
-    com.grayguava.legato.ui.browse.CollectionScreen("VLLM", contentPadding, actions, onBack)
 }
 
 /**

@@ -79,6 +79,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.base.model.isLikedMusic
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.SavedList
 import com.grayguava.legato.ui.icons.SfIcons
@@ -672,7 +673,7 @@ public fun collectionMenu(list: MenuList, onDismiss: () -> Unit = {}): List<Menu
     val context = LocalContext.current
     val kind = if (list.type == BrowseType.ALBUM) "album" else "playlist"
     // Liked Music is a personal list, not a shareable collection.
-    val liked = list.type == BrowseType.PLAYLIST && list.browseId.removePrefix("VL") == "LM"
+    val liked = list.type == BrowseType.PLAYLIST && isLikedMusic(list.browseId)
     return buildList {
         if (!liked) {
             add(MenuItem.Tile(SfIcons.Share, "Share") {
@@ -699,7 +700,7 @@ public fun homeCollectionMenu(list: MenuList, onDismiss: () -> Unit = {}): List<
     val isSaved = saved.any { it.browseId == list.browseId }
     val kind = if (list.type == BrowseType.ALBUM) "album" else "playlist"
     // Liked Music is a personal list, not a shareable collection.
-    val liked = list.type == BrowseType.PLAYLIST && list.browseId.removePrefix("VL") == "LM"
+    val liked = list.type == BrowseType.PLAYLIST && isLikedMusic(list.browseId)
     return buildList {
         if (!liked) {
             add(MenuItem.Tile(SfIcons.Share, "Share") {
