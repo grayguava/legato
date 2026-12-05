@@ -25,11 +25,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
-/** The share sheet opens on the line being sung, and the other lines can be tapped onto the card. */
+/** The share popup opens on the line being sung, and the other lines can be tapped onto the card. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
-class LyricCardSheetTest {
+class LyricCardPopupTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     @Test fun picksLines() {
@@ -45,7 +45,7 @@ class LyricCardSheetTest {
         compose.setContent {
             MaterialTheme(darkColorScheme(primary = Color(0xFFFF8A65))) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF101014)))
-                LyricCardSheet(Song("x", "Danny Boy", "Johnny Cash", null), lines, startAt = 1, onDismiss = {})
+                LyricCardPopup(Song("x", "Danny Boy", "Johnny Cash", null), lines, startAt = 1, onDismiss = {})
             }
         }
         compose.mainClock.advanceTimeBy(1_500)
@@ -60,9 +60,9 @@ class LyricCardSheetTest {
         val bitmap = Bitmap.createBitmap(back.width, back.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         back.draw(canvas)
-        val sheet = ShadowDialog.getLatestDialog().window!!.decorView
-        canvas.translate(0f, (back.height - sheet.height).toFloat())
-        sheet.draw(canvas)
-        File("build/screenshots/share/lyrics-sheet.png").apply { parentFile!!.mkdirs() }.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val popup = ShadowDialog.getLatestDialog().window!!.decorView
+        canvas.translate((back.width - popup.width) / 2f, (back.height - popup.height) / 2f)
+        popup.draw(canvas)
+        File("build/screenshots/share/lyrics-popup.png").apply { parentFile!!.mkdirs() }.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
