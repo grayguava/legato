@@ -22,19 +22,28 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
@@ -62,7 +72,8 @@ import com.grayguava.legato.library.history.ReplaySummary
 import com.grayguava.legato.library.history.Wrapped
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
-import com.grayguava.legato.ui.components.FloatingCard
+import com.grayguava.legato.ui.components.FloatingDialog
+import com.grayguava.legato.ui.components.LocalIosAlert
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
 import java.text.SimpleDateFormat
@@ -461,7 +472,7 @@ public object ReplayCard {
  * [summary] for [period], with Save and Share under it.
  */
 @Composable
-public fun ReplayShareSheet(summary: ReplaySummary, period: String, onDismiss: () -> Unit) {
+public fun ReplaySharePopup(summary: ReplaySummary, period: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ui by AppSettings.ui.collectAsState()
@@ -493,59 +504,76 @@ public fun ReplayShareSheet(summary: ReplaySummary, period: String, onDismiss: (
         if (granted) save() else com.grayguava.legato.base.Pills.error("Storage access is needed to save the picture", context)
     }
 
-    FloatingCard(
-        onDismiss = onDismiss,
-        title = "Share my Replay",
-        icon = Icons.Rounded.Share,
-        subtitle = "Your minutes, songs, artists and albums, in one picture.",
-        actions = {
-            SheetButton(
-                "Save",
-                icon = Icons.Rounded.Download,
-                tone = SheetTone.Neutral,
-                enabled = card != null && !saving,
-                loading = saving,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    if (ShareCard.saveNeedsPermission &&
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-                    ) {
-                        storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    } else {
-                        save()
+    FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Share my Replay") },
+        text = {
+            // An alert doesn't scroll; a tall story on a short screen gets its own.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "Your minutes, songs, artists and albums, in one picture.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    // The card itself, as it will be sent.
+                    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        val frame = Modifier.width(160.dp).aspectRatio(ReplayCard.WIDTH / ReplayCard.HEIGHT.toFloat()).clip(RoundedCornerShape(18.dp))
+                        Crossfade(card, animationSpec = if (ui.reduceAnimation) snap() else tween(260), label = "card") { b ->
+                            if (b != null) {
+                                Image(b.asImageBitmap(), "Your Replay card", frame)
+                            } else {
+                                Box(frame.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+                                }
+                            }
+                        }
                     }
-                },
-            )
-            SheetButton(
-                "Share",
-                icon = Icons.Rounded.Share,
-                tone = SheetTone.Primary,
-                enabled = card != null,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    val b = card ?: return@SheetButton
-                    scope.launch {
-                        ShareCard.sendImage(context, b, "Legato-Replay.png", "My ${content.title} on Legato · ${content.period}", "Replay")
-                    }
-                },
-            )
-        },
-    ) {
-        // The card itself, as large as the popup allows, story-shaped.
-        Box(Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 2.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
-            val frame = Modifier
-                .heightIn(max = 480.dp)
-                .aspectRatio(ReplayCard.WIDTH / ReplayCard.HEIGHT.toFloat(), matchHeightConstraintsFirst = true)
-                .clip(RoundedCornerShape(22.dp))
-            Crossfade(card, animationSpec = if (ui.reduceAnimation) snap() else tween(260), label = "card") { b ->
-                if (b != null) {
-                    Image(b.asImageBitmap(), "Your Replay card", frame)
-                } else {
-                    Box(frame.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+                    // Pills, not the alert's text actions: the dialog's own row is Close.
+                    CompositionLocalProvider(LocalIosAlert provides false) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SheetButton(
+                                "Save",
+                                icon = Icons.Rounded.Download,
+                                tone = SheetTone.Neutral,
+                                outlined = true,
+                                enabled = card != null && !saving,
+                                loading = saving,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (ShareCard.saveNeedsPermission &&
+                                        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                    } else {
+                                        save()
+                                    }
+                                },
+                            )
+                            SheetButton(
+                                "Share",
+                                icon = Icons.Rounded.Share,
+                                tone = SheetTone.Primary,
+                                outlined = true,
+                                enabled = card != null,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val b = card ?: return@SheetButton
+                                    scope.launch {
+                                        ShareCard.sendImage(context, b, "Legato-Replay.png", "My ${content.title} on Legato · ${content.period}", "Replay")
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
-        }
-    }
+        },
+        confirmButton = { SheetButton("Close", onClick = onDismiss, closes = true) },
+    )
 }

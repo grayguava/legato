@@ -77,7 +77,7 @@ import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.SongRowPlaceholder
 import com.grayguava.legato.ui.components.glass
-import com.grayguava.legato.ui.share.ReplayShareSheet
+import com.grayguava.legato.ui.share.ReplaySharePopup
 import java.util.concurrent.TimeUnit
 
 @Composable
@@ -220,7 +220,7 @@ public fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onB
     val topSongs = remember(summary) { summary.topSongs.mapNotNull { it.song } }
     var sharing by rememberSaveable { mutableStateOf(false) }
     var story by rememberSaveable { mutableStateOf(false) }
-    if (sharing) ReplayShareSheet(summary, range.heading(), onDismiss = { sharing = false })
+    if (sharing) ReplaySharePopup(summary, range.heading(), onDismiss = { sharing = false })
     if (story) ReplayStory(summary, range, onDismiss = { story = false })
     val name = account?.name ?: "You"
     val since = remember(records) { memberSince(records.lastOrNull()?.playedAt) }
