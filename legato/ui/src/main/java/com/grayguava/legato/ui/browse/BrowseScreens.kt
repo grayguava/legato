@@ -12,7 +12,6 @@ import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.os.Build
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +83,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -292,19 +290,15 @@ internal fun HeaderBackdrop(
     }
 }
 
-/** Liked Music's header: its bundled cover, blurred, so the page has a header like any other. */
+/** Liked Music's header: the same kept cover, blurred, so the page has a header like any other. */
 @Composable
 internal fun LikedBackdrop(
+    file: java.io.File,
     modifier: Modifier = Modifier,
     into: Color = MaterialTheme.colorScheme.background,
 ) {
     Backdrop(modifier, into) { art ->
-        Image(
-            painterResource(com.grayguava.legato.uicore.R.drawable.liked_music),
-            null,
-            art,
-            contentScale = ContentScale.Crop,
-        )
+        coil3.compose.AsyncImage(file, null, art, contentScale = ContentScale.Crop)
     }
 }
 
@@ -587,6 +581,8 @@ public fun CollectionScreen(
     val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
     // This phone's likes, as the Local tab shows them, merged by the store.
     val localSongs by LibraryStore.localLikedSongs.collectAsState()
+    // Liked Music's kept cover, for the header behind its page.
+    val likedFile by com.grayguava.legato.library.LikedCoverArt.file.collectAsState()
     var likedTab by androidx.compose.runtime.saveable.rememberSaveable(browseId) {
         mutableStateOf(if (syncSettings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
     }
@@ -737,7 +733,7 @@ public fun CollectionScreen(
                     item(key = "header") {
                         Box {
                             if (isLikedPage) {
-                                LikedBackdrop(Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                                likedFile?.let { LikedBackdrop(it, Modifier.matchParentSize().pinnedToTop(band), into = tint) }
                             } else {
                                 HeaderBackdrop(art.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                             }

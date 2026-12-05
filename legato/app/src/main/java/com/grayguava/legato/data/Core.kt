@@ -53,6 +53,7 @@ object Core {
         LibraryStore.init(app)
         AccountStore.init(app)
         com.grayguava.legato.library.LibraryCache.init(app)
+        com.grayguava.legato.library.LikedCoverArt.init(app)
         // After library and account: it sends playlist changes still waiting, when signed in.
         com.grayguava.legato.library.PlaylistSync.init(app)
         InnerTubeXResolver.init(app)
