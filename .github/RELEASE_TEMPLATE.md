@@ -14,7 +14,7 @@
 - Home now puts **Your top artists** straight under Find your mood, and carries **new albums & singles** and the **charts** for every account, signed in or not.
 - The Updates page lays the build out as a table and names the download, so the file you get is recognisable.
 - After an update, a one-time **What's new** popup shows that release's notes, retried without a connection and kept quiet on a first install.
-- Liked songs can sync with YouTube Music: turn on **Sync to YouTube Music** in Liked Music and likes move to your account once synced; Local and YouTube Music likes stay in their own lists.
+- Liked Music is one pink thumb card that opens the playlist page itself: signed in, **Local** and **YouTube Music** switch between this phone's likes and the account's, and **Sync to YouTube Music** moves likes across once synced.
 - Local music lives on Library's **On this device** page now; Settings no longer carries a folder picker, and every song Android has indexed shows.
 
 ### Fixes
@@ -43,7 +43,7 @@
 - A local playlist's controls now match a YouTube Music playlist's: **Share**, **Shuffle**, **Play**, **Add songs** and **Search** in one row.
 - **Add songs** and **Search** share the same field under the controls: one looks for songs to add, the other looks through the list. **Add songs** also works before the playlist has any songs.
 - Library's collections sit in a border-only 2x2 grid over a hairline: Replay, Recents, On this phone and Cached songs.
-- Library's playlists are cards now: **New playlist** and **Liked Music** lead the grid, three playlists show on Library itself, and **See all playlists** is the fourth card when there are more.
+- Library's playlists are cards now: **New playlist** and the pink **Liked Music** thumb lead the grid, three playlists show on Library itself, and **See all playlists** is the fourth card when there are more.
 - Naming a playlist, new or renamed, uses a filled field inside the popup, with the keyboard already up.
 - Every popup's title now sits above a hairline, with its own space, matching the line above the buttons.
 - The privacy note in the new-playlist popup is centred and quieter, so it reads as a hint rather than another setting.
