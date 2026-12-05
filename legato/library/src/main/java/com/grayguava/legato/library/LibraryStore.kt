@@ -130,6 +130,10 @@ public object LibraryStore {
     /** Newest like first. */
     public val liked: StateFlow<List<SongRef>> = _liked.asStateFlow()
 
+    private val _pendingLikes = MutableStateFlow<List<PendingLike>>(emptyList())
+    /** Likes and unlikes YouTube Music hasn't taken yet, newest first. */
+    public val pendingLikes: StateFlow<List<PendingLike>> = _pendingLikes.asStateFlow()
+
     private val _playlists = MutableStateFlow<List<LocalPlaylist>>(emptyList())
     public val playlists: StateFlow<List<LocalPlaylist>> = _playlists.asStateFlow()
 
@@ -284,7 +288,9 @@ public object LibraryStore {
                 LibraryCache.collection("VLLM")?.songs?.forEach { add(SongRef.of(it)) }
             }
             d.liked.forEach { add(it) }
-            d.copy(liked = merged, pendingLikes = emptyList())
+            // Unlikes stay queued as tombstones: the account still has these
+            // songs liked, and the lists here must not show them.
+            d.copy(liked = merged, pendingLikes = d.pendingLikes.filter { !it.liked })
         }
     }
 
@@ -292,7 +298,7 @@ public object LibraryStore {
 
     /** Pushes every queued like or unlike for the signed-in account to YouTube Music. */
     public fun flushPendingLikes() {
-        if (!AccountStore.signedIn.value) return
+        if (!AppSettings.library.value.syncLikes || !AccountStore.signedIn.value) return
         val owner = LibraryCache.owner()
         synchronized(this) {
             if (flushingLikes) return
@@ -333,6 +339,7 @@ public object LibraryStore {
         _savedLists.value = d.savedLists
         _hidden.value = HiddenList(d.hiddenSongs, d.hiddenArtists)
         _disliked.value = d.disliked
+        _pendingLikes.value = d.pendingLikes
         LibraryArtwork.keep(likedNow.map { it.thumbnailUrl } + d.playlists.flatMap { p -> p.songs.map { it.thumbnailUrl } })
     }
 
@@ -373,14 +380,15 @@ public object LibraryStore {
     public fun dislike(song: Song) {
         val syncing = AppSettings.library.value.syncLikes && !song.videoId.startsWith("local:")
         update { d -> d.copy(liked = d.liked.filterNot { it.videoId == song.videoId }, disliked = d.disliked + song.videoId) }
-        if (syncing && AccountStore.signedIn.value) {
+        if (AccountStore.signedIn.value && !song.videoId.startsWith("local:")) {
             scope.launch {
                 val ok = runCatching { Innertube.rate(song.videoId, LikeStatus.DISLIKE) }
                     .onFailure { Log.w("LibraryStore", "Couldn't rate ${song.videoId} down on YouTube Music", it) }
                     .isSuccess
                 if (ok) {
                     update { d -> d.copy(pendingLikes = d.pendingLikes.filterNot { it.ref.videoId == song.videoId }) }
-                } else {
+                    runCatching { MusicRepository.collection("VLLM") }
+                } else if (syncing) {
                     enqueuePending(song, false)
                 }
             }
@@ -399,17 +407,20 @@ public object LibraryStore {
     /**
      * Likes or unlikes [song]. With sync on, a YouTube Music song is queued
      * for YouTube Music and kept out of the local copies; otherwise (and for
-     * local files either way) the copy on this phone is the like.
+     * local files either way) the copy on this phone is the like. Either way
+     * the desired state is queued, so an unlike is remembered against the
+     * account's list even while sync is off.
      */
     public fun setLiked(song: Song, liked: Boolean) {
-        if (AppSettings.library.value.syncLikes && !song.videoId.startsWith("local:")) {
+        val syncing = AppSettings.library.value.syncLikes && !song.videoId.startsWith("local:")
+        if (!song.videoId.startsWith("local:")) enqueuePending(song, liked)
+        if (syncing) {
             update { d ->
                 d.copy(
                     liked = d.liked.filterNot { it.videoId == song.videoId },
                     disliked = if (liked) d.disliked - song.videoId else d.disliked,
                 )
             }
-            enqueuePending(song, liked)
             flushPendingLikes()
             return
         }

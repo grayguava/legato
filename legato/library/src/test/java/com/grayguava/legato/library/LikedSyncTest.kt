@@ -57,4 +57,32 @@ class LikedSyncTest {
         LibraryStore.setSyncLikes(false)
         assertEquals(listOf("local:1"), likedIds())
     }
+
+    @Test fun dislikingRemovesFromLikedAtOnce() {
+        LibraryStore.setLiked(song("a"), true)
+        LibraryStore.dislike(song("a"))
+        assertEquals(emptyList<String>(), likedIds())
+        assertTrue(LibraryStore.isDisliked("a"))
+    }
+
+    @Test fun dislikingRemovesFromLikedAtOnceWithSyncOn() {
+        LibraryStore.setSyncLikes(true)
+        LibraryStore.setLiked(song("a"), true)
+        assertEquals(listOf("a"), likedIds())
+        LibraryStore.dislike(song("a"))
+        assertEquals(emptyList<String>(), likedIds())
+        assertTrue(LibraryStore.isDisliked("a"))
+    }
+
+    @Test fun unlikingLeavesATombstoneWhileSyncIsOff() {
+        LibraryStore.setLiked(song("a"), true)
+        LibraryStore.setLiked(song("a"), false)
+        assertEquals(emptyList<String>(), likedIds())
+        // The unlike is remembered against the account's list, so the thumb
+        // page can hide the song at once even before any push happens.
+        assertTrue(LibraryStore.pendingLikes.value.any { it.ref.videoId == "a" && !it.liked })
+        LibraryStore.setLiked(song("a"), true)
+        assertTrue(LibraryStore.pendingLikes.value.none { it.ref.videoId == "a" && !it.liked })
+        assertEquals(listOf("a"), likedIds())
+    }
 }

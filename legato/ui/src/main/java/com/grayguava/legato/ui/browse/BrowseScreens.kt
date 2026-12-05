@@ -557,6 +557,9 @@ public fun CollectionScreen(
     val syncSettings by AppSettings.library.collectAsState()
     val signedIn by AccountStore.signedIn.collectAsState()
     val mergedLiked by LibraryStore.liked.collectAsState()
+    val disliked by LibraryStore.disliked.collectAsState()
+    val pendingLikes by LibraryStore.pendingLikes.collectAsState()
+    val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
     val isLikedPage = browseId.removePrefix("VL") == "LM"
     val loaded = (state as? UiState.Success)?.data
     val own = loaded?.let { rememberOwnPlaylist(it) }
@@ -569,10 +572,12 @@ public fun CollectionScreen(
     val addSearch = rememberAddSongsSearch(adding, query)
     val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
     var deleting by remember { mutableStateOf(false) }
-    val shown = remember(loaded, query, order, syncSettings.syncLikes, mergedLiked) {
+    val shown = remember(loaded, query, order, syncSettings.syncLikes, mergedLiked, disliked, pendingUnliked) {
         // With likes synced, Liked Music shows the merged list: this phone's
         // not-yet-pushed likes and local files ahead of the account's own.
-        val songs = if (syncSettings.syncLikes && isLikedPage) mergedLiked.map { it.toSong() } else loaded?.songs.orEmpty()
+        // Either way a disliked or unliked song leaves this list at once.
+        val base = if (syncSettings.syncLikes && isLikedPage) mergedLiked.map { it.toSong() } else loaded?.songs.orEmpty()
+        val songs = if (isLikedPage) base.filter { it.videoId !in disliked && it.videoId !in pendingUnliked } else base
         val q = query.trim()
         val found = if (q.isEmpty()) songs else songs.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
         when (order) {
