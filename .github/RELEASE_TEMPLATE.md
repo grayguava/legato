@@ -4,7 +4,7 @@
 
 <!-- two or three lines a person would actually repeat, not a changelog -->
 
-- **Find your mood** is on Home: eleven moods, each drawn as its own moving card — stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one for a page washed in its colour with a shuffle button, or **Show all** for the rest.
+- **Find your mood** is on Home: eleven moods, each drawn as its own moving card: stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one for a page washed in its colour with a shuffle button, or **Show all** for the rest.
 - **Explore is gone**: its genres, charts, artists and new releases all live on Home now, so browsing starts in one place.
 
 ### Features
@@ -28,10 +28,10 @@
 
 - Corners are a quarter sharper across the app, and the covers on Home and the mood pages a little sharper still.
 - The menus sit a little darker in Liquid Glass, so their labels read over bright pages without going as opaque as Dynamic blur.
-- Home's shelves breathe easier, and a mood's page spaces its rows the same way.
+- Home's shelves are spaced more evenly, and a mood's page spaces its rows the same way.
 - Genres have a row of their own on Home, after Find your mood, kept to genres proper; names sit under the covers, and a genre's page takes its cover's colour.
 - A playlist's **…** and sort buttons both open the app's own glass menu beside the button, instead of a sheet and a plain list.
-- A playlist's **Play** is a glass pill like the buttons beside it, its search button now sits beside Save, and the **…** menu no longer offers Pin — the plus already saves the list.
+- A playlist's **Play** is a glass pill like the buttons beside it.
 - Searching a playlist opens the field under its controls, on the page itself, instead of a bar of its own; the search button turns into the close.
 - Settings > Network > **Service check** now also asks the hosts the updater uses, so a blocked GitHub shows before an update is attempted.
 - Clear image cache reports how much space the artwork is using, the same way the song cache does.
@@ -40,7 +40,7 @@
 - A playlist's cover sits a little lower under the status bar, with more air before the title.
 - A local playlist's controls now match a YouTube Music playlist's: **Share**, **Shuffle**, **Play**, **Add songs** and **Search** in one row.
 - **Add songs** and **Search** share the same field under the controls: one looks for songs to add, the other looks through the list. **Add songs** also works before the playlist has any songs.
-- Naming a playlist, new or renamed, uses a cleaner field inside the popup, with the keyboard already up.
+- Naming a playlist, new or renamed, uses a filled field inside the popup, with the keyboard already up.
 - Every popup's title now sits above a hairline, with its own space, matching the line above the buttons.
 - The privacy note in the new-playlist popup is centred and quieter, so it reads as a hint rather than another setting.
 - Changing who can see a playlist opens the same kind of popup, with the three choices side by side and the current one marked.
