@@ -333,14 +333,18 @@ public object ShareCard {
         val markW = height * MARK_ASPECT
         val s = height / (MARK_BOTTOM - MARK_TOP)
         c.save()
-        c.translate(right - markW - MARK_LEFT * s, centerY - height / 2f - MARK_TOP * s)
+        c.translate(right - markW, centerY - height / 2f - MARK_TOP * s)
         c.scale(s, s)
-        // The mark is a filled shape, in the card's own colour.
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = colour
-            style = Paint.Style.FILL
+        // The mark is a stroked shape, in the card's own colour; rounded ends
+        // come from the stroke plus a disc at each end, no line-cap API needed.
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colour; style = Paint.Style.STROKE; strokeWidth = LegatoMark.STROKE }
+        fun stroked(a: FloatArray, b: FloatArray) {
+            c.drawLine(a[0], a[1], b[0], b[1], paint)
+            c.drawCircle(a[0], a[1], LegatoMark.STROKE / 2f, paint)
+            c.drawCircle(b[0], b[1], LegatoMark.STROKE / 2f, paint)
         }
-        c.drawPath(markAndroidPath(LegatoMark.CLEF), paint)
+        stroked(floatArrayOf(LegatoMark.LEFT, LegatoMark.BOTTOM), floatArrayOf(52.55f, 34.76f))
+        stroked(floatArrayOf(55.45f, 73.24f), floatArrayOf(73.39f, 34.76f))
         c.restore()
     }
 
