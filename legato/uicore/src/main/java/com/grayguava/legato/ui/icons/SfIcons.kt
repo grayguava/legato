@@ -318,6 +318,7 @@ public object SfIcons {
     val ThinFolder: ImageVector by lazy { thin(SfSymbols.Monochrome.SFFolder) }
     val ThinRepeat: ImageVector by lazy { thin(SfSymbols.Monochrome.SFRepeat) }
     val ThinExternalDrive: ImageVector by lazy { thin(SfSymbols.Monochrome.SFExternaldrive) }
+    val ThinGrid: ImageVector by lazy { thin(SfSymbols.Monochrome.SFSquareGrid2x2) }
     val ThinChart: ImageVector by lazy { thin(SfSymbols.Monochrome.SFChartBar) }
     val ThinHistory: ImageVector by lazy { thin(SfSymbols.Monochrome.SFClockArrowTriangleheadCounterclockwiseRotate90) }
     val ThinSmartphone: ImageVector by lazy { thin(SfSymbols.Monochrome.SFSmartphone) }

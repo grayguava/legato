@@ -250,10 +250,10 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
-    // The pinned ones, then the most played; See all has the rest past six.
+    // The pinned ones, then the most played; past three, the grid's fourth card is See all.
     val top = remember(rows, libraryUi.pinnedPlaylists) {
         val pinned = rows.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + rows.filter { it !in pinned }.sortedByDescending { it.plays }).take(6)
+        (pinned + rows.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
     }
     // The top playlists, as cards under the collections.
 
@@ -313,13 +313,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
                     }
                 }
-                if (rows.size > 6) {
-                    Text(
-                        "See all",
-                        Modifier.pressable(nav.allPlaylists, 0.96f).padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1,
-                    )
-                }
             }
         }
         // New and Liked lead the grid; then the top playlists, two to a row.
@@ -333,11 +326,15 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
                     }
                 }
-                top.chunked(2).forEach { pair ->
+                // Past three playlists, the fourth card is the way to all of them.
+                val cells: List<LibraryPlaylistRow?> = top + if (rows.size > 3) listOf(null) else emptyList()
+                cells.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { row ->
                             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                                Box(Modifier.fillMaxWidth(0.9f)) { PlaylistCard(row) }
+                                Box(Modifier.fillMaxWidth(0.9f)) {
+                                    if (row != null) PlaylistCard(row) else SeeAllPlaylistsCard(rows.size) { nav.allPlaylists() }
+                                }
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -501,6 +498,15 @@ private fun LikedCard(count: Int, onClick: () -> Unit) {
     LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE)))))
         Icon(SfIcons.ThinHeartFill, null, Modifier.size(56.dp), tint = Color.White)
+    }
+}
+
+/** Every playlist past the ones on Library, as the grid's last card. */
+@Composable
+private fun SeeAllPlaylistsCard(count: Int, onClick: () -> Unit) {
+    LibraryCard("See all playlists", if (count == 1) "1 playlist" else "$count playlists", onClick) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
+        Icon(SfIcons.ThinGrid, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
