@@ -13,11 +13,11 @@ internal object LegatoMark {
     /** The launcher's icon square. */
     const val VIEWPORT = 108f
 
-    /** Where the mark sits in that square, the outer edges of its two slashes. */
-    const val LEFT = 34.66f
-    const val RIGHT = 73.39f
-    const val TOP = 34.76f
-    const val BOTTOM = 73.24f
+    /** Where the mark sits in that square: its outer edges, round caps included. */
+    const val LEFT = 27.845f
+    const val RIGHT = 80.205f
+    const val TOP = 27.945f
+    const val BOTTOM = 80.055f
 
     /** The mark's stroke in the 108-unit square, with round ends. */
     const val STROKE = 13.63f
