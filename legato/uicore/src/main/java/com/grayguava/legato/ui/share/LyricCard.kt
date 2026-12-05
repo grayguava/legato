@@ -242,6 +242,7 @@ public fun LyricCardPopup(song: Song, lines: List<String>, onDismiss: () -> Unit
                             SheetButton(
                                 "Save",
                                 icon = Icons.Rounded.Download,
+                                outlined = true,
                                 enabled = preview != null,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
@@ -256,6 +257,7 @@ public fun LyricCardPopup(song: Song, lines: List<String>, onDismiss: () -> Unit
                                 "Share",
                                 icon = Icons.Rounded.IosShare,
                                 tone = SheetTone.Primary,
+                                outlined = true,
                                 enabled = preview != null,
                                 modifier = Modifier.weight(1f),
                                 onClick = {

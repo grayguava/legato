@@ -625,6 +625,8 @@ public fun SheetButton(
     closes: Boolean = false,
     icon: ImageVector? = null,
     loading: Boolean = false,
+    /** Outline only: a hairline border, no fill, like the secondary action. */
+    outlined: Boolean = false,
 ) {
     val card = LocalFloatingCard.current
     val scheme = MaterialTheme.colorScheme
@@ -677,16 +679,21 @@ public fun SheetButton(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            // Outlined sits 15% under the filled pill: 42dp against 50dp.
+            .heightIn(min = if (outlined) 42.dp else 50.dp)
             .graphicsLayer {
                 scaleX = press
                 scaleY = press
                 alpha = if (enabled || loading) 1f else 0.4f
             }
             .clip(CircleShape)
-            .background(fill)
+            .background(
+                if (outlined) (if (pressed) scheme.onSurface.copy(alpha = 0.08f) else Color.Transparent) else fill,
+            )
             .then(
-                if (liquid) {
+                if (outlined) {
+                    Modifier.border(1.dp, ink, CircleShape)
+                } else if (liquid) {
                     Modifier.border(
                         1.dp,
                         Brush.linearGradient(
