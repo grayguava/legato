@@ -284,7 +284,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     }
                     HorizontalDivider(thickness = 0.5.dp)
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                        CollectionCell(SfIcons.ThinFolderFill, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
+                        CollectionCell(SfIcons.ThinFolder, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
                         if (library.showCachedSongs) {
                             VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
                             CollectionCell(SfIcons.ThinExternalDrive, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
@@ -300,7 +300,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         }
         item(key = "playlist-header") {
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

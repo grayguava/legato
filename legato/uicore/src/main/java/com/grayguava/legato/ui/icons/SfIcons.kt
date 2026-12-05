@@ -42,7 +42,6 @@ import com.composables.sfsymbols.monochrome.SFDropHalffull
 import com.composables.sfsymbols.monochrome.SFSliderVertical3
 import com.composables.sfsymbols.monochrome.SFLine3HorizontalDecreaseCircle
 import com.composables.sfsymbols.monochrome.SFFolder
-import com.composables.sfsymbols.monochrome.SFFolderFill
 import com.composables.sfsymbols.monochrome.SFForwardEnd
 import com.composables.sfsymbols.monochrome.SFGaugeWithDotsNeedle67percent
 import com.composables.sfsymbols.monochrome.SFGear
@@ -140,7 +139,6 @@ public object SfIcons {
     val Equalizer: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSliderVertical3) }
     val Filter: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLine3HorizontalDecreaseCircle) }
     val Folder: ImageVector by lazy { bold(SfSymbols.Monochrome.SFFolder) }
-    val FolderFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFFolderFill) }
     val Forward: ImageVector by lazy { bold(SfSymbols.Monochrome.SFForwardEnd) }
     val ForwardFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFForwardFill) }
     val Gauge: ImageVector by lazy { bold(SfSymbols.Monochrome.SFGaugeWithDotsNeedle67percent) }
@@ -317,7 +315,7 @@ public object SfIcons {
     }
 
     val ThinHeartFill: ImageVector by lazy { thin(SfSymbols.Monochrome.SFHeartFill) }
-    val ThinFolderFill: ImageVector by lazy { thin(SfSymbols.Monochrome.SFFolderFill) }
+    val ThinFolder: ImageVector by lazy { thin(SfSymbols.Monochrome.SFFolder) }
     val ThinRepeat: ImageVector by lazy { thin(SfSymbols.Monochrome.SFRepeat) }
     val ThinExternalDrive: ImageVector by lazy { thin(SfSymbols.Monochrome.SFExternaldrive) }
     val ThinChart: ImageVector by lazy { thin(SfSymbols.Monochrome.SFChartBar) }
