@@ -5,6 +5,7 @@
 <!-- two or three lines a person would actually repeat, not a changelog -->
 
 - **Find your mood** is on Home: eleven moods, each drawn as its own moving card — stacked stones for Chill, a bolt for Energize, an eye closing for Sleep. Tap one for a page washed in its colour with a shuffle button, or **Show all** for the rest.
+- **Explore is gone**: its genres, charts, artists and new releases all live on Home now, so browsing starts in one place.
 
 ### Features
 
@@ -48,7 +49,6 @@
 - Audio quality is picked with a segmented switch on each of Wi-Fi and mobile data, instead of a sheet.
 - The sleep timer is a page of the player's **…** menu now: the countdown, **+5 min** and **Turn off** sit in the panel, instead of rising as a sheet.
 - **Lyrics offset** is a page of the player's **…** menu too: the shift, **±0.1 s / ±0.5 s** steps and Reset sit in the panel, instead of a dialog.
-- Explore is gone: its genres, charts, artists and new releases all live on Home now.
 
 ### Docs
 
