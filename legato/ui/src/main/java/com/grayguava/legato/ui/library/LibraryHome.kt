@@ -251,11 +251,17 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
+    // YouTube's own Liked Music, by its fixed id: when the account has one, it is
+    // the Liked entry (its artwork is the better card); ours is only the fallback
+    // for when there is none, so local likes stay reachable signed out.
+    val likedRow = rows.firstOrNull { it.pin == "VLLM" }
     // The pinned ones, then the most played; past three, the grid's fourth card is See all.
     val top = remember(rows, libraryUi.pinnedPlaylists) {
-        val pinned = rows.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + rows.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
+        val pool = rows.filter { it.pin != "VLLM" }
+        val pinned = pool.filter { it.pin in libraryUi.pinnedPlaylists }
+        (pinned + pool.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
     }
+    val showAll = rows.size > top.size + if (likedRow != null) 1 else 0
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -324,11 +330,13 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { NewPlaylistCard(signedIn) { naming = true } }
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
+                        Box(Modifier.fillMaxWidth(0.9f)) {
+                            if (likedRow != null) PlaylistCard(likedRow) else LikedCard(liked.size, nav.liked)
+                        }
                     }
                 }
                 // Past three playlists, the fourth card is the way to all of them.
-                val cells: List<LibraryPlaylistRow?> = top + if (rows.size > 3) listOf(null) else emptyList()
+                val cells: List<LibraryPlaylistRow?> = top + if (showAll) listOf(null) else emptyList()
                 cells.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { row ->
