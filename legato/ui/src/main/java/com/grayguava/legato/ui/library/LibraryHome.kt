@@ -334,7 +334,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         pair.forEach { row ->
                             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                                 Box(Modifier.fillMaxWidth(0.9f)) {
-                                    if (row != null) PlaylistCard(row) else SeeAllPlaylistsCard(rows.size) { nav.allPlaylists() }
+                                    if (row != null) PlaylistCard(row) else SeeAllPlaylistsCard { nav.allPlaylists() }
                                 }
                             }
                         }
@@ -504,10 +504,24 @@ private fun LikedCard(count: Int, onClick: () -> Unit) {
 
 /** Every playlist past the ones on Library, as the grid's last card. */
 @Composable
-private fun SeeAllPlaylistsCard(count: Int, onClick: () -> Unit) {
-    LibraryCard("See all playlists", if (count == 1) "1 playlist" else "$count playlists", onClick) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
-        Icon(SfIcons.ThinGrid, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SeeAllPlaylistsCard(onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().then(Modifier.menuClickable(onClick = onClick, onLongClick = null))) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(CARD_SHAPE)
+                .background(Brush.linearGradient(listOf(Color(0xFF76767E), Color(0xFF35353A)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(SfIcons.ChevronForward, null, Modifier.size(48.dp), tint = Color.White)
+                Text(
+                    "All playlists",
+                    Modifier.padding(top = 10.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                )
+            }
+        }
     }
 }
 
