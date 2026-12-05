@@ -220,6 +220,9 @@ private fun rememberPlaylistRows(nav: LibraryNav): List<LibraryPlaylistRow> {
     return pinnedRows + rows.filter { it !in pinnedRows }.sortedBy { order.indexOf(it.source) }
 }
 
+/** The rows the grids list: Liked Music has its own card, never a row. */
+private fun List<LibraryPlaylistRow>.withoutLiked(): List<LibraryPlaylistRow> = filter { it.pin != LIKED_MUSIC_ID }
+
 @Composable
 public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: LibraryNav) {
     val liked by LibraryStore.liked.collectAsState()
@@ -270,12 +273,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val rows = rememberPlaylistRows(nav)
     // The pinned ones, then the most played, past the account's own Liked Music:
     // the pink thumb card is the one Liked entry, here and in See all alike.
-    val top = remember(rows, libraryUi.pinnedPlaylists) {
-        val pool = rows.filter { it.pin != LIKED_MUSIC_ID }
-        val pinned = pool.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + pool.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
+    val others = remember(rows) { rows.withoutLiked() }
+    val top = remember(others, libraryUi.pinnedPlaylists) {
+        val pinned = others.filter { it.pin in libraryUi.pinnedPlaylists }
+        (pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
     }
-    val showAll = rows.count { it.pin != LIKED_MUSIC_ID } > 3
+    val showAll = others.size > 3
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -396,7 +399,7 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
     val sortAnchor = remember { MenuAnchor() }
     val rows = rememberPlaylistRows(nav)
     val shown = remember(rows, order, pinned) {
-        val pool = rows.filter { it.pin != LIKED_MUSIC_ID }
+        val pool = rows.withoutLiked()
         val top = pool.filter { it.pin in pinned }
         top + order.sort(pool.filter { it !in top })
     }
