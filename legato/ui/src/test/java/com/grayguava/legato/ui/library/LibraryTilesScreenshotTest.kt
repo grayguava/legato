@@ -55,7 +55,7 @@ class LibraryTilesScreenshotTest {
         playlists()
         shoot("library-tiles") { LibraryScreen(PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), nav) }
         // Six playlists: three on Library, the fourth card takes you to all of them.
-        compose.onNodeWithText("See all playlists").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("All playlists").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun allPlaylists() {
