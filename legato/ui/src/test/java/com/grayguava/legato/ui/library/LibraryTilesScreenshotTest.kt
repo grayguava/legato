@@ -14,8 +14,10 @@ import com.grayguava.legato.ui.browse.SongActions
 import com.grayguava.legato.ui.theme.LegatoTheme
 import java.io.File
 import org.junit.Rule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +54,8 @@ class LibraryTilesScreenshotTest {
     @Test fun libraryRow() {
         playlists()
         shoot("library-tiles") { LibraryScreen(PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), nav) }
+        // Six playlists: three on Library, the fourth card takes you to all of them.
+        compose.onNodeWithText("See all playlists").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun allPlaylists() {
