@@ -63,13 +63,19 @@ where a section says so.
 - Source: [MetrolistGroup/innertubex](https://github.com/MetrolistGroup/innertubex), GPL-3.0
 - The YouTube client library the Innertube code is built on.
 
+### QuackJS
+
+- Source: [MetrolistGroup/quackjs](https://github.com/MetrolistGroup/quackjs), GPL-3.0
+- YouTube player signature deciphering and `n` transforms, pulled in by
+  InnerTubeX.
+
 ### NewPipeExtractor and Nanojson
 
 - Source: [TeamNewPipe/NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)
   and [TeamNewPipe/nanojson](https://github.com/TeamNewPipe/nanojson), GPL-3.0
 - The stream extractor library, and the JSON parser it uses. The build
-  repackages the extractor with its utility classes removed and pins it to
-  v0.26.3, whose player-JS parser still reads the current player build.
+  repackages the extractor with its utility classes removed; it is pinned to
+  v0.27.1, whose reworked n-sig parsing reads the current player build.
 
 ### Mozilla Rhino
 
