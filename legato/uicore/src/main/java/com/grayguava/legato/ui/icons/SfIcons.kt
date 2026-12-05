@@ -12,6 +12,7 @@ import com.composables.sfsymbols.monochrome.SFAppConnectedToAppBelowFill
 import com.composables.sfsymbols.monochrome.SFPersonCropCircleFill
 import com.composables.sfsymbols.monochrome.SFHeartFill
 import com.composables.sfsymbols.monochrome.SFHeart
+import com.composables.sfsymbols.monochrome.SFHandThumbsupFill
 import com.composables.sfsymbols.monochrome.SFHeadphones
 import com.composables.sfsymbols.monochrome.SFPauseCircle
 import com.composables.sfsymbols.monochrome.SFSmartphone
@@ -147,6 +148,7 @@ public object SfIcons {
     val Headphones: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHeadphones) }
     val Heart: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHeart) }
     val HeartFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHeartFill) }
+    val HandThumbsUpFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHandThumbsupFill) }
     val Hidden: ImageVector by lazy { bold(SfSymbols.Monochrome.SFEyeSlash) }
     val History: ImageVector by lazy { bold(SfSymbols.Monochrome.SFClockArrowTriangleheadCounterclockwiseRotate90) }
     val House: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHouse) }
@@ -315,6 +317,7 @@ public object SfIcons {
     }
 
     val ThinHeartFill: ImageVector by lazy { thin(SfSymbols.Monochrome.SFHeartFill) }
+    val ThinHandThumbsUpFill: ImageVector by lazy { thin(SfSymbols.Monochrome.SFHandThumbsupFill) }
     val ThinFolder: ImageVector by lazy { thin(SfSymbols.Monochrome.SFFolder) }
     val ThinRepeat: ImageVector by lazy { thin(SfSymbols.Monochrome.SFRepeat) }
     val ThinExternalDrive: ImageVector by lazy { thin(SfSymbols.Monochrome.SFExternaldrive) }

@@ -331,12 +331,9 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.fillMaxWidth(0.9f)) {
-                            when {
-                                likedRow != null -> PlaylistCard(likedRow)
-                                // With sync on and an account, the thumb card above is the
-                                // liked entry; the heart card is only the signed-out fallback.
-                                !(library.syncLikes && signedIn) -> LikedCard(liked.size, nav.liked)
-                            }
+                            // The account's own Liked Music card when there is one;
+                            // otherwise the same thumb card over the local list.
+                            if (likedRow != null) PlaylistCard(likedRow) else LikedCard(liked.size, nav.liked)
                         }
                     }
                 }
@@ -506,12 +503,17 @@ private fun NewPlaylistCard(signedIn: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Liked Music as a card, in the purple running into pink. */
+/** Liked Music as a card, styled like the account's thumb card: thumb on grey. */
 @Composable
 private fun LikedCard(count: Int, onClick: () -> Unit) {
-    LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE)))))
-        Icon(SfIcons.ThinHeartFill, null, Modifier.size(56.dp), tint = Color.White)
+    val subtitle = when (count) {
+        0 -> "Auto playlist"
+        1 -> "1 song"
+        else -> "$count songs"
+    }
+    LibraryCard("Liked Music", subtitle, onClick) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF76767E), Color(0xFF35353A)))))
+        Icon(SfIcons.ThinHandThumbsUpFill, null, Modifier.size(56.dp), tint = Color.White)
     }
 }
 
