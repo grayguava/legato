@@ -106,8 +106,12 @@ public object LyricCard {
         val thumb = w * 0.115f
         val markH = w * 0.072f
         val markRight = w - margin
-        val markLeft = markRight - ShareCard.markWidth(markH)
-        val dividerX = markLeft - w * 0.045f
+        val markW = ShareCard.markWidth(markH)
+        val dividerW = w * 0.0022f
+        val dividerX = markRight - markW - w * 0.045f
+        // The mark centred in its space, divider to the card's right edge: the
+        // same space on each side of it.
+        val markCentreX = (dividerX + dividerW + w) / 2f
         // The cover sits on the margin, and the song is written across it.
         val thumbRect = RectF(margin, h - margin - thumb, margin + thumb, h - margin)
         val titleBaseline = thumbRect.top + thumb * 0.46f
@@ -125,9 +129,9 @@ public object LyricCard {
         c.drawText(TextUtils.ellipsize(artist, artistPaint, textMax, TextUtils.TruncateAt.END).toString(), textX, artistBaseline, artistPaint)
         // The rule between the song and the mark.
         paint.color = Color.argb(90, 255, 255, 255)
-        c.drawRect(dividerX, titleBaseline - titlePaint.textSize * 0.95f, dividerX + w * 0.0022f, artistBaseline + artistPaint.textSize * 0.28f, paint)
+        c.drawRect(dividerX, titleBaseline - titlePaint.textSize * 0.95f, dividerX + dividerW, artistBaseline + artistPaint.textSize * 0.28f, paint)
         // The app's mark, on its own: the name would be noise here.
-        ShareCard.drawMark(c, markRight, rowCentre, markH, Color.argb(235, 255, 255, 255))
+        ShareCard.drawMark(c, markCentreX + markW / 2f, rowCentre, markH, Color.argb(235, 255, 255, 255))
 
         // The lines, as large as fits, each its own paragraph so a wrapped line still reads as one.
         val area = RectF(margin, margin, w - margin, titleBaseline - titlePaint.textSize * 1.5f)
