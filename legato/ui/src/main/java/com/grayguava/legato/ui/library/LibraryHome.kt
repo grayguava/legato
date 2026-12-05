@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
@@ -54,6 +55,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -96,12 +98,20 @@ import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.ui.ScreenCache
 import com.grayguava.legato.ui.browse.SongActions
+import com.grayguava.legato.ui.browse.CollapsingBar
+import com.grayguava.legato.ui.browse.HeaderBackdrop
+import com.grayguava.legato.ui.browse.ListPlayRow
+import com.grayguava.legato.ui.browse.PlaylistHeading
+import com.grayguava.legato.ui.browse.coverWash
+import com.grayguava.legato.ui.browse.rememberCoverTint
 import com.grayguava.legato.ui.components.AccountCopyOptions
 import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GlassIconButton
+import com.grayguava.legato.ui.components.GlassPage
+import com.grayguava.legato.ui.components.rememberRubberBand
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
 import com.grayguava.legato.ui.components.MessageState
@@ -691,66 +701,88 @@ public fun LikedScreen(contentPadding: PaddingValues, actions: SongActions, onBa
         }
         merged
     }
-    val coverUrl = songs.firstOrNull()?.thumbnailUrl?.artworkAt(CARD_ART_PX)
-    val seed = com.grayguava.legato.ui.theme.rememberArtworkSeed(coverUrl)
-    val background = MaterialTheme.colorScheme.background
-    val accent by androidx.compose.animation.animateColorAsState(
-        seed?.let { androidx.compose.ui.graphics.lerp(background, it, 0.24f) } ?: background,
-        androidx.compose.animation.core.tween(800), label = "likedAccent",
-    )
-    com.grayguava.legato.ui.components.GlassBackground(
-        background = {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to accent, 0.6f to accent,
-                1f to androidx.compose.ui.graphics.lerp(background, accent, 0.45f))))
-            coverUrl?.let { CoverWash(it, accent, Modifier.fillMaxWidth().height(440.dp)) }
-        },
-    ) {
-    LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        item { PageHeader("Liked Music", onBack = onBack) }
-        if (signedIn) {
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    PillSegmented(
-                        LikedTab.entries, tab,
-                        { if (it == LikedTab.LOCAL) "Local" else "YouTube Music" },
-                        { tab = it },
-                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    )
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Sync to YouTube Music", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        AppSwitch(settings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
+    val coverThumb = songs.firstOrNull()?.thumbnailUrl
+    val tint = rememberCoverTint(coverThumb?.artworkAt(CARD_ART_PX))
+    val band = rememberRubberBand()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+    GlassPage(Modifier.fillMaxSize(), overlay = {
+        CollapsingBar("Liked Music", listState, onBack, artworkBehind = coverThumb != null)
+    }) {
+        com.grayguava.legato.ui.components.GlassBackground(
+            background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
+        ) {
+            LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
+                item(key = "header") {
+                    Box {
+                        HeaderBackdrop(coverThumb?.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                        Column(
+                            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 78.dp, start = 24.dp, end = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            PlaylistHeading(
+                                "Liked Music",
+                                if (signedIn && tab == LikedTab.YOUTUBE) "YouTube Music" else "On this phone",
+                                coverThumb,
+                                songs,
+                                cover = if (coverThumb == null) {
+                                    {
+                                        Box(
+                                            Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF8C6AF0), Color(0xFFF95AAE)))),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(SfIcons.ThinHandThumbsUpFill, null, Modifier.size(96.dp), tint = Color.White)
+                                        }
+                                    }
+                                } else null,
+                            )
+                            ListPlayRow(
+                                enabled = songs.isNotEmpty(),
+                                saved = false,
+                                onPlay = { actions.playAll(songs, 0, false, "Liked Music") },
+                                onShuffle = { actions.playAll(songs, 0, true, "Liked Music") },
+                                onSmartShuffle = { actions.smartShuffle(songs, "Liked Music") },
+                                onSave = null,
+                                modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                            )
+                            if (signedIn) {
+                                PillSegmented(
+                                    LikedTab.entries, tab,
+                                    { if (it == LikedTab.LOCAL) "Local" else "YouTube Music" },
+                                    { tab = it },
+                                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                )
+                                Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Sync to YouTube Music", style = MaterialTheme.typography.bodyLarge)
+                                    Spacer(Modifier.width(12.dp))
+                                    AppSwitch(settings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
+                                }
+                            }
+                        }
+                    }
+                }
+                if (songs.isEmpty()) {
+                    item {
+                        MessageState(
+                            Icons.Rounded.Favorite, "No liked songs", Modifier.padding(top = 32.dp),
+                            message = if (signedIn && tab == LikedTab.YOUTUBE) "Songs you like on YouTube Music will show here."
+                            else "Tap the heart in the player, or Like in a song's menu.",
+                        )
+                    }
+                } else {
+                    itemsIndexed(songs, key = { _, s -> s.videoId }) { i, song ->
+                        SongListItem(
+                            song = song,
+                            onClick = { actions.playAll(songs, i, false, "Liked Music") },
+                            modifier = Modifier.animateItem(),
+                            isCurrent = song.videoId == actions.currentVideoId,
+                            isPlaying = actions.isPlaying,
+                            onPlayNext = { actions.playNext(song) },
+                            onAddToQueue = { actions.addToQueue(song) },
+                        )
                     }
                 }
             }
-        }
-        if (songs.isEmpty()) {
-            item {
-                MessageState(
-                    Icons.Rounded.Favorite, "No liked songs", Modifier.padding(top = 32.dp),
-                    message = if (signedIn && tab == LikedTab.YOUTUBE) "Songs you like on YouTube Music will show here."
-                    else "Tap the heart in the player, or Like in a song's menu.",
-                )
-            }
-            return@LazyColumn
-        }
-        item {
-            PlayButtons(
-                onPlay = { actions.playAll(songs, 0, false, "Liked Music") },
-                onShuffle = { actions.playAll(songs, 0, true, "Liked Music") },
-                onSmartShuffle = { actions.smartShuffle(songs, "Liked Music") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-        itemsIndexed(songs, key = { _, s -> s.videoId }) { i, song ->
-            SongListItem(
-                song = song,
-                onClick = { actions.playAll(songs, i, false, "Liked Music") },
-                modifier = Modifier.animateItem(),
-                isCurrent = song.videoId == actions.currentVideoId,
-                isPlaying = actions.isPlaying,
-                onPlayNext = { actions.playNext(song) },
-                onAddToQueue = { actions.addToQueue(song) },
-            )
         }
     }
     }
