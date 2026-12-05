@@ -2,7 +2,6 @@ package com.grayguava.legato.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,19 +44,16 @@ public fun WhatsNewDialog(version: String, sections: List<NotesSection>, onDismi
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Start,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
                     )
                     section.items.forEach { item ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text("•", Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                notesText(item),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Start,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        Text(
+                            notesText(item),
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        )
                     }
                 }
             }
