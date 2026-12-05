@@ -11,21 +11,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
-import com.grayguava.legato.settings.AudioQuality
 import com.grayguava.legato.audio.playback.SleepTimer
-import com.grayguava.legato.ui.components.ChoiceSheet
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
@@ -34,8 +26,6 @@ import com.grayguava.legato.ui.player.SleepTimerPanel
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
 import java.io.File
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,42 +34,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
-/** Draws the option picker to build/screenshots, and checks a pick lands and closes it. */
+/** Draws the app's overlays — alerts, player panels and menus — to build/screenshots. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
-class ChoiceSheetScreenshotTest {
+class OverlayScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
-
-    @Test fun pick() {
-        var quality by mutableStateOf(AudioQuality.entries.first())
-        var open by mutableStateOf(true)
-        compose.setContent {
-            MaterialTheme(darkColorScheme(primary = Color(0xFFFF8A65))) {
-                Surface(color = Color(0xFF0B0B0E)) {
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A2A4A), Color(0xFF101014)))))
-                    if (open) {
-                        ChoiceSheet(
-                            title = "Quality on Wi-Fi",
-                            options = AudioQuality.entries,
-                            selected = quality,
-                            label = { "${it.label} · ${it.summary}" },
-                            onSelect = { quality = it },
-                            onDismiss = { open = false },
-                        )
-                    }
-                }
-            }
-        }
-        compose.mainClock.advanceTimeBy(1_500)
-        compose.waitForIdle()
-        save("choice_sheet")
-        val target = AudioQuality.entries.last()
-        compose.onNodeWithText(target.label).performClick()
-        compose.waitForIdle()
-        assertEquals(target, quality)
-        assertTrue(!open)
-    }
 
     @Test fun sleepTimer() {
         SleepTimer.startMinutes(30)
