@@ -226,8 +226,6 @@ private fun List<LibraryPlaylistRow>.withoutLiked(): List<LibraryPlaylistRow> = 
 @Composable
 public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: LibraryNav) {
     val liked by LibraryStore.liked.collectAsState()
-    // The card wears the page's own cover, kept on the device so sign-out doesn't change it.
-    val likedArt by com.grayguava.legato.library.LibraryCache.likedArt.collectAsState()
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
@@ -344,7 +342,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { NewPlaylistCard(signedIn) { naming = true } }
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(likedArt, liked.size, nav.liked) }
+                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
                     }
                 }
                 // Past three playlists, the fourth card is the way to all of them.
@@ -514,18 +512,11 @@ private fun NewPlaylistCard(signedIn: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Liked Music as a card, in the purple running into pink, thumb like the account's own. */
+/** Liked Music as a card, wearing the same cover as its page. */
 @Composable
-private fun LikedCard(art: String?, count: Int, onClick: () -> Unit) {
+private fun LikedCard(count: Int, onClick: () -> Unit) {
     LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
-        if (art != null) {
-            Artwork(
-                art.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-            )
-        } else {
-            LikedCover()
-        }
+        LikedCover()
     }
 }
 

@@ -12,6 +12,7 @@ import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +83,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -280,21 +283,41 @@ internal fun HeaderBackdrop(
     into: Color = MaterialTheme.colorScheme.background,
 ) {
     if (url.isNullOrBlank()) return
+    Backdrop(modifier, into) { art ->
+        Artwork(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) url else url.artworkAt(24),
+            art,
+            shape = androidx.compose.ui.graphics.RectangleShape,
+        )
+    }
+}
+
+/** Liked Music's header: its bundled cover, blurred, so the page has a header like any other. */
+@Composable
+internal fun LikedBackdrop(
+    modifier: Modifier = Modifier,
+    into: Color = MaterialTheme.colorScheme.background,
+) {
+    Backdrop(modifier, into) { art ->
+        Image(
+            painterResource(com.grayguava.legato.uicore.R.drawable.liked_music),
+            null,
+            art,
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+@Composable
+private fun Backdrop(modifier: Modifier, into: Color, art: @Composable (Modifier) -> Unit) {
     val background = into
+    val zoom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.graphicsLayer { scaleX = 1.5f; scaleY = 1.5f; alpha = 0.85f }.blur(70.dp)
+    } else {
+        Modifier.graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; alpha = 0.7f }
+    }
     Box(modifier.clipToBounds().fadeOutAtFoot()) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Artwork(
-                url,
-                Modifier.matchParentSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f; alpha = 0.85f }.blur(70.dp),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-            )
-        } else {
-            Artwork(
-                url.artworkAt(24),
-                Modifier.matchParentSize().graphicsLayer { scaleX = 1.4f; scaleY = 1.4f; alpha = 0.7f },
-                shape = androidx.compose.ui.graphics.RectangleShape,
-            )
-        }
+        art(Modifier.matchParentSize().then(zoom))
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(0f to background.copy(alpha = 0.15f), 0.55f to background.copy(alpha = 0.45f), 1f to background),
@@ -335,6 +358,17 @@ internal fun rememberCoverTint(url: String?): Color {
         label = "coverTint",
     )
     return tint
+}
+
+/** Liked Music's wash, taken from its fixed cover, so the page needs no artwork of its own. */
+@Composable
+private fun likedTint(): Color {
+    val background = MaterialTheme.colorScheme.background
+    return androidx.compose.ui.graphics.lerp(
+        background,
+        coverTone(Color(0xFF8B7CF2), background.luminance() < 0.5f),
+        0.32f,
+    )
 }
 
 /** [seed] at a tone that reads on the page: a mid tone on a dark page, a light one on a light page; grey without a seed. */
@@ -553,16 +587,14 @@ public fun CollectionScreen(
     val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
     // This phone's likes, as the Local tab shows them, merged by the store.
     val localSongs by LibraryStore.localLikedSongs.collectAsState()
-    // Liked Music's cover lives on the device, so it survives sign-out and an empty list.
-    val likedArt by com.grayguava.legato.library.LibraryCache.likedArt.collectAsState()
     var likedTab by androidx.compose.runtime.saveable.rememberSaveable(browseId) {
         mutableStateOf(if (syncSettings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
     }
     // Signed out there is no account list to fetch: the page is this phone's
     // likes, on the very same screen, with no segments or toggle.
-    val localCollection = remember(isLikedPage, signedIn, localSongs, likedArt) {
+    val localCollection = remember(isLikedPage, signedIn, localSongs) {
         if (isLikedPage && !signedIn) {
-            com.grayguava.legato.library.Collection(LIKED_MUSIC_ID, "Liked Music", "On this phone", likedArt, localSongs)
+            com.grayguava.legato.library.Collection(LIKED_MUSIC_ID, "Liked Music", "Auto playlist", null, localSongs)
         } else {
             null
         }
@@ -584,7 +616,7 @@ public fun CollectionScreen(
     val moreAnchor = remember { MenuAnchor() }
     val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
     val loaded = (state as? UiState.Success)?.data
-    val coverArt = if (isLikedPage) loaded?.thumbnailUrl ?: likedArt else loaded?.thumbnailUrl
+    val art = loaded?.thumbnailUrl
     val own = loaded?.let { rememberOwnPlaylist(it) }
     // A copy here is edited through its Library page; only a playlist that lives on the account alone is edited here.
     val localPlaylists by com.grayguava.legato.library.LibraryStore.playlists.collectAsState()
@@ -676,7 +708,7 @@ public fun CollectionScreen(
     }
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = coverArt != null) {
+        CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = isLikedPage || loaded?.thumbnailUrl != null) {
             // Order and more in one glass pill.
             Row(
                 Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp),
@@ -695,8 +727,8 @@ public fun CollectionScreen(
             is UiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) { ErrorState(s.message, { loader.reload() }) }
             else -> {
                 val c = (s as? UiState.Success)?.data
-                val art = if (isLikedPage) c?.thumbnailUrl ?: likedArt else c?.thumbnailUrl
-                val tint = rememberCoverTint(art.artworkAt(CARD_ART_PX))
+                val art = if (isLikedPage) null else c?.thumbnailUrl
+                val tint = if (isLikedPage) likedTint() else rememberCoverTint(art.artworkAt(CARD_ART_PX))
                 val band = com.grayguava.legato.ui.components.rememberRubberBand()
                 com.grayguava.legato.ui.components.GlassBackground(
                     background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
@@ -704,7 +736,11 @@ public fun CollectionScreen(
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                     item(key = "header") {
                         Box {
-                            HeaderBackdrop(art.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                            if (isLikedPage) {
+                                LikedBackdrop(Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                            } else {
+                                HeaderBackdrop(art.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                            }
                             Column(
                                 Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -716,7 +752,7 @@ public fun CollectionScreen(
                                 } else {
                                     PlaylistHeading(
                                         c.title, c.subtitle, art, c.songs, isAlbum,
-                                        cover = if (isLikedPage && art == null) {
+                                        cover = if (isLikedPage) {
                                             { LikedCover() }
                                         } else {
                                             null

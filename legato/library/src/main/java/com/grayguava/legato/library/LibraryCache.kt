@@ -4,9 +4,7 @@ import android.content.Context
 import com.grayguava.legato.library.Collection
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.InnertubeParser
-import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.legato.base.model.ShelfItem
-import com.grayguava.legato.base.model.isLikedMusic
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
@@ -32,12 +30,6 @@ public object LibraryCache {
     private val _collectionUpdates = MutableStateFlow(0L)
     /** Bumped whenever a collection snapshot is saved, so listeners can re-read it. */
     public val collectionUpdates: StateFlow<Long> = _collectionUpdates.asStateFlow()
-    private val _likedArt = MutableStateFlow<String?>(null)
-    /**
-     * The artwork Liked Music shows, kept on the device rather than the account,
-     * so signing out never swaps its cover and an empty list keeps it too.
-     */
-    public val likedArt: StateFlow<String?> = _likedArt.asStateFlow()
     private val _owned = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     /**
@@ -51,19 +43,11 @@ public object LibraryCache {
 
     public fun init(context: Context) {
         root = File(context.filesDir, "library-cache").apply { mkdirs() }
-        root?.let { dir ->
-            _likedArt.value = runCatching { File(dir, LIKED_ART).readText().takeIf { it.isNotBlank() } }.getOrNull()
-        }
         scope.launch {
             AccountStore.account.collectLatest {
                 _playlists.value = emptyList()
                 _owned.value = emptyMap()
                 val key = owner()
-                // Before this device kept its own copy, the cover lived in the
-                // account's cache: carry it over once so the page never falls back.
-                if (_likedArt.value == null) {
-                    collection(LIKED_MUSIC_ID, key)?.thumbnailUrl?.let(::rememberLikedArt)
-                }
                 val saved = runCatching {
                     json.decodeFromString(ListSerializer(ShelfItem.serializer()), file(key, "index").readText())
                 }.getOrDefault(emptyList())
@@ -91,7 +75,6 @@ public object LibraryCache {
     @Synchronized
     public fun save(collection: Collection, owner: String) {
         if (this.owner() != owner || owner == "unidentified") return
-        if (collection.browseId == LIKED_MUSIC_ID) collection.thumbnailUrl?.let(::rememberLikedArt)
         write(file(owner, collection.browseId), json.encodeToString(Collection.serializer(), collection))
         _collectionUpdates.value += 1
         LibraryArtwork.keep(listOf(collection.thumbnailUrl) + collection.songs.map { it.thumbnailUrl })
@@ -110,24 +93,8 @@ public object LibraryCache {
         if (this.owner() != owner) return
         if (owner != "unidentified") write(file(owner, "index"), json.encodeToString(ListSerializer(ShelfItem.serializer()), items))
         _playlists.value = items
-        // The Library row carries Liked Music's cover too, so the device keeps
-        // it even when the page itself is never opened.
-        offerLikedArt(items.firstOrNull { isLikedMusic(it.browseId) }?.thumbnailUrl)
         LibraryArtwork.keep(items.map { it.thumbnailUrl })
     }
-
-    /** Keeps [url] as Liked Music's cover, for the card and the page to read back. */
-    public fun offerLikedArt(url: String?) {
-        if (!url.isNullOrBlank()) rememberLikedArt(url)
-    }
-
-    private fun rememberLikedArt(url: String) {
-        if (_likedArt.value == url) return
-        _likedArt.value = url
-        root?.let { write(File(it, LIKED_ART), url) }
-    }
-
-    private const val LIKED_ART = "liked-art"
 
     private fun file(owner: String, id: String) = File(root ?: error("Library cache not initialized"), "$owner-${hash(id)}.json")
     private fun write(file: File, value: String) {
