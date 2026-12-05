@@ -247,12 +247,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
-    // The pinned ones, then the most played; Show all has the rest.
+    // The pinned ones, then the most played; See all has the rest past six.
     val top = remember(rows, libraryUi.pinnedPlaylists) {
         val pinned = rows.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + rows.filter { it !in pinned }.sortedByDescending { it.plays }).take(5)
+        (pinned + rows.filter { it !in pinned }.sortedByDescending { it.plays }).take(6)
     }
-    // The top playlists, as rows under the collections.
+    // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         item {
@@ -272,7 +272,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         }
         item {
             Column(Modifier.padding(vertical = 4.dp)) {
-                CollectionRow(SfIcons.ThinHeartFill, "Liked Music", if (liked.isEmpty()) "Auto playlist" else "${liked.size} songs · plays first") { nav.liked() }
                 CollectionRow(SfIcons.ThinChart, "Replay", "Your top songs") { nav.replay() }
                 CollectionRow(SfIcons.ThinHistory, "Recents", "Recently played") { nav.history() }
                 CollectionRow(SfIcons.ThinSmartphone, "On this phone", "Local files") { nav.local() }
@@ -294,23 +293,32 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(18.dp))
                     }
                 }
-                Text(
-                    "See all",
-                    Modifier.pressable(nav.allPlaylists, 0.96f).padding(horizontal = 10.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1,
-                )
-                Row(
-                    Modifier.height(34.dp).glass(androidx.compose.foundation.shape.CircleShape)
-                        .pressable({ naming = true }, 0.96f).padding(start = 12.dp, end = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(SfIcons.ThinPlus, null, Modifier.size(13.dp))
-                    Text("New playlist", Modifier.padding(start = 5.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                if (rows.size > 6) {
+                    Text(
+                        "See all",
+                        Modifier.pressable(nav.allPlaylists, 0.96f).padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1,
+                    )
                 }
             }
         }
-        // Liked Music already sits with the collections; these are the playlists under it.
-        itemsIndexed(top) { _, row -> LibraryPlaylistRowItem(row) }
+        // New and Liked lead the grid; then the top playlists, two to a row.
+        item(key = "playlists-grid") {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(1f)) { NewPlaylistCard(signedIn) { naming = true } }
+                    Box(Modifier.weight(1f)) { LikedCard(liked.size, nav.liked) }
+                }
+                top.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { row ->
+                            Box(Modifier.weight(1f)) { PlaylistCard(row) }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     } }
 
     // Pull to refresh only when there's an account to refresh from.
@@ -334,18 +342,14 @@ private enum class PlaylistOrder(val label: String) {
     }
 }
 
-/** Every playlist, two to a row, from "Show all" on Library. */
+/** Every playlist, two to a row, from "See all" on Library. */
 @Composable
 public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, onBack: () -> Unit) {
-    val liked by LibraryStore.liked.collectAsState()
-    val signedIn by AccountStore.signedIn.collectAsState()
     val pinned = AppSettings.ui.collectAsState().value.pinnedPlaylists
     var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PlaylistOrder.LIBRARY) }
     var sorting by remember { mutableStateOf(false) }
-    var naming by remember { mutableStateOf(false) }
     val view = LocalView.current
     val sortAnchor = remember { MenuAnchor() }
-    if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
     val rows = rememberPlaylistRows(nav)
     val shown = remember(rows, order, pinned) {
         val top = rows.filter { it.pin in pinned }
@@ -409,8 +413,6 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
                 }
             })
         }
-        item(key = "new") { NewPlaylistCard(signedIn) { naming = true } }
-        item(key = "liked") { LikedCard(liked.size, nav.liked) }
         items(shown.size, key = { shown[it].key }) { i -> PlaylistCard(shown[i], Modifier.animateItem()) }
     }
     }
@@ -515,53 +517,6 @@ private fun PlaylistCard(row: LibraryPlaylistRow, modifier: Modifier = Modifier)
                 Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
             }
         }
-    }
-}
-
-/** One playlist as a row; held down, it can be pinned to the top. */
-@Composable
-private fun LibraryPlaylistRowItem(row: LibraryPlaylistRow, modifier: Modifier = Modifier) {
-    PinnableRow(row.pin, Modifier.fillMaxWidth()) { onLongClick ->
-        PlaylistRow(
-            art = if (row.local != null && row.url == null) null else row.url,
-            title = row.title,
-            subtitle = if (row.local != null) "${row.source} · ${row.subtitle}" else row.subtitle,
-            onClick = row.onClick,
-            modifier = modifier,
-            onLongClick = onLongClick,
-            cover = if (row.local != null && row.url == null) {
-                {
-                    com.grayguava.legato.ui.components.PlaylistCover(
-                        row.title, row.local.songs.map { it.thumbnailUrl }, Modifier.size(ROW_ART), ROW_ART_SHAPE,
-                    )
-                }
-            } else null,
-        )
-    }
-}
-
-@Composable
-private fun PlaylistRow(
-    art: String?,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    cover: (@Composable () -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier.fillMaxWidth().then(Modifier.menuClickable(onClick = onClick, onLongClick = onLongClick)).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (cover != null) {
-            cover()
-        } else if (art != null) {
-            Artwork(art.artworkAt(CARD_ART_PX), Modifier.size(ROW_ART), ROW_ART_SHAPE)
-        } else {
-            RowArt { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        RowText(title, subtitle, Modifier.padding(start = 14.dp).weight(1f))
     }
 }
 
