@@ -717,7 +717,7 @@ public fun CollectionScreen(
                                     PlaylistHeading(
                                         c.title, c.subtitle, art, c.songs, isAlbum,
                                         cover = if (isLikedPage && art == null) {
-                                            { LikedCover(glyphSize = 96.dp) }
+                                            { LikedCover() }
                                         } else {
                                             null
                                         },

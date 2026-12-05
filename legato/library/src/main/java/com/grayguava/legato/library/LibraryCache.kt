@@ -6,6 +6,7 @@ import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.InnertubeParser
 import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.legato.base.model.isLikedMusic
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
@@ -109,7 +110,15 @@ public object LibraryCache {
         if (this.owner() != owner) return
         if (owner != "unidentified") write(file(owner, "index"), json.encodeToString(ListSerializer(ShelfItem.serializer()), items))
         _playlists.value = items
+        // The Library row carries Liked Music's cover too, so the device keeps
+        // it even when the page itself is never opened.
+        offerLikedArt(items.firstOrNull { isLikedMusic(it.browseId) }?.thumbnailUrl)
         LibraryArtwork.keep(items.map { it.thumbnailUrl })
+    }
+
+    /** Keeps [url] as Liked Music's cover, for the card and the page to read back. */
+    public fun offerLikedArt(url: String?) {
+        if (!url.isNullOrBlank()) rememberLikedArt(url)
     }
 
     private fun rememberLikedArt(url: String) {
