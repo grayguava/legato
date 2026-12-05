@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -130,6 +132,30 @@ class OverlayScreenshotTest {
             compose.onNodeWithText("Play next").assertIsDisplayed()
         } finally {
             com.grayguava.legato.settings.AppSettings.updateUi { it.copy(reduceBlur = false) }
+        }
+    }
+
+    @Test fun likedScreen() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.grayguava.legato.library.LibraryStore.init(context)
+        com.grayguava.legato.library.LibraryStore.importJson(kotlinx.serialization.json.Json.parseToJsonElement("{}"))
+        try {
+            listOf("a", "b", "c").forEach { id ->
+                com.grayguava.legato.library.LibraryStore.setLiked(
+                    com.grayguava.legato.base.model.Song(id, "Song $id", "Artist $id", null, "3:00"), true,
+                )
+            }
+            show {
+                com.grayguava.legato.ui.library.LikedScreen(
+                    PaddingValues(),
+                    com.grayguava.legato.ui.browse.SongActions(null, false, { _, _, _, _ -> }, {}, {}),
+                    onBack = {},
+                )
+            }
+            saveWindow("liked_screen")
+            compose.onNodeWithText("Liked Music").assertIsDisplayed()
+        } finally {
+            com.grayguava.legato.library.LibraryStore.importJson(kotlinx.serialization.json.Json.parseToJsonElement("{}"))
         }
     }
 
