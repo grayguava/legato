@@ -331,7 +331,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.fillMaxWidth(0.9f)) {
-                            if (likedRow != null) PlaylistCard(likedRow) else LikedCard(liked.size, nav.liked)
+                            when {
+                                likedRow != null -> PlaylistCard(likedRow)
+                                // With sync on and an account, the thumb card above is the
+                                // liked entry; the heart card is only the signed-out fallback.
+                                !(library.syncLikes && signedIn) -> LikedCard(liked.size, nav.liked)
+                            }
                         }
                     }
                 }

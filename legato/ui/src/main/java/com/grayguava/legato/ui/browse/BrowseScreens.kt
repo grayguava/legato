@@ -86,8 +86,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.library.PlaylistSync
+import com.grayguava.legato.library.account.AccountStore
+import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
@@ -550,6 +554,10 @@ public fun CollectionScreen(
     val sortAnchor = remember { MenuAnchor() }
     val moreAnchor = remember { MenuAnchor() }
     val savedLists by com.grayguava.legato.library.LibraryStore.savedLists.collectAsState()
+    val syncSettings by AppSettings.library.collectAsState()
+    val signedIn by AccountStore.signedIn.collectAsState()
+    val mergedLiked by LibraryStore.liked.collectAsState()
+    val isLikedPage = browseId.removePrefix("VL") == "LM"
     val loaded = (state as? UiState.Success)?.data
     val own = loaded?.let { rememberOwnPlaylist(it) }
     // A copy here is edited through its Library page; only a playlist that lives on the account alone is edited here.
@@ -561,8 +569,10 @@ public fun CollectionScreen(
     val addSearch = rememberAddSongsSearch(adding, query)
     val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
     var deleting by remember { mutableStateOf(false) }
-    val shown = remember(loaded, query, order) {
-        val songs = loaded?.songs.orEmpty()
+    val shown = remember(loaded, query, order, syncSettings.syncLikes, mergedLiked) {
+        // With likes synced, Liked Music shows the merged list: this phone's
+        // not-yet-pushed likes and local files ahead of the account's own.
+        val songs = if (syncSettings.syncLikes && isLikedPage) mergedLiked.map { it.toSong() } else loaded?.songs.orEmpty()
         val q = query.trim()
         val found = if (q.isEmpty()) songs else songs.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
         when (order) {
@@ -696,6 +706,13 @@ public fun CollectionScreen(
                                     onSearch = { if (searching) search.close() else search.openFilter() },
                                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                                 )
+                                if (c != null && isLikedPage && signedIn) {
+                                    Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Sync with YouTube Music", style = MaterialTheme.typography.bodyLarge)
+                                        Spacer(Modifier.width(12.dp))
+                                        AppSwitch(syncSettings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
+                                    }
+                                }
                                 if (c != null) {
                                     // Your own playlist keeps its privacy control; sharing is beside Shuffle now.
                                     if (own != null) com.grayguava.legato.ui.library.ListTools(
