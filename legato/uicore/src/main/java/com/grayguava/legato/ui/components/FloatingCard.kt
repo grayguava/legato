@@ -692,7 +692,7 @@ public fun SheetButton(
             )
             .then(
                 if (outlined) {
-                    Modifier.border(1.dp, ink, CircleShape)
+                    Modifier.border(0.5.dp, ink, CircleShape)
                 } else if (liquid) {
                     Modifier.border(
                         1.dp,
