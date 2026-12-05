@@ -14,9 +14,9 @@ where a section says so.
 
 - Source: [justshivv/Opentune](https://github.com/justshivv/Opentune), by the
   OpenTune contributors, under GPL-3.0, the same licence as this app
-- Legato is a fork of it, and most of the app's interface is its code: the
-  Compose screens, the components they are built from, the theme, the
-  player, the library, the settings pages and the widgets.
+- Legato is not a fork of it: it is an original implementation inspired by
+  OpenTune, and its screens, settings, player, library and widgets have been
+  reworked extensively since.
 
 ### BitChord
 
