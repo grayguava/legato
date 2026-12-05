@@ -134,6 +134,10 @@ public object LibraryStore {
     /** Likes and unlikes YouTube Music hasn't taken yet, newest first. */
     public val pendingLikes: StateFlow<List<PendingLike>> = _pendingLikes.asStateFlow()
 
+    private val _localLiked = MutableStateFlow<List<SongRef>>(emptyList())
+    /** The copies kept on this phone, before any sync merge is applied on top. */
+    public val localLiked: StateFlow<List<SongRef>> = _localLiked.asStateFlow()
+
     private val _playlists = MutableStateFlow<List<LocalPlaylist>>(emptyList())
     public val playlists: StateFlow<List<LocalPlaylist>> = _playlists.asStateFlow()
 
@@ -340,6 +344,7 @@ public object LibraryStore {
         _hidden.value = HiddenList(d.hiddenSongs, d.hiddenArtists)
         _disliked.value = d.disliked
         _pendingLikes.value = d.pendingLikes
+        _localLiked.value = d.liked
         LibraryArtwork.keep(likedNow.map { it.thumbnailUrl } + d.playlists.flatMap { p -> p.songs.map { it.thumbnailUrl } })
     }
 

@@ -92,6 +92,7 @@ import com.grayguava.legato.library.PlaylistSync
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.AppSwitch
+import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
@@ -525,6 +526,9 @@ internal fun ListSearchField(
     }
 }
 
+/** Where Liked Music's songs are shown from: this phone, or the account. */
+private enum class LikedTab { LOCAL, YOUTUBE }
+
 @Composable
 public fun CollectionScreen(
     browseId: String,
@@ -560,7 +564,11 @@ public fun CollectionScreen(
     val disliked by LibraryStore.disliked.collectAsState()
     val pendingLikes by LibraryStore.pendingLikes.collectAsState()
     val pendingUnliked = remember(pendingLikes) { pendingLikes.filter { !it.liked }.map { it.ref.videoId }.toSet() }
+    val localLiked by LibraryStore.localLiked.collectAsState()
     val isLikedPage = browseId.removePrefix("VL") == "LM"
+    var likedTab by androidx.compose.runtime.saveable.rememberSaveable(browseId) {
+        mutableStateOf(if (syncSettings.syncLikes) LikedTab.YOUTUBE else LikedTab.LOCAL)
+    }
     val loaded = (state as? UiState.Success)?.data
     val own = loaded?.let { rememberOwnPlaylist(it) }
     // A copy here is edited through its Library page; only a playlist that lives on the account alone is edited here.
@@ -572,12 +580,25 @@ public fun CollectionScreen(
     val addSearch = rememberAddSongsSearch(adding, query)
     val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
     var deleting by remember { mutableStateOf(false) }
-    val shown = remember(loaded, query, order, syncSettings.syncLikes, mergedLiked, disliked, pendingUnliked) {
-        // With likes synced, Liked Music shows the merged list: this phone's
-        // not-yet-pushed likes and local files ahead of the account's own.
-        // Either way a disliked or unliked song leaves this list at once.
-        val base = if (syncSettings.syncLikes && isLikedPage) mergedLiked.map { it.toSong() } else loaded?.songs.orEmpty()
-        val songs = if (isLikedPage) base.filter { it.videoId !in disliked && it.videoId !in pendingUnliked } else base
+    val shown = remember(loaded, query, order, syncSettings.syncLikes, mergedLiked, disliked, pendingUnliked, likedTab, localLiked, pendingLikes) {
+        // Liked Music splits by where the likes live: this phone's copies (and
+        // likes not yet pushed) under Local, the account's own under YouTube
+        // Music. Either way a disliked or unliked song leaves at once.
+        val base = when {
+            !isLikedPage -> loaded?.songs.orEmpty()
+            likedTab == LikedTab.LOCAL -> {
+                val merged = mutableListOf<Song>()
+                val seen = HashSet<String>()
+                fun add(song: Song) {
+                    if (song.videoId !in disliked && song.videoId !in pendingUnliked && seen.add(song.videoId)) merged += song
+                }
+                pendingLikes.filter { it.liked }.forEach { add(it.ref.toSong()) }
+                localLiked.forEach { add(it.toSong()) }
+                merged
+            }
+            else -> loaded?.songs.orEmpty().filter { it.videoId !in disliked && it.videoId !in pendingUnliked }
+        }
+        val songs = base
         val q = query.trim()
         val found = if (q.isEmpty()) songs else songs.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
         when (order) {
@@ -714,8 +735,14 @@ public fun CollectionScreen(
                                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                                 )
                                 if (c != null && isLikedPage && signedIn) {
+                                    PillSegmented(
+                                        LikedTab.entries, likedTab,
+                                        { if (it == LikedTab.LOCAL) "Local" else "YouTube Music" },
+                                        { likedTab = it },
+                                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                    )
                                     Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Sync with YouTube Music", style = MaterialTheme.typography.bodyLarge)
+                                        Text("Sync to YouTube Music", style = MaterialTheme.typography.bodyLarge)
                                         Spacer(Modifier.width(12.dp))
                                         AppSwitch(syncSettings.syncLikes, { on -> LibraryStore.setSyncLikes(on) })
                                     }
