@@ -183,22 +183,27 @@ internal fun ArtistPageView(
         if (ready is coil3.request.SuccessResult) ArtistPhotos.upgrade(browseId, hero)
     }
     ArtistTint(photo) {
-        // One still layer under the whole page, the artist's shade, for the
-        // content's own glass to bend. It sits outside GlassPage's layer - the
-        // one the bar above blurs as it scrolls - so a button never samples
-        // moving content: the photo drifting past left a second colour in it.
-        GlassBackground {
-            GlassPage(
-                Modifier.fillMaxSize(),
-                overlay = {
-                    CollapsingBar(page?.name.orEmpty(), listState, onBack) {
-                        GlassIconButton(
-                            Icons.Rounded.Share,
-                            "Share",
-                            onClick = { ListShare.shareList(context, page?.name ?: "Artist", browseId) },
-                            size = 48.dp,
-                        )
-                    }
+        // The playlist page's shape: GlassPage outermost, its own still wash
+        // nested inside the recording and painted as the layer's background.
+        // The buttons then bend that wash, which does not move - the photo
+        // scrolls above it in the content, never through the glass.
+        GlassPage(
+            Modifier.fillMaxSize(),
+            overlay = {
+                CollapsingBar(page?.name.orEmpty(), listState, onBack) {
+                    GlassIconButton(
+                        Icons.Rounded.Share,
+                        "Share",
+                        onClick = { ListShare.shareList(context, page?.name ?: "Artist", browseId) },
+                        size = 48.dp,
+                    )
+                }
+            },
+        ) {
+            val pageColour = MaterialTheme.colorScheme.background
+            GlassBackground(
+                background = {
+                    Box(Modifier.fillMaxSize().background(pageColour))
                 },
             ) {
                 val band = com.grayguava.legato.ui.components.rememberRubberBand()
