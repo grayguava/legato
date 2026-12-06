@@ -4,6 +4,7 @@ import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.source.covers.ArtistPhotos
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -11,12 +12,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -27,15 +31,19 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -57,12 +66,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -331,26 +342,35 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                 Modifier.graphicsLayer { translationY = -(band?.pull ?: 0f) }.fillMaxWidth().height(120.dp)
                     .background(Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0f)))),
             )
-        }
-        // Under the photo, reading from the page's left edge: who they are, how
-        // many listen, then what to do about it.
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
-            if (page == null) {
-                Placeholder(Modifier.width(220.dp).height(44.dp))
-                Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
-            } else {
-                Text(
-                    page.name.orEmpty(),
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp),
-                    textAlign = TextAlign.Start,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val counts = listOfNotNull(page.subscriberCountText, page.monthlyListenerCount)
-                if (counts.isNotEmpty()) {
-                    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        counts.forEach {
-                            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The name reads from the photo's fade, the counts just under it as
+            // they were at the bottom of the page: icons in bordered pills.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = (photoHeight - NAME_OVERLAP).coerceAtLeast(0.dp), start = 24.dp, end = 24.dp),
+            ) {
+                if (page == null) {
+                    Placeholder(Modifier.width(220.dp).height(44.dp))
+                    Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
+                } else {
+                    Text(
+                        page.name.orEmpty(),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp),
+                        textAlign = TextAlign.Start,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val counts = listOfNotNull(
+                        page.subscriberCountText?.let { Icons.Rounded.Person to it },
+                        page.monthlyListenerCount?.let { Icons.Rounded.GraphicEq to it },
+                    )
+                    if (counts.isNotEmpty()) {
+                        FlowRow(
+                            Modifier.padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            counts.forEach { (icon, text) -> CountPill(icon, text) }
                         }
                     }
                 }
@@ -365,6 +385,22 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
             onSave = null,
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
         )
+    }
+}
+
+/** A count with its icon, in a hairline pill: subscribers, monthly listeners. */
+@Composable
+private fun CountPill(icon: ImageVector, text: String) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), CircleShape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -574,6 +610,8 @@ private val PHOTO_FADE = Brush.verticalGradient(
 )
 
 private val MAX_PHOTO_HEIGHT = 480.dp
+/** How far up the name sits into the photo's fade. */
+private val NAME_OVERLAP = 76.dp
 private val LATEST_CARD_HEIGHT = 124.dp
 private val SHELF_CARD_WIDTH = 168.dp
 private const val SONGS_PER_COLUMN = 4
