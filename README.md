@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" height="22">
   <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose" height="22">
   <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--3.0-DA2C43" alt="GPL-3.0" height="22"></a>
-  <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgrayguava%2Flegato%2Fbadges%2Fdownloads.json" alt="Downloads" height="22">
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/grayguava/legato/badges/downloads.json" alt="Downloads" height="22">
 </p>
 
 <p align="center">
