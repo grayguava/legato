@@ -1,10 +1,9 @@
-package com.grayguava.legato.ui.browse
+﻿package com.grayguava.legato.ui.browse
 
 import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.source.covers.ArtistPhotos
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -12,15 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -31,20 +27,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,7 +50,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -72,9 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -105,7 +93,6 @@ import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.SongRowPlaceholder
 import com.grayguava.legato.ui.components.glass
-import com.grayguava.legato.ui.components.pressable
 import com.grayguava.legato.ui.rememberLoader
 import com.grayguava.legato.ui.share.ListShare
 import com.grayguava.legato.ui.theme.animated
@@ -200,7 +187,7 @@ internal fun ArtistPageView(
         ) {
             val band = com.grayguava.legato.ui.components.rememberRubberBand()
             LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
-                item(key = "hero", contentType = "hero") { ArtistHero(browseId, page, photo, listState, actions, band) }
+                item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band) }
                 if (page == null) {
                     item(key = "top-placeholder") { SectionHeader("Top songs") }
                     items(4, key = { "song-placeholder:$it" }) { SongRowPlaceholder() }
@@ -221,10 +208,8 @@ internal fun ArtistPageView(
                     }
                 }
                 val about = page.description?.takeIf { it.isNotBlank() }
-                if (about != null || page.subscriberCountText != null || page.monthlyListenerCount != null) {
-                    item(key = "about", contentType = "about") {
-                        AboutArtist(about, page.subscriberCountText, page.monthlyListenerCount)
-                    }
+                if (about != null) {
+                    item(key = "about", contentType = "about") { AboutArtist(about) }
                 }
                 item(key = "end") { Spacer(Modifier.height(16.dp)) }
             }
@@ -272,12 +257,13 @@ private fun ArtistTint(photoUrl: String?, content: @Composable () -> Unit) {
 }
 
 /**
- * The photo, full width, fading into the page; the name over the fade and
- * the three buttons under it. The photo drifts down at a fraction of the
- * scroll, so it slides away slower than the page, unless animation is reduced.
+ * The photo, full width, fading into the page, then the artist's name set
+ * left under it with their audience counts, and the pair of buttons a
+ * playlist leads with. The photo drifts down at a fraction of the scroll,
+ * so it slides away slower than the page, unless animation is reduced.
  */
 @Composable
-private fun ArtistHero(browseId: String, page: ArtistPage?, photo: String?, listState: LazyListState, actions: SongActions, band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null) {
+private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListState, actions: SongActions, band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null) {
     val ui by AppSettings.ui.collectAsState()
     val still = ui.reduceAnimation
     val background = MaterialTheme.colorScheme.background
@@ -291,114 +277,94 @@ private fun ArtistHero(browseId: String, page: ArtistPage?, photo: String?, list
     val drift: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
         if (!still && listState.firstVisibleItemIndex == 0) translationY = listState.firstVisibleItemScrollOffset * PARALLAX
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Square on a phone; on a wide window it would be a wall, so it stops growing.
-        val photoHeight = min(maxWidth, MAX_PHOTO_HEIGHT)
-        Box(
-            Modifier
-                // Pulled down at the top, the photo stays at the top of the screen and grows to
-                // fill the room; the name and buttons move down over more of it.
-                .pinnedToTop(band)
-                .fillMaxWidth()
-                .height(photoHeight)
-                .clipToBounds()
-                // The fade is drawn here, outside the moving photo, so it stays put while the photo drifts.
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(PHOTO_FADE, blendMode = BlendMode.DstIn)
-                },
-        ) {
-            // A photo kept from an earlier visit shows before the rest of the page is back.
-            if (page == null && shown == null) {
-                Placeholder(Modifier.fillMaxSize(), RectangleShape)
-            } else {
-                Artwork(
-                    shown,
-                    Modifier.fillMaxSize().graphicsLayer(drift),
-                    shape = RectangleShape,
-                    placeholder = Icons.Filled.Person,
-                )
-                if (video != null) ArtistVideo(video, Modifier.fillMaxSize().graphicsLayer(drift))
-                // The lower part goes soft as it nears the page: a blurred copy of the
-                // photo, faded in from about halfway down, under the fade to the page.
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && video == null) {
+    Column(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Square on a phone; on a wide window it would be a wall, so it stops growing.
+            val photoHeight = min(maxWidth, MAX_PHOTO_HEIGHT)
+            Box(
+                Modifier
+                    // Pulled down at the top, the photo stays at the top of the screen and grows to
+                    // fill the room.
+                    .pinnedToTop(band)
+                    .fillMaxWidth()
+                    .height(photoHeight)
+                    .clipToBounds()
+                    // The fade is drawn here, outside the moving photo, so it stays put while the photo drifts.
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(PHOTO_FADE, blendMode = BlendMode.DstIn)
+                    },
+            ) {
+                // A photo kept from an earlier visit shows before the rest of the page is back.
+                if (page == null && shown == null) {
+                    Placeholder(Modifier.fillMaxSize(), RectangleShape)
+                } else {
                     Artwork(
                         shown,
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer(drift)
-                            .blur(HERO_BLUR, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(BLUR_MASK, blendMode = BlendMode.DstIn)
-                            },
+                        Modifier.fillMaxSize().graphicsLayer(drift),
                         shape = RectangleShape,
+                        placeholder = Icons.Filled.Person,
                     )
+                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize().graphicsLayer(drift))
+                    // The lower part goes soft as it nears the page: a blurred copy of the
+                    // photo, faded in from about halfway down, under the fade to the page.
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && video == null) {
+                        Artwork(
+                            shown,
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(drift)
+                                .blur(HERO_BLUR, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(BLUR_MASK, blendMode = BlendMode.DstIn)
+                                },
+                            shape = RectangleShape,
+                        )
+                    }
                 }
             }
+            // Keeps the status bar readable over a bright photo, in whichever way the theme draws it.
+            Box(
+                Modifier.graphicsLayer { translationY = -(band?.pull ?: 0f) }.fillMaxWidth().height(120.dp)
+                    .background(Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0f)))),
+            )
         }
-        // Keeps the status bar readable over a bright photo, in whichever way the theme draws it.
-        Box(
-            Modifier.graphicsLayer { translationY = -(band?.pull ?: 0f) }.fillMaxWidth().height(120.dp)
-                .background(Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0f)))),
-        )
-        Column(
-            Modifier.fillMaxWidth().padding(top = (photoHeight - NAME_OVERLAP).coerceAtLeast(0.dp)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        // Under the photo, reading from the page's left edge: who they are, how
+        // many listen, then what to do about it.
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
             if (page == null) {
                 Placeholder(Modifier.width(220.dp).height(44.dp))
+                Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
             } else {
                 Text(
                     page.name.orEmpty(),
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp),
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Start,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 24.dp),
                 )
+                val counts = listOfNotNull(page.subscriberCountText, page.monthlyListenerCount)
+                if (counts.isNotEmpty()) {
+                    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        counts.forEach {
+                            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
-            HeroButtons(browseId, page, actions, Modifier.padding(top = 18.dp, bottom = 12.dp))
         }
-    }
-}
-
-/** Shuffle, a big Play. */
-@Composable
-private fun HeroButtons(browseId: String, page: ArtistPage?, actions: SongActions, modifier: Modifier = Modifier) {
-    val songs = page?.songs.orEmpty()
-    val enabled = songs.isNotEmpty()
-    val name = page?.name
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-        ShuffleButton(
-            onShuffle = { actions.playAll(songs, 0, true, name) },
-            onSmartShuffle = { actions.smartShuffle(songs, name) },
-            modifier = Modifier.size(SIDE_BUTTON),
-            enabled = enabled,
-            compact = true,
+        ListPlayRow(
+            enabled = !page?.songs.isNullOrEmpty(),
+            saved = false,
+            onPlay = { page?.let { actions.playAll(it.songs, 0, false, it.name) } },
+            onShuffle = { page?.let { actions.playAll(it.songs, 0, true, it.name) } },
+            onSmartShuffle = { page?.let { actions.smartShuffle(it.songs, it.name) } },
+            onSave = null,
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
         )
-        val colors = MaterialTheme.colorScheme
-        Box(
-            Modifier
-                .size(PLAY_BUTTON)
-                .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-                .clip(CircleShape)
-                .background(colors.onSurface)
-                .then(
-                    if (enabled) {
-                        Modifier.pressable({
-                            actions.playAll(songs, 0, false, name)
-                        })
-                    } else {
-                        Modifier
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.PlayArrow, "Play", Modifier.size(40.dp), tint = colors.background)
-        }
     }
 }
 
@@ -461,57 +427,30 @@ private fun ShowAll(onClick: () -> Unit) {
     TextButton(onClick) { Text("Show all", style = MaterialTheme.typography.labelLarge) }
 }
 
-/** The bio, three lines until More is tapped, and the audience counts as pills. */
+/** The bio, three lines until More is tapped. */
 @Composable
-private fun AboutArtist(description: String?, subscribers: String?, monthly: String?) {
+private fun AboutArtist(description: String?) {
     val ui by AppSettings.ui.collectAsState()
     Column(Modifier.fillMaxWidth()) {
         SectionHeader("About the artist")
-        if (description != null) {
-            var expanded by rememberSaveable { mutableStateOf(false) }
-            var clipped by remember { mutableStateOf(false) }
-            Text(
-                description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else ABOUT_LINES,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow },
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .then(if (ui.reduceAnimation) Modifier else Modifier.animateContentSize()),
-            )
-            if (clipped || expanded) {
-                TextButton({ expanded = !expanded }, Modifier.padding(horizontal = 4.dp)) {
-                    Text(if (expanded) "Less" else "More", style = MaterialTheme.typography.labelLarge)
-                }
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        var clipped by remember { mutableStateOf(false) }
+        Text(
+            description.orEmpty(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (expanded) Int.MAX_VALUE else ABOUT_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow },
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .then(if (ui.reduceAnimation) Modifier else Modifier.animateContentSize()),
+        )
+        if (clipped || expanded) {
+            TextButton({ expanded = !expanded }, Modifier.padding(horizontal = 4.dp)) {
+                Text(if (expanded) "Less" else "More", style = MaterialTheme.typography.labelLarge)
             }
         }
-        if (subscribers != null || monthly != null) {
-            FlowRow(
-                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                subscribers?.let { CountPill(Icons.Rounded.Person, it) }
-                monthly?.let { CountPill(Icons.Rounded.GraphicEq, it) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CountPill(icon: ImageVector, text: String) {
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), CircleShape)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -635,10 +574,6 @@ private val PHOTO_FADE = Brush.verticalGradient(
 )
 
 private val MAX_PHOTO_HEIGHT = 480.dp
-/** How far up the name sits into the photo's fade. */
-private val NAME_OVERLAP = 76.dp
-private val SIDE_BUTTON = 56.dp
-private val PLAY_BUTTON = 76.dp
 private val LATEST_CARD_HEIGHT = 124.dp
 private val SHELF_CARD_WIDTH = 168.dp
 private const val SONGS_PER_COLUMN = 4
