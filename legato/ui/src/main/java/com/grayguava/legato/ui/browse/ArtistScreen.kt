@@ -273,7 +273,7 @@ private fun ArtistTint(photoUrl: String?, content: @Composable () -> Unit) {
 
 /**
  * The photo, full width, fading into the page, then the artist's name set
- * left under it with their audience counts, and the pair of buttons a
+ * centred under it with their audience counts, and the pair of buttons a
  * playlist leads with. The photo drifts down at a fraction of the scroll,
  * so it slides away slower than the page, unless animation is reduced.
  */
@@ -352,6 +352,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                 Modifier
                     .fillMaxWidth()
                     .padding(top = (photoHeight - NAME_OVERLAP).coerceAtLeast(0.dp), start = 24.dp, end = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (page == null) {
                     Placeholder(Modifier.width(220.dp).height(44.dp))
@@ -360,9 +361,10 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                     Text(
                         page.name.orEmpty(),
                         style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp),
-                        textAlign = TextAlign.Start,
+                        textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     val counts = listOfNotNull(
                         page.subscriberCountText?.let { Icons.Rounded.Person to it },
@@ -370,8 +372,8 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                     )
                     if (counts.isNotEmpty()) {
                         FlowRow(
-                            Modifier.padding(top = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             counts.forEach { (icon, text) -> CountPill(icon, text) }
