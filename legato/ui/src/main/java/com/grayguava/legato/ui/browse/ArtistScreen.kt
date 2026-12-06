@@ -183,23 +183,25 @@ internal fun ArtistPageView(
         if (ready is coil3.request.SuccessResult) ArtistPhotos.upgrade(browseId, hero)
     }
     ArtistTint(photo) {
-        GlassPage(
-            Modifier.fillMaxSize(),
-            overlay = {
-                CollapsingBar(page?.name.orEmpty(), listState, onBack) {
-                    GlassIconButton(
-                        Icons.Rounded.Share,
-                        "Share",
-                        onClick = { ListShare.shareList(context, page?.name ?: "Artist", browseId) },
-                        size = 48.dp,
-                    )
-                }
-            },
-        ) {
-            val band = com.grayguava.legato.ui.components.rememberRubberBand()
-            // The page's own layer for the glass inside it: without one, the
-            // buttons have nothing to bend and fall back to a flat dark fill.
-            GlassBackground {
+        // One still layer under the whole page, the artist's shade, for the
+        // content's own glass to bend. It sits outside GlassPage's layer - the
+        // one the bar above blurs as it scrolls - so a button never samples
+        // moving content: the photo drifting past left a second colour in it.
+        GlassBackground {
+            GlassPage(
+                Modifier.fillMaxSize(),
+                overlay = {
+                    CollapsingBar(page?.name.orEmpty(), listState, onBack) {
+                        GlassIconButton(
+                            Icons.Rounded.Share,
+                            "Share",
+                            onClick = { ListShare.shareList(context, page?.name ?: "Artist", browseId) },
+                            size = 48.dp,
+                        )
+                    }
+                },
+            ) {
+                val band = com.grayguava.legato.ui.components.rememberRubberBand()
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
                     item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band) }
                     if (page == null) {
