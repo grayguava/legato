@@ -3,6 +3,8 @@ package com.grayguava.legato.audio.playback
 import android.app.Application
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -32,6 +34,12 @@ class CachedLyricsTest {
         cache.commitFile(file, bytes.toLong())
     }
 
+    /** Backdates [videoId]'s kept lyrics, as if they had waited a day for audio. */
+    private fun age(videoId: String) {
+        val file = File(context.cacheDir, "lyrics/$videoId.json")
+        file.setLastModified(System.currentTimeMillis() - 2L * 24 * 60 * 60 * 1000)
+    }
+
     @Test
     fun lyricsKeptWithATrackComeBack() {
         keep("iiiiiiii1")
@@ -48,9 +56,10 @@ class CachedLyricsTest {
     }
 
     @Test
-    fun aTrackThatIsNotCachedKeepsNoLyrics() {
+    fun lyricsFoundBeforeTheAudioIsCachedAreKept() {
+        // The usual order: the lookup answers while the stream is still resolving.
         AudioCache.saveLyrics(context, "llllllll1", "words")
-        assertNull(AudioCache.lyrics(context, "llllllll1"))
+        assertEquals("words", AudioCache.lyrics(context, "llllllll1"))
     }
 
     @Test
@@ -76,5 +85,30 @@ class CachedLyricsTest {
         AudioCache.clearLyrics(context)
         assertNull(AudioCache.lyrics(context, "mmmmmmmm1"))
         assertTrue(AudioCache.holds(context, "mmmmmmmm1"))
+    }
+
+    @Test
+    fun aSweepLeavesFreshLyricsAlone() = runBlocking {
+        // Saved before the first span was committed: the sweep must not take them.
+        AudioCache.saveLyrics(context, "oooooooo1", "words")
+        AudioCache.tracks(context)
+        assertEquals("words", AudioCache.lyrics(context, "oooooooo1"))
+    }
+
+    @Test
+    fun aSweepDropsLyricsWhoseAudioNeverArrived() = runBlocking {
+        AudioCache.saveLyrics(context, "pppppppp1", "words")
+        age("pppppppp1")
+        AudioCache.tracks(context)
+        assertNull(AudioCache.lyrics(context, "pppppppp1"))
+    }
+
+    @Test
+    fun aSweepKeepsLyricsWhileTheirAudioIsHere() = runBlocking {
+        keep("qqqqqqqq1")
+        AudioCache.saveLyrics(context, "qqqqqqqq1", "words")
+        age("qqqqqqqq1")
+        AudioCache.tracks(context)
+        assertEquals("words", AudioCache.lyrics(context, "qqqqqqqq1"))
     }
 }

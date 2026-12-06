@@ -40,8 +40,9 @@ public data class CachedTrack(
  *
  * The cache also carries each track's name and cover, in its own metadata, so
  * the Cached songs folder can list what is on disk without a second index to
- * fall out of step. Eviction takes the metadata with the audio, and the kept
- * lyrics ride in the same metadata, so they go with it too.
+ * fall out of step. Eviction takes the metadata with the audio. Kept lyrics
+ * live in their own folder beside it, and go when the song is removed or the
+ * cache is cleared.
  */
 @OptIn(UnstableApi::class)
 public object AudioCache {
@@ -54,6 +55,9 @@ public object AudioCache {
 
     /** A track's audio and a better copy of it share one id, told apart by this suffix. */
     private const val HQ = ":hq"
+
+    /** Lyrics are held this long before a sweep may drop them for having no audio. */
+    private const val LYRICS_GRACE_MS = 24L * 60 * 60 * 1000
 
     // Custom keys, so Media3's own (content length, redirects) are left alone.
     private const val META = ContentMetadata.KEY_CUSTOM_PREFIX
@@ -110,24 +114,17 @@ public object AudioCache {
     private fun lyricsFile(context: Context, videoId: String): File =
         File(File(context.cacheDir, "lyrics").apply { mkdirs() }, "$videoId.json")
 
-    /** A key of [videoId] that still has audio under it; an evicted key can stay listed. */
-    private fun audioKey(c: SimpleCache, videoId: String): String? =
-        c.keys.filter { it == videoId || it == videoId + HQ }.firstOrNull { key ->
-            runCatching { c.getCachedSpans(key).any { it.isCached && it.file?.exists() == true } }.getOrDefault(false)
-        }
-
-    /** The lyrics kept for [videoId], while its audio is still here; null when none are kept. */
+    /** The lyrics kept for [videoId]; null when none have been kept. */
     public fun lyrics(context: Context, videoId: String): String? = runCatching {
-        if (audioKey(get(context), videoId) == null) return null
         lyricsFile(context, videoId).takeIf { it.isFile }?.readText()
     }.getOrNull()
 
     /**
-     * Keeps [json] for [videoId], while the cache holds its audio. A track
-     * with none is skipped: its words stay in memory, as they always did.
+     * Keeps [json] for [videoId]. Lyrics are often found before the stream's
+     * first bytes are committed, so this doesn't wait for the audio: the
+     * sweep below holds a fresh file until the cache has caught up.
      */
     public fun saveLyrics(context: Context, videoId: String, json: String) {
-        if (audioKey(get(context), videoId) == null) return
         runCatching { lyricsFile(context, videoId).writeText(json) }
     }
 
@@ -140,14 +137,19 @@ public object AudioCache {
      * Deletes lyrics whose audio has gone since, which eviction does without
      * a hook of its own. Run whenever the cache is listed, so the pile stays
      * bounded by what is actually kept.
+     *
+     * A file younger than [LYRICS_GRACE_MS] is left alone even with no audio
+     * under it: the words can be found before the first bytes are committed,
+     * and the sweep may run in that window.
      */
     private fun sweepLyrics(context: Context, c: SimpleCache) {
         runCatching {
             val live = c.keys.filter { key ->
                 c.getCachedSpans(key).any { it.isCached && it.file?.exists() == true }
             }.mapTo(mutableSetOf()) { it.removeSuffix(HQ) }
+            val cutoff = System.currentTimeMillis() - LYRICS_GRACE_MS
             File(context.cacheDir, "lyrics").listFiles()?.forEach { file ->
-                if (file.name.removeSuffix(".json") !in live) file.delete()
+                if (file.name.removeSuffix(".json") !in live && file.lastModified() < cutoff) file.delete()
             }
         }
     }

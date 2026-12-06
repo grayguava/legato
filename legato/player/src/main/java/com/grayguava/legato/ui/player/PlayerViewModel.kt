@@ -10,6 +10,7 @@ import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.durationMillis
 import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.audio.playback.PlayerConnection
+import com.grayguava.legato.source.isYouTubeId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -175,10 +176,11 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
             }.collect { found ->
                 if (found != null) {
                     _lyrics.value = LyricsState.Found(found)
-                    // Only while its audio is here: the words share its cache
-                    // entry, and an uncached song keeps its lyrics in memory
-                    // as it always did.
-                    if (AppSettings.library.value.keepLyrics) {
+                    // Written at once: lyrics usually arrive before the
+                    // stream's first bytes are in the cache, and a song that
+                    // is never cached keeps its words only in memory, as
+                    // before, with the sweep clearing what comes to nothing.
+                    if (AppSettings.library.value.keepLyrics && isYouTubeId(song.videoId)) {
                         withContext(Dispatchers.IO) { AudioCache.saveLyrics(app, song.videoId, LyricsJson.encode(found)) }
                     }
                 } else if (kept == null) {
