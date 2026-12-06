@@ -28,24 +28,24 @@ jobs:
           mkdir out
           python3 - "$(cat count.txt)" > out/downloads.svg <<'PY'
           import sys
-          S = 1.5  # scale: 1.5 gives 54px tall, 2 gives 72px
+          # 21px tall: the shields.io badges beside it, plus 5%.
           n = int(sys.argv[1]); txt = f"{n:,}"
-          L = 144; R = 28 + 11 * len(txt); W = L + R; H = 36
-          print(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{round(W*S)}" height="{round(H*S)}" viewBox="0 0 {W} {H}" role="img" aria-label="Downloads: {txt}">
+          L = 106; R = 16 + 7 * len(txt); W = L + R; H = 21
+          print(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Downloads: {txt}">
           <title>Downloads: {txt}</title>
           <defs>
           <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc84"/><stop offset="1" stop-color="#1fa463"/></linearGradient>
-          <clipPath id="c"><rect width="{W}" height="{H}" rx="8"/></clipPath>
+          <clipPath id="c"><rect width="{W}" height="{H}" rx="3"/></clipPath>
           </defs>
           <g clip-path="url(#c)">
           <rect width="{L}" height="{H}" fill="#0d1117"/>
           <rect x="{L}" width="{R}" height="{H}" fill="url(#g)"/>
           </g>
-          <rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" rx="7.5" fill="none" stroke="#30363d"/>
-          <g transform="translate(12 8) scale(0.8333)" fill="none" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></g>
+          <rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" rx="2.5" fill="none" stroke="#30363d"/>
+          <g transform="translate(7 4.5) scale(0.5)" fill="none" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></g>
           <g font-family="Verdana,DejaVu Sans,sans-serif" font-weight="700">
-          <text x="40" y="22.5" font-size="11" fill="#c9d1d9" letter-spacing="1">DOWNLOADS</text>
-          <text x="{L + R/2}" y="23" font-size="15" fill="#06210f" text-anchor="middle">{txt}</text>
+          <text x="24" y="14.5" font-size="11" fill="#c9d1d9" letter-spacing="0.5">DOWNLOADS</text>
+          <text x="{L + R/2}" y="14.5" font-size="11" fill="#06210f" text-anchor="middle">{txt}</text>
           </g>
           </svg>''')
           PY
