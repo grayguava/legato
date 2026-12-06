@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.GlassMode
@@ -125,19 +126,20 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
             effects = {
                 vibrancy()
                 blur(look.liquidBlur.toPx())
-                // A wide, deep lens: content bends visibly for the last stretch
-                // before the edge, with the light split into a fringe there. Deep
-                // enough that the glass reads as thick, like BitChord's, but a rim
-                // on a button: a band reaching most of the way to the middle would
-                // turn a short pill's upper and lower bands into two colours, and
-                // the bend would pull in whatever sits beside it - a photo, a row
-                // above - rather than the page under the glass.
+                // A deep lens: content bends in at the edges and the light
+                // splits into a fringe there, which is the refraction that
+                // makes it read as glass rather than frosted plastic. The
+                // band stops short of the middle, so a short pill's upper
+                // and lower bends never meet in a seam; the backdrop it
+                // bends is a page's still wash, never scrolling content.
                 val depth = lensDepth(30.dp.toPx(), size.minDimension)
-                lens(depth, 62.dp.toPx() * depth / 30.dp.toPx(), depthEffect = true, chromaticAberration = true)
+                lens(depth, 62.dp.toPx() * depth / 30.dp.toPx(), depthEffect = false, chromaticAberration = true)
             },
             highlight = { Highlight.Default },
             shadow = { Shadow.Default },
-            innerShadow = { InnerShadow.Default },
+            // The inner shade at rim scale: at the default 24 dp its falloff
+            // crosses a whole button as a dark band, rather than hugging the edge.
+            innerShadow = { InnerShadow(radius = 12.dp, offset = DpOffset(0.dp, 12.dp)) },
             onDrawSurface = { drawRect(film) },
         ).border(
             1.1.dp,
@@ -266,8 +268,8 @@ public fun GlassBackground(
     }
 }
 
-/** How deep a lens may bend at the edge: [wanted], kept to a rim of the shape rather than a band. */
-private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, shortSide * 0.18f).coerceAtLeast(0f)
+/** How deep a lens may bend at the edge: [wanted], kept short of the middle. */
+private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, shortSide * 0.30f).coerceAtLeast(0f)
 
 /** The numbers behind a glass look. */
 internal data class GlassLook(
@@ -282,11 +284,11 @@ internal data class GlassLook(
 internal val SMOKE_LOOK = GlassLook(34.dp, 0.62f, 0.04f, 26.dp, 1.1f)
 
 /**
- * Apple's Liquid Glass. Its own blur (the fourth figure) is heavy enough that
- * what's behind reads as soft fields of colour, not detail, as on BitChord
- * and iOS 26.
+ * Apple's Liquid Glass. The blur stays light, so what's behind reads as
+ * itself, bent at the edges, rather than a frosted smear; the saturation
+ * lift (the last figure) keeps the colours glowing through the film.
  */
-internal val LIQUID_LOOK = GlassLook(20.dp, 0.30f, 0f, 18.dp, 2.0f)
+internal val LIQUID_LOOK = GlassLook(20.dp, 0.30f, 0f, 6.dp, 2.0f)
 
 /** The colour smoke washes the glass with, from the surface [base]. */
 internal fun smokeTint(base: Color, dark: Boolean): Color =
