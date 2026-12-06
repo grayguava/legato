@@ -15,7 +15,7 @@
 - The Updates page lays the build out as a table and names the download, so the file you get is recognisable.
 - After an update, a one-time **What's new** popup shows that release's notes, retried without a connection and kept quiet on a first install.
 - Liked Music is one pink thumb card that opens the playlist page itself: signed in, **Local** and **YouTube Music** switch between this phone's likes and the account's, and **Sync to YouTube Music** moves likes across once synced.
-- Local music lives on Library's **On this device** page now; Settings no longer carries a folder picker, and every song Android has indexed shows.
+- Local music lives on Library's **On this phone** page now; Settings no longer carries a folder picker, and every song Android has indexed shows.
 
 ### Fixes
 
