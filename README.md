@@ -14,7 +14,7 @@
 
 <p align="center">
   <!-- Rewritten by .github/workflows/download-link.yml when a release is published. -->
-  <a href="https://github.com/grayguava/legato/releases/download/v1.1.0/legato_1.1.0_arm64-v8a.apk" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="72"/></a>
+  <a href="https://github.com/grayguava/legato/releases/download/v1.2.0/legato_1.2.0_arm64-v8a.apk" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="72"/></a>
 </p>
 
 <p align="center">
