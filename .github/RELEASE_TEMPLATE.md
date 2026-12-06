@@ -21,6 +21,8 @@
 
 - Opening a playlist's search now puts the cursor and the keyboard up at once, instead of waiting for the field to scroll into view.
 - Liked Music can no longer be shared.
+- Liked Music's **YouTube Music** list now fills in as likes are pushed, and an unlike stays gone, without refreshing the page.
+- Turning **Sync to YouTube Music** off no longer copies the account's likes into **Local**; each tab keeps its own list.
 
 ### Security
 
@@ -55,6 +57,7 @@
 - Sharing your Replay opens the app's own popup now too, with the card as it will be sent and **Save**, **Share** and **Close** in one place.
 - Segmented switches are pills now: the track and the chosen segment take half the height, so they read as one capsule.
 - Audio quality is picked with a segmented switch on each of Wi-Fi and mobile data, instead of a sheet.
+- The **Glass style** and **Recommendations** pills now start under their rows' text, like every other setting.
 - The sleep timer is a page of the player's **…** menu now: the countdown, **+5 min** and **Turn off** sit in the panel, instead of rising as a sheet.
 - **Lyrics offset** is a page of the player's **…** menu too: the shift, **±0.1 s / ±0.5 s** steps and Reset sit in the panel, instead of a dialog.
 
