@@ -40,7 +40,8 @@ public data class CachedTrack(
  *
  * The cache also carries each track's name and cover, in its own metadata, so
  * the Cached songs folder can list what is on disk without a second index to
- * fall out of step. Eviction takes the metadata with the audio.
+ * fall out of step. Eviction takes the metadata with the audio, and the kept
+ * lyrics ride in the same metadata, so they go with it too.
  */
 @OptIn(UnstableApi::class)
 public object AudioCache {
@@ -102,6 +103,56 @@ public object AudioCache {
     }
 
     /**
+     * One file per track, beside the audio rather than in the cache's own
+     * index: lyrics run to kilobytes, and the index is rewritten whole on
+     * every change.
+     */
+    private fun lyricsFile(context: Context, videoId: String): File =
+        File(File(context.cacheDir, "lyrics").apply { mkdirs() }, "$videoId.json")
+
+    /** A key of [videoId] that still has audio under it; an evicted key can stay listed. */
+    private fun audioKey(c: SimpleCache, videoId: String): String? =
+        c.keys.filter { it == videoId || it == videoId + HQ }.firstOrNull { key ->
+            runCatching { c.getCachedSpans(key).any { it.isCached && it.file?.exists() == true } }.getOrDefault(false)
+        }
+
+    /** The lyrics kept for [videoId], while its audio is still here; null when none are kept. */
+    public fun lyrics(context: Context, videoId: String): String? = runCatching {
+        if (audioKey(get(context), videoId) == null) return null
+        lyricsFile(context, videoId).takeIf { it.isFile }?.readText()
+    }.getOrNull()
+
+    /**
+     * Keeps [json] for [videoId], while the cache holds its audio. A track
+     * with none is skipped: its words stay in memory, as they always did.
+     */
+    public fun saveLyrics(context: Context, videoId: String, json: String) {
+        if (audioKey(get(context), videoId) == null) return
+        runCatching { lyricsFile(context, videoId).writeText(json) }
+    }
+
+    /** Drops every kept lyric, leaving the audio; what turning the setting off does. */
+    public fun clearLyrics(context: Context) {
+        runCatching { File(context.cacheDir, "lyrics").deleteRecursively() }
+    }
+
+    /**
+     * Deletes lyrics whose audio has gone since, which eviction does without
+     * a hook of its own. Run whenever the cache is listed, so the pile stays
+     * bounded by what is actually kept.
+     */
+    private fun sweepLyrics(context: Context, c: SimpleCache) {
+        runCatching {
+            val live = c.keys.filter { key ->
+                c.getCachedSpans(key).any { it.isCached && it.file?.exists() == true }
+            }.mapTo(mutableSetOf()) { it.removeSuffix(HQ) }
+            File(context.cacheDir, "lyrics").listFiles()?.forEach { file ->
+                if (file.name.removeSuffix(".json") !in live) file.delete()
+            }
+        }
+    }
+
+    /**
      * What the cache is holding, most recently touched first. A track's better
      * copy and its ordinary one are one row, their bytes added together.
      *
@@ -111,6 +162,7 @@ public object AudioCache {
      */
     public suspend fun tracks(context: Context): List<CachedTrack> = withContext(Dispatchers.IO) {
         val c = get(context)
+        sweepLyrics(context, c)
         val history = History.records.value.groupBy { it.videoId }.mapValues { (_, plays) -> plays.maxBy { it.playedAt } }
         c.keys
             .groupBy { it.removeSuffix(HQ) }
@@ -147,12 +199,14 @@ public object AudioCache {
     public fun remove(context: Context, videoId: String) {
         val c = get(context)
         c.keys.filter { it == videoId || it == videoId + HQ }.forEach { runCatching { c.removeResource(it) } }
+        runCatching { lyricsFile(context, videoId).delete() }
         _changes.update { it + 1 }
     }
 
     public fun clear(context: Context) {
         val c = get(context)
         c.keys.toList().forEach { runCatching { c.removeResource(it) } }
+        clearLyrics(context)
         _changes.update { it + 1 }
     }
 }

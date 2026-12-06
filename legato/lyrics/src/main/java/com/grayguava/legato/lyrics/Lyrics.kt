@@ -2,6 +2,9 @@ package com.grayguava.legato.lyrics
 
 import java.util.Locale
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /** One timed word (or syllable) inside a synced line. */
 @Serializable
@@ -72,6 +75,19 @@ public sealed interface Lyrics {
 
     @Serializable
     public data class Plain(val text: String, override val source: String) : Lyrics
+}
+
+/**
+ * Lyrics as one string, for keeping with a song's cached audio. Unknown
+ * fields are ignored, so lyrics an older build wrote still load.
+ */
+public object LyricsJson {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    public fun encode(lyrics: Lyrics): String = json.encodeToString(lyrics)
+
+    /** The lyrics [text] holds, or null when it isn't the lyrics this wrote. */
+    public fun decode(text: String): Lyrics? = runCatching { json.decodeFromString<Lyrics>(text) }.getOrNull()
 }
 
 /** What to add to the playback position for [lyrics]: the listener's own offset for the song ([manual]), else the one found automatically. */

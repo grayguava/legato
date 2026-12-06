@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.grayguava.legato.lyrics.Lyrics
+import com.grayguava.legato.lyrics.LyricsJson
 import com.grayguava.legato.lyrics.LyricsRepository
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.durationMillis
+import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.audio.playback.PlayerConnection
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +27,9 @@ import kotlinx.coroutines.flow.map
 import com.grayguava.legato.settings.AppSettings
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.grayguava.legato.base.model.artworkAt
 
@@ -135,7 +139,15 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
             AppSettings.lyrics.map { Triple(it.ordered, it.preferWordSynced, it.chosen) }.distinctUntilChanged(),
         ) { song, _ -> song }.collectLatest { song ->
             if (song == null) return@collectLatest
-            _lyrics.value = LyricsState.Loading
+            val app = getApplication<Application>()
+            // Words kept with the cached audio show straight away, so an
+            // offline play has them from the first line rather than after a
+            // lookup that cannot answer.
+            val kept = withContext(Dispatchers.IO) {
+                if (!AppSettings.library.value.keepLyrics) null
+                else AudioCache.lyrics(app, song.videoId)?.let(LyricsJson::decode)
+            }
+            _lyrics.value = kept?.let(LyricsState::Found) ?: LyricsState.Loading
             // LRCLIB matches on duration, and the player's figure is exact
             // where the row's "3:45" is rounded. Without it any version's
             // lyrics can match, so wait for it while the stream starts. It
@@ -161,7 +173,17 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
                 // lyrics on.
                 LyricsRepository.lyricsUpdates(song.videoId, song.title, song.artist, duration)
             }.collect { found ->
-                _lyrics.value = found?.let(LyricsState::Found) ?: LyricsState.NotFound
+                if (found != null) {
+                    _lyrics.value = LyricsState.Found(found)
+                    // Only while its audio is here: the words share its cache
+                    // entry, and an uncached song keeps its lyrics in memory
+                    // as it always did.
+                    if (AppSettings.library.value.keepLyrics) {
+                        withContext(Dispatchers.IO) { AudioCache.saveLyrics(app, song.videoId, LyricsJson.encode(found)) }
+                    }
+                } else if (kept == null) {
+                    _lyrics.value = LyricsState.NotFound
+                }
             }
         }
     }

@@ -985,6 +985,18 @@ private fun settingsSections(
                         },
                     )
                 },
+                Entry("Keep lyrics with cached songs", "lyrics words offline cache storage space") {
+                    ToggleRow(
+                        "Keep lyrics with cached songs",
+                        lib.keepLyrics,
+                        { v ->
+                            AppSettings.updateLibrary { it.copy(keepLyrics = v) }
+                            if (!v) scope.launch { withContext(Dispatchers.IO) { AudioCache.clearLyrics(context) } }
+                        },
+                        summary = "Saves the words of cached songs, so they still show with no connection. Cleared with the song cache.",
+                        icon = SfIcons.Storage,
+                    )
+                },
                 Entry("Show cached songs folder", "cache offline offline listening kept songs playlist folder library") {
                     ToggleRow(
                         "Show cached songs folder",

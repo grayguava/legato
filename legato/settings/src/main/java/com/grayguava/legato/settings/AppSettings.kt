@@ -347,6 +347,13 @@ public data class UpdateSettings(
 @Serializable
 public data class LibrarySettings(
     val songCacheMb: Int = 512,
+    /**
+     * Keep the lyrics of cached songs on disk with their audio, so a song
+     * kept for offline play still shows its words with no connection. They
+     * live in the audio's own metadata, so eviction and "Clear song cache"
+     * take them too.
+     */
+    val keepLyrics: Boolean = true,
     /** Leave out songs and albums marked explicit; see [com.grayguava.legato.settings.ContentFilter]. */
     val hideExplicit: Boolean = false,
     /**
