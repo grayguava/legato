@@ -94,6 +94,7 @@ import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.ErrorState
+import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassIconButton
 import com.grayguava.legato.ui.components.GlassPage
 import com.grayguava.legato.ui.components.ItemCard
@@ -103,7 +104,6 @@ import com.grayguava.legato.ui.components.Placeholder
 import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.SongRowPlaceholder
-import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.rememberLoader
 import com.grayguava.legato.ui.share.ListShare
 import com.grayguava.legato.ui.theme.animated
@@ -197,32 +197,36 @@ internal fun ArtistPageView(
             },
         ) {
             val band = com.grayguava.legato.ui.components.rememberRubberBand()
-            LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
-                item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band) }
-                if (page == null) {
-                    item(key = "top-placeholder") { SectionHeader("Top songs") }
-                    items(4, key = { "song-placeholder:$it" }) { SongRowPlaceholder() }
-                    return@LazyColumn
-                }
-                if (page.songs.isNotEmpty()) {
-                    item(key = "top", contentType = "top") {
-                        TopSongs(
-                            page,
-                            actions,
-                            onShowAll = page.moreSongsBrowseId?.let { id -> { onItemClick(ShelfItem("Top songs", page.name.orEmpty(), null, null, id)) } },
-                        )
+            // The page's own layer for the glass inside it: without one, the
+            // buttons have nothing to bend and fall back to a flat dark fill.
+            GlassBackground {
+                LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
+                    item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band) }
+                    if (page == null) {
+                        item(key = "top-placeholder") { SectionHeader("Top songs") }
+                        items(4, key = { "song-placeholder:$it" }) { SongRowPlaceholder() }
+                        return@LazyColumn
                     }
-                }
-                page.sections.forEachIndexed { i, shelf ->
-                    item(key = "shelf:$i:${shelf.title}", contentType = "shelf") {
-                        ArtistShelf(shelf, onItemClick, onShowAll = if (shelf.moreBrowseId != null) ({ onShowAll(shelf) }) else null)
+                    if (page.songs.isNotEmpty()) {
+                        item(key = "top", contentType = "top") {
+                            TopSongs(
+                                page,
+                                actions,
+                                onShowAll = page.moreSongsBrowseId?.let { id -> { onItemClick(ShelfItem("Top songs", page.name.orEmpty(), null, null, id)) } },
+                            )
+                        }
                     }
+                    page.sections.forEachIndexed { i, shelf ->
+                        item(key = "shelf:$i:${shelf.title}", contentType = "shelf") {
+                            ArtistShelf(shelf, onItemClick, onShowAll = if (shelf.moreBrowseId != null) ({ onShowAll(shelf) }) else null)
+                        }
+                    }
+                    val about = page.description?.takeIf { it.isNotBlank() }
+                    if (about != null) {
+                        item(key = "about", contentType = "about") { AboutArtist(about) }
+                    }
+                    item(key = "end") { Spacer(Modifier.height(16.dp)) }
                 }
-                val about = page.description?.takeIf { it.isNotBlank() }
-                if (about != null) {
-                    item(key = "about", contentType = "about") { AboutArtist(about) }
-                }
-                item(key = "end") { Spacer(Modifier.height(16.dp)) }
             }
         }
     }
