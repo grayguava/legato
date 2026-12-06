@@ -127,9 +127,11 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
                 blur(look.liquidBlur.toPx())
                 // A wide, deep lens: content bends visibly for the last stretch
                 // before the edge, with the light split into a fringe there. Deep
-                // enough that the glass reads as thick, like BitChord's, but never
-                // past the middle of a short pill, where the top and bottom bands
-                // would meet in a hard line across it.
+                // enough that the glass reads as thick, like BitChord's, but a rim
+                // on a button: a band reaching most of the way to the middle would
+                // turn a short pill's upper and lower bands into two colours, and
+                // the bend would pull in whatever sits beside it - a photo, a row
+                // above - rather than the page under the glass.
                 val depth = lensDepth(30.dp.toPx(), size.minDimension)
                 lens(depth, 62.dp.toPx() * depth / 30.dp.toPx(), depthEffect = true, chromaticAberration = true)
             },
@@ -264,8 +266,8 @@ public fun GlassBackground(
     }
 }
 
-/** How deep a lens may bend at the edge: [wanted], kept to under half the shape's short side. */
-private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, shortSide * 0.42f).coerceAtLeast(0f)
+/** How deep a lens may bend at the edge: [wanted], kept to a rim of the shape rather than a band. */
+private fun lensDepth(wanted: Float, shortSide: Float): Float = minOf(wanted, shortSide * 0.18f).coerceAtLeast(0f)
 
 /** The numbers behind a glass look. */
 internal data class GlassLook(
