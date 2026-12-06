@@ -101,7 +101,11 @@ public object LibraryCache {
         runCatching {
             val tmp = File(file.path + ".tmp")
             tmp.writeText(value)
-            check(tmp.renameTo(file))
+            // Android's rename replaces the file; a desktop test run's may not.
+            if (!tmp.renameTo(file)) {
+                file.delete()
+                check(tmp.renameTo(file))
+            }
         }
     }
     private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }

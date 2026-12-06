@@ -77,16 +77,20 @@ public data class LocalPlaylist(
 }
 
 /**
- * A like or unlike made with sync on that YouTube Music hasn't taken yet:
- * the song as it was liked, the way it should end up, and the account (by
- * [LibraryCache.owner]) it belongs to. Flushed whenever the account is
- * signed in and reachable; until then it is part of the liked list as shown.
+ * A like or unlike YouTube Music hasn't confirmed yet: the song as it was
+ * liked, the way it should end up, and the account (by [LibraryCache.owner])
+ * it belongs to. Flushed whenever the account is signed in and reachable.
+ *
+ * [pushed] turns true once YouTube Music has taken the change; the entry is
+ * kept until the account's Liked Music agrees, so a like stays on this phone
+ * until it shows there, and an unlike stays hidden until it doesn't.
  */
 @Serializable
 public data class PendingLike(
     val ref: SongRef,
     val liked: Boolean,
     val account: String = "",
+    val pushed: Boolean = false,
 )
 
 /** An album or playlist from YouTube Music saved to the library with its heart. */
@@ -220,6 +224,7 @@ public object LibraryStore {
         }
         scope.launch {
             LibraryCache.collectionUpdates.drop(1).collect {
+                confirmPendingLikes()
                 publish(doc.value)
                 flushPendingLikes()
             }
@@ -248,9 +253,10 @@ public object LibraryStore {
     private var appliedSyncLikes: Boolean? = null
 
     /**
-     * Turns liked-song sync on or off, migrating the list either way: on moves
-     * local copies into the pending queue for YouTube Music and refreshes its
-     * Liked Music; off snapshots that collection back into local copies.
+     * Turns liked-song sync on or off. On moves the phone's copies into the
+     * pending queue for YouTube Music; off keeps whatever YouTube Music
+     * hasn't taken yet on this phone. Neither list is filled from the other:
+     * the Local tab is this phone's likes, the YouTube Music tab the account's.
      */
     public fun setSyncLikes(on: Boolean) {
         AppSettings.updateLibrary { it.copy(syncLikes = on) }
@@ -278,23 +284,19 @@ public object LibraryStore {
                 )
             }
         }
-        flushPendingLikes()
-        if (AccountStore.signedIn.value) {
-            scope.launch { runCatching { MusicRepository.collection(LIKED_MUSIC_ID) } }
-        }
+        // The read that populates the account's list comes after the pushes,
+        // so an early answer can't overwrite what they just added.
+        flushPendingLikes(refresh = true)
     }
 
     private fun materialiseLocalLikes() {
         update { d ->
-            val base = if (AccountStore.signedIn.value) {
-                LibraryCache.collection(LIKED_MUSIC_ID)?.songs.orEmpty().map { SongRef.of(it) } + d.liked
-            } else {
-                d.liked
-            }
+            // The phone keeps what YouTube Music hasn't taken yet; the
+            // account's own likes stay the account's, for its own tab.
             // Unlikes stay queued as tombstones: the account still has these
             // songs liked, and the lists here must not show them.
             d.copy(
-                liked = mergeLiked(d.pendingLikes, base, d.disliked),
+                liked = mergeLiked(d.pendingLikes, d.liked, d.disliked),
                 pendingLikes = d.pendingLikes.filter { !it.liked },
             )
         }
@@ -302,8 +304,12 @@ public object LibraryStore {
 
     private var flushingLikes = false
 
-    /** Pushes every queued like or unlike for the signed-in account to YouTube Music. */
-    public fun flushPendingLikes() {
+    /**
+     * Pushes every queued like or unlike for the signed-in account to YouTube
+     * Music. With [refresh], also reads the account's Liked Music back when
+     * nothing needed pushing, so a fresh sign-in has its list.
+     */
+    public fun flushPendingLikes(refresh: Boolean = false) {
         if (!AppSettings.library.value.syncLikes || !AccountStore.signedIn.value) return
         val owner = LibraryCache.owner()
         synchronized(this) {
@@ -312,26 +318,66 @@ public object LibraryStore {
         }
         scope.launch {
             try {
-                var flushedAny = false
-                val entries = doc.value.pendingLikes.filter { it.account.isEmpty() || it.account == "guest" || it.account == owner }
+                var pushedAny = false
+                val entries = doc.value.pendingLikes.filter {
+                    !it.pushed && (it.account.isEmpty() || it.account == "guest" || it.account == owner)
+                }
                 for (entry in entries) {
                     val ok = runCatching {
                         Innertube.rate(entry.ref.videoId, if (entry.liked) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
                     }.isSuccess
                     if (ok) {
-                        flushedAny = true
+                        pushedAny = true
+                        // Kept until the account's list agrees, so the change
+                        // shows where it belongs the whole time (see
+                        // [confirmPendingLikes]).
                         update { d ->
-                            d.copy(pendingLikes = d.pendingLikes.filterNot {
-                                it.ref.videoId == entry.ref.videoId && it.liked == entry.liked
+                            d.copy(pendingLikes = d.pendingLikes.map {
+                                if (it.ref.videoId == entry.ref.videoId && it.liked == entry.liked) it.copy(pushed = true) else it
                             })
                         }
                     }
                 }
-                if (flushedAny) runCatching { MusicRepository.collection(LIKED_MUSIC_ID) }
+                if (pushedAny) {
+                    // Read the account's list back until it agrees with what
+                    // was just pushed; a read that landed too early simply
+                    // leaves the change waiting for the next one.
+                    var waiting = true
+                    for (attempt in 0 until 3) {
+                        runCatching { MusicRepository.collection(LIKED_MUSIC_ID) }
+                        confirmPendingLikes()
+                        waiting = doc.value.pendingLikes.any {
+                            it.pushed && (it.account.isEmpty() || it.account == "guest" || it.account == owner)
+                        }
+                        if (!waiting) break
+                        if (attempt < 2) kotlinx.coroutines.delay(1_500)
+                    }
+                } else if (refresh) {
+                    runCatching { MusicRepository.collection(LIKED_MUSIC_ID) }
+                }
             } finally {
                 synchronized(this) { flushingLikes = false }
             }
         }
+    }
+
+    /**
+     * Drops queued changes the account's Liked Music now agrees with: a like
+     * once the list has the song, an unlike once it doesn't. A list read
+     * before a change landed simply doesn't confirm it, so a late answer can
+     * never bring an unliked song back or lose a like.
+     */
+    internal fun confirmPendingLikes() {
+        if (!AppSettings.library.value.syncLikes) return
+        val owner = LibraryCache.owner()
+        val collection = LibraryCache.collection(LIKED_MUSIC_ID) ?: return
+        val there = collection.songs.mapTo(HashSet()) { it.videoId }
+        val confirmed = doc.value.pendingLikes.filter {
+            it.pushed && (it.account.isEmpty() || it.account == "guest" || it.account == owner) &&
+                it.liked == (it.ref.videoId in there)
+        }
+        if (confirmed.isEmpty()) return
+        update { d -> d.copy(pendingLikes = d.pendingLikes - confirmed.toSet()) }
     }
 
     /** Saves at once a change still waiting for its save: the app is leaving the screen or closing. */

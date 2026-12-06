@@ -63,4 +63,14 @@ internal class CollectionLoader(
             }
         }
     }
+
+    /** Takes a snapshot a background save just wrote, without another round trip. */
+    fun refreshFromCache() {
+        viewModelScope.launch {
+            val latest = cached() ?: return@launch
+            _preview.value = latest
+            completePreview = true
+            if (_state.value is UiState.Success) _state.value = UiState.Success(latest)
+        }
+    }
 }

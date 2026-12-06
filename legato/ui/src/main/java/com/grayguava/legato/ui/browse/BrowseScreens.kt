@@ -574,6 +574,12 @@ public fun CollectionScreen(
     val loadingState by loader.state.collectAsState()
     val firstPage by loader.preview.collectAsState()
     val isLikedPage = isLikedMusic(browseId)
+    // Liked Music's account list lives in the library cache: a like or unlike
+    // just pushed there shows at once, with no refresh of the page.
+    val likedCacheUpdates by com.grayguava.legato.library.LibraryCache.collectionUpdates.collectAsState()
+    LaunchedEffect(isLikedPage, likedCacheUpdates) {
+        if (isLikedPage) loader.refreshFromCache()
+    }
     val signedIn by AccountStore.signedIn.collectAsState()
     val syncSettings by AppSettings.library.collectAsState()
     val disliked by LibraryStore.disliked.collectAsState()
