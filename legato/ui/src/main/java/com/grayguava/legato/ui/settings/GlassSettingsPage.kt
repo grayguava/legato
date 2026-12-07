@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +85,7 @@ internal fun GlassSettingsPage() {
             Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .height(240.dp),
+                .height(248.dp),
         )
         GroupLabel("Material")
         GroupCard {
@@ -196,44 +198,45 @@ private fun GlassDemo(modifier: Modifier = Modifier) {
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .glass(RoundedCornerShape(22.dp))
-                        .clip(RoundedCornerShape(22.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                        .glass(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                 ) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        GlassCircle(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 48.dp) {
+                        GlassCircle(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 56.dp) {
                             playing = !playing
                         }
-                        GlassCircle(Icons.Rounded.SkipNext, 40.dp) {}
+                        GlassCircle(Icons.Rounded.SkipNext, 48.dp) {}
+                        GlassCircle(Icons.Rounded.Shuffle, 48.dp) {}
                         GlassCircle(
                             if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            40.dp,
+                            48.dp,
                             tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         ) { liked = !liked }
                     }
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(
                             Modifier
-                                .height(40.dp)
+                                .height(52.dp)
                                 .glass(CircleShape)
                                 .clip(CircleShape)
-                                .padding(3.dp),
+                                .padding(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             tabs.forEachIndexed { i, icon ->
                                 val selected = i == tab
                                 Box(
                                     Modifier
-                                        .size(34.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
                                         .then(
                                             if (selected) Modifier.background(Color.White.copy(alpha = 0.26f)) else Modifier,
@@ -244,14 +247,14 @@ private fun GlassDemo(modifier: Modifier = Modifier) {
                                     Icon(
                                         icon,
                                         null,
-                                        Modifier.size(19.dp),
+                                        Modifier.size(22.dp),
                                         tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        GlassCircle(Icons.Rounded.Add, 40.dp) {}
+                        GlassCircle(Icons.Rounded.Add, 48.dp) {}
+                        GlassCircle(Icons.Rounded.Settings, 48.dp) {}
                     }
                     Row(
                         Modifier.fillMaxWidth(),
@@ -265,7 +268,7 @@ private fun GlassDemo(modifier: Modifier = Modifier) {
                             valueRange = 0f..1f,
                             modifier = Modifier.weight(1f),
                         )
-                        GlassCircle(Icons.Rounded.MoreVert, 40.dp) {}
+                        GlassCircle(Icons.Rounded.MoreVert, 48.dp) {}
                     }
                 }
             }
