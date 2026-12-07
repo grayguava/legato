@@ -2,6 +2,7 @@
 
 ### Highlights
 
+- Downloads: keep a song — or a whole playlist — on this phone and play it with no connection, at a quality set per network.
 - Glass you can tune: **Settings > Appearance > Glass controls** previews the material live, with sliders for frost, colour, the bend at the rim and its fringe, and a reset.
 - Artist pages now match playlists: the name sits in the photo's fade, the counts are pills, and Play and Shuffle are the same glass, one colour from rest through scrolling.
 
