@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose" height="22">
   <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--3.0-DA2C43" alt="GPL-3.0" height="22"></a>
   <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/grayguava/legato/badges/downloads.json" alt="Downloads" height="22">
+  <a href="https://discord.gg/nHzRAXxNZ"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white" alt="Join us on Discord" height="22"></a>
 </p>
 
 <p align="center">
