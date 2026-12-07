@@ -133,6 +133,7 @@ dependencies {
     implementation(project(":legato:library"))
     implementation(project(":legato:audio"))
     implementation(project(":legato:ui"))
+    implementation(project(":legato:download"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

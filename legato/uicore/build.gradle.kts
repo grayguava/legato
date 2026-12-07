@@ -66,6 +66,7 @@ dependencies {
     api(project(":legato:settings"))
     api(project(":legato:source"))
     api(project(":legato:library"))
+    api(project(":legato:download"))
     // The menus act on the playback: keep a song cached, or keep it in the shuffle.
     api(project(":legato:audio"))
 }

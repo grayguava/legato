@@ -195,6 +195,10 @@ public data class PlaybackSettings(
     val sleepWindDown: Boolean = true,
     val wifiQuality: AudioQuality = AudioQuality.MAX,
     val mobileQuality: AudioQuality = AudioQuality.MAX,
+    /** Quality ceiling for a download started on Wi-Fi. */
+    val downloadWifiQuality: AudioQuality = AudioQuality.MAX,
+    /** Quality ceiling for a download started on mobile data: smaller, not refused. */
+    val downloadMobileQuality: AudioQuality = AudioQuality.NORMAL,
     /**
      * Carry the signal to the output as 32-bit float. With float output on, the
      * decoder is asked for high-res PCM rather than 16-bit (Android 12+ FLAC
@@ -582,6 +586,10 @@ public object AppSettings {
     /** Read by StreamResolver on every resolve: the ceiling for the network in use. */
     public val effectiveAudioQuality: AudioQuality
         get() = _playback.value.let { if (onMeteredNetwork()) it.mobileQuality else it.wifiQuality }
+
+    /** Read by the download worker when a fetch starts: the ceiling for the network in use. */
+    public val effectiveDownloadQuality: AudioQuality
+        get() = _playback.value.let { if (onMeteredNetwork()) it.downloadMobileQuality else it.downloadWifiQuality }
 
     /** Whether the phone has a working internet connection right now. */
     public fun isOnline(): Boolean {

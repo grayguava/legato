@@ -100,6 +100,7 @@ dependencies {
     api(project(":legato:lyrics"))
     api(project(":legato:library"))
     api(project(":legato:audio"))
+    api(project(":legato:download"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

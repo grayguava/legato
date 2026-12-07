@@ -43,6 +43,7 @@ dependencies {
     api(project(":legato:settings"))
     api(project(":legato:source"))
     api(project(":legato:library"))
+    api(project(":legato:download"))
 
     // The player's own types (MediaItem, Player) are part of this module's
     // API, so Media3 is passed on.
