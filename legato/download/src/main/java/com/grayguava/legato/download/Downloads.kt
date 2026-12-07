@@ -36,6 +36,9 @@ public enum class DownloadState {
     DOWNLOADING,
     DONE,
     FAILED,
+
+    /** Held by the listener, part-fetched: resumes where it stopped. */
+    PAUSED,
 }
 
 /**
@@ -161,6 +164,31 @@ public object Downloads {
             saveLocked()
         }
         wanted.forEach { enqueueWork(context, it.videoId, replace = true) }
+    }
+
+    /**
+     * Holds a fetch where it stands: the entry keeps its progress and the
+     * partial file stays for the resume. Set before cancelling the work, so
+     * the worker's own cancellation handling cannot restart it as queued.
+     */
+    public fun pause(context: Context, videoId: String) {
+        update(videoId) { entry ->
+            if (entry.state == DownloadState.QUEUED || entry.state == DownloadState.DOWNLOADING) {
+                entry.copy(state = DownloadState.PAUSED)
+            } else {
+                entry
+            }
+        }
+        runCatching {
+            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(workName(videoId))
+        }
+    }
+
+    /** Picks a held fetch back up from where it stopped. */
+    public fun resume(context: Context, videoId: String) {
+        val entry = entry(videoId)?.takeIf { it.state == DownloadState.PAUSED } ?: return
+        update(videoId) { it.copy(state = DownloadState.QUEUED, error = null) }
+        enqueueWork(context, entry.videoId, replace = true)
     }
 
     /** Forgets several downloads at once, as removing a whole list asks. */

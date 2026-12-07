@@ -51,6 +51,8 @@ public class DownloadWorker(
         Downloads.init(applicationContext)
         val existing = Downloads.entry(id) ?: return Result.failure()
         if (existing.state == DownloadState.DONE && Downloads.fileFor(id) != null) return Result.success()
+        // Held by the listener between the enqueue and this run: stay held.
+        if (existing.state == DownloadState.PAUSED) return Result.success()
         // The ceiling is captured once, when the fetch starts, and stored on
         // the entry: a setting changed mid-download, or a resume tomorrow,
         // finishes this file at the bitrate it began with.
@@ -60,7 +62,11 @@ public class DownloadWorker(
             fetchGate.withPermit { fetch(id, maxKbps) }
             Result.success()
         } catch (e: CancellationException) {
-            Downloads.update(id) { it.copy(state = DownloadState.QUEUED, error = null) }
+            // A pause cancels this work on purpose; its state is already
+            // PAUSED and stays that way. Anything else killed mid-fetch waits.
+            Downloads.update(id) {
+                if (it.state == DownloadState.PAUSED) it else it.copy(state = DownloadState.QUEUED, error = null)
+            }
             throw e
         } catch (e: IOException) {
             if (runAttemptCount < 2) {

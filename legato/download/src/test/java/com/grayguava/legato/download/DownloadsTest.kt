@@ -108,4 +108,32 @@ class DownloadsTest {
 
         Downloads.remove(context, "xyz789")
     }
+
+    /** A held download stays held across a reload, and resumes on request. */
+    @Test fun pausedDownloadStaysPausedAndResumes() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val folder = File(context.filesDir, "downloads").apply { mkdirs() }
+        val entry = DownloadEntry(
+            videoId = "held1111111",
+            title = "Held Song",
+            artist = "An Artist",
+            state = DownloadState.DOWNLOADING,
+            progress = 0.4f,
+            maxKbps = 128,
+        )
+        File(folder, "index.json").writeText(Json.encodeToString(mapOf("held1111111" to entry)))
+        Downloads.init(context)
+
+        Downloads.pause(context, "held1111111")
+        assertEquals(DownloadState.PAUSED, Downloads.entry("held1111111")?.state)
+
+        // A fresh load (as after process death) must not restart it.
+        Downloads.init(context)
+        assertEquals(DownloadState.PAUSED, Downloads.entry("held1111111")?.state)
+
+        Downloads.resume(context, "held1111111")
+        assertEquals(DownloadState.QUEUED, Downloads.entry("held1111111")?.state)
+
+        Downloads.remove(context, "held1111111")
+    }
 }

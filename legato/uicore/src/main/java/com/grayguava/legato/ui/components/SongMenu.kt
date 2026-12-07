@@ -142,6 +142,7 @@ public fun homeSongMenu(
                 DownloadState.DONE -> add(MenuItem.Row(SfIcons.Trash, "Remove download") { onDismiss(); Downloads.remove(context, song.videoId) })
                 DownloadState.QUEUED, DownloadState.DOWNLOADING ->
                     add(MenuItem.Row(SfIcons.Download, "Downloading ${(download.progress * 100).roundToInt()}%") { onDismiss() })
+                DownloadState.PAUSED -> add(MenuItem.Row(SfIcons.Download, "Resume download") { onDismiss(); Downloads.resume(context, song.videoId) })
                 DownloadState.FAILED -> add(MenuItem.Row(SfIcons.Download, "Download again") { onDismiss(); Downloads.enqueue(context, song) })
                 else -> add(MenuItem.Row(SfIcons.Download, "Download") { onDismiss(); Downloads.enqueue(context, song) })
             }
