@@ -350,7 +350,7 @@ public data class UpdateSettings(
 
 @Serializable
 public data class LibrarySettings(
-    val songCacheMb: Int = 512,
+    val songCacheMb: Int = 1024,
     /**
      * Keep the lyrics of cached songs on disk with their audio, so a song
      * kept for offline play still shows its words with no connection. They
