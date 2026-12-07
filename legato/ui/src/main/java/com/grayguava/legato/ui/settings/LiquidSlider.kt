@@ -51,6 +51,7 @@ import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.grayguava.legato.ui.components.DampedDragAnimation
 import com.grayguava.legato.ui.components.LocalBackdrop
+import com.grayguava.legato.ui.components.glassTuning
 import com.grayguava.legato.ui.components.liquidGlassOn
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberBackdrop
@@ -58,6 +59,7 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
@@ -90,6 +92,7 @@ public fun LiquidSlider(
     val shape = RoundedCornerShape(50)
 
     val liquid = liquidGlassOn()
+    val tune = glassTuning()
     val backdrop = LocalBackdrop.current.takeIf { liquid }
 
     val currentOnChange by rememberUpdatedState(onValueChange)
@@ -238,21 +241,31 @@ public fun LiquidSlider(
                         shape = { shape },
                         effects = {
                             val progress = damped.pressProgress
-                            blur(8.dp.toPx() * (1f - progress))
-                            lens(8.dp.toPx() * progress, 12.dp.toPx() * progress, chromaticAberration = true)
+                            colorControls(saturation = tune.vibrancy)
+                            blur(tune.blur.dp.toPx() * (1f - 0.5f * progress))
+                            // A little bend at rest, so the knob reads as glass before it is held.
+                            val depth = minOf(tune.lens * size.minDimension, 8.dp.toPx()) * (0.4f + 0.6f * progress)
+                            if (depth > 0f && tune.refraction > 0f) {
+                                lens(
+                                    depth,
+                                    depth * tune.refraction,
+                                    depthEffect = tune.depthEffect,
+                                    chromaticAberration = tune.chromaticAberration,
+                                )
+                            }
                         },
                         highlight = {
                             val progress = damped.pressProgress
                             Highlight.Ambient.copy(
                                 width = Highlight.Ambient.width / 1.5f,
                                 blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                                alpha = progress,
+                                alpha = 0.45f + 0.55f * progress,
                             )
                         },
                         shadow = { Shadow(radius = 3.dp, color = Color.Black.copy(alpha = 0.08f)) },
                         innerShadow = {
                             val progress = damped.pressProgress
-                            InnerShadow(radius = 3.dp * progress, alpha = progress)
+                            InnerShadow(radius = 3.dp * (0.4f + 0.6f * progress), alpha = 0.3f + 0.7f * progress)
                         },
                         layerBlock = {
                             scaleX = damped.scaleX
@@ -262,7 +275,8 @@ public fun LiquidSlider(
                             scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                         },
                         onDrawSurface = {
-                            drawRect(thumbColor.copy(alpha = 1f - damped.pressProgress))
+                            // A light film, not a solid cap: the backdrop has to show through.
+                            drawRect(thumbColor.copy(alpha = 0.5f * (1f - damped.pressProgress)))
                         },
                     )
                     else Modifier.shadow(1.5.dp, shape).background(thumbColor, shape),

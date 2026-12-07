@@ -49,6 +49,7 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -81,6 +82,7 @@ public fun LiquidSwitch(
     val shape = RoundedCornerShape(50)
 
     val liquid = liquidGlassOn()
+    val tune = glassTuning()
     val backdrop = LocalBackdrop.current.takeIf { liquid }
 
     val currentChecked by rememberUpdatedState(checked)
@@ -185,21 +187,31 @@ public fun LiquidSwitch(
                         shape = { shape },
                         effects = {
                             val progress = damped.pressProgress
-                            blur(8.dp.toPx() * (1f - progress))
-                            lens(4.dp.toPx() * progress, 8.dp.toPx() * progress, chromaticAberration = true)
+                            colorControls(saturation = tune.vibrancy)
+                            blur(tune.blur.dp.toPx() * (1f - 0.5f * progress))
+                            // A little bend at rest, so the knob reads as glass before it is held.
+                            val depth = minOf(tune.lens * size.minDimension, 6.dp.toPx()) * (0.4f + 0.6f * progress)
+                            if (depth > 0f && tune.refraction > 0f) {
+                                lens(
+                                    depth,
+                                    depth * tune.refraction,
+                                    depthEffect = tune.depthEffect,
+                                    chromaticAberration = tune.chromaticAberration,
+                                )
+                            }
                         },
                         highlight = {
                             val progress = damped.pressProgress
                             Highlight.Ambient.copy(
                                 width = Highlight.Ambient.width / 1.5f,
                                 blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                                alpha = progress,
+                                alpha = 0.45f + 0.55f * progress,
                             )
                         },
                         shadow = { Shadow(radius = 3.dp, color = Color.Black.copy(alpha = 0.08f)) },
                         innerShadow = {
                             val progress = damped.pressProgress
-                            InnerShadow(radius = 3.dp * progress, alpha = progress)
+                            InnerShadow(radius = 3.dp * (0.4f + 0.6f * progress), alpha = 0.3f + 0.7f * progress)
                         },
                         layerBlock = {
                             scaleX = damped.scaleX
@@ -209,7 +221,8 @@ public fun LiquidSwitch(
                             scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                         },
                         onDrawSurface = {
-                            drawRect(knobColor.copy(alpha = 1f - damped.pressProgress))
+                            // A light film, not a solid cap: the backdrop has to show through.
+                            drawRect(knobColor.copy(alpha = 0.5f * (1f - damped.pressProgress)))
                         },
                     )
                     else Modifier.shadow(1.5.dp, shape).background(knobColor, shape),
