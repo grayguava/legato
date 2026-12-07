@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -463,6 +464,10 @@ internal fun ListPlayRow(
     onAddSongs: (() -> Unit)? = null,
     /** For the app's own playlists: shares the list, left of Shuffle. */
     onShare: (() -> Unit)? = null,
+    /** For a playlist or album: keeps the whole list on this phone, left of Shuffle. */
+    onDownloadAll: (() -> Unit)? = null,
+    /** Whether every song in the list is already downloaded. */
+    downloaded: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -471,6 +476,16 @@ internal fun ListPlayRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Share, "Share", tint = colors.onSurface)
+        }
+        if (onDownloadAll != null) Box(
+            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onDownloadAll),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (downloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
+                if (downloaded) "Remove downloaded songs" else "Download all",
+                tint = colors.onSurface,
+            )
         }
         ShuffleButton(onShuffle, onSmartShuffle, Modifier.size(56.dp), enabled = enabled, compact = true)
         Box(
@@ -765,6 +780,13 @@ public fun CollectionScreen(
                                 // Already in the account's library (made there, or saved there): nothing for a plus to add.
                                 val accountLists by com.grayguava.legato.library.LibraryCache.playlists.collectAsState()
                                 val inAccount = own != null || (c != null && accountLists.any { it.browseId?.removePrefix("VL") == c.browseId.removePrefix("VL") })
+                                val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
+                                val downloadSongs = c?.songs.orEmpty()
+                                    .filter { com.grayguava.legato.source.isYouTubeId(it.videoId) }
+                                    .distinctBy { it.videoId }
+                                val allDownloaded = downloadSongs.isNotEmpty() &&
+                                    downloadSongs.all { downloadEntries[it.videoId]?.state == com.grayguava.legato.download.DownloadState.DONE }
+                                val downloadContext = androidx.compose.ui.platform.LocalContext.current
                                 ListPlayRow(
                                     enabled = !c?.songs.isNullOrEmpty(),
                                     saved = saved,
@@ -780,6 +802,14 @@ public fun CollectionScreen(
                                         }
                                     }),
                                     onShare = own?.let { o -> { o.share() } },
+                                    downloaded = allDownloaded,
+                                    onDownloadAll = if (downloadSongs.isEmpty()) null else ({
+                                        if (allDownloaded) {
+                                            com.grayguava.legato.download.Downloads.removeAll(downloadContext, downloadSongs.map { it.videoId })
+                                        } else {
+                                            com.grayguava.legato.download.Downloads.enqueueAll(downloadContext, downloadSongs)
+                                        }
+                                    }),
                                     onAddSongs = if (editable) ({ if (adding) search.close() else search.openAdd() }) else null,
                                     searching = searching,
                                     onSearch = { if (searching) search.close() else search.openFilter() },

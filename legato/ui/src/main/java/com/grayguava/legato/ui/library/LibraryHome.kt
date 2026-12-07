@@ -859,12 +859,27 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         null, songs, cover = {
                             com.grayguava.legato.ui.components.PlaylistCover(playlist.name, songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
                         })
+                    val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
+                    val downloadSongs = songs
+                        .filter { com.grayguava.legato.source.isYouTubeId(it.videoId) }
+                        .distinctBy { it.videoId }
+                    val allDownloaded = downloadSongs.isNotEmpty() &&
+                        downloadSongs.all { downloadEntries[it.videoId]?.state == com.grayguava.legato.download.DownloadState.DONE }
+                    val downloadContext = androidx.compose.ui.platform.LocalContext.current
                     com.grayguava.legato.ui.browse.ListPlayRow(shown.isNotEmpty(), false,
                         onPlay = { actions.playAll(shown, 0, false, playlist.name) },
                         onShuffle = { actions.playAll(shown, 0, true, playlist.name) },
                         onSmartShuffle = { actions.smartShuffle(shown, playlist.name) },
                         onSave = null,
                         onShare = share,
+                        downloaded = allDownloaded,
+                        onDownloadAll = if (downloadSongs.isEmpty()) null else ({
+                            if (allDownloaded) {
+                                com.grayguava.legato.download.Downloads.removeAll(downloadContext, downloadSongs.map { it.videoId })
+                            } else {
+                                com.grayguava.legato.download.Downloads.enqueueAll(downloadContext, downloadSongs)
+                            }
+                        }),
                         onAddSongs = { if (adding) search.close() else search.openAdd() },
                         searching = searching,
                         onSearch = { if (searching) search.close() else search.openFilter() },
