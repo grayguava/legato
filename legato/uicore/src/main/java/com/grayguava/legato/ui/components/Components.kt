@@ -382,32 +382,44 @@ private fun DownloadMark(videoId: String) {
     val entry by Downloads.entryFlow(videoId).collectAsState(initial = null)
     val e = entry ?: return
     val context = androidx.compose.ui.platform.LocalContext.current
-    when (e.state) {
-        DownloadState.DONE -> Icon(
-            Icons.Filled.DownloadDone,
-            "Downloaded",
-            Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        DownloadState.QUEUED, DownloadState.DOWNLOADING -> CircularProgressIndicator(
-            progress = { e.progress },
-            modifier = Modifier.size(20.dp)
-                .semantics { contentDescription = "Pause download" }
-                .clickable { Downloads.pause(context, videoId) },
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-        )
-        DownloadState.PAUSED -> CircularProgressIndicator(
-            progress = { e.progress },
-            modifier = Modifier.size(20.dp)
-                .semantics { contentDescription = "Resume download" }
-                .clickable { Downloads.resume(context, videoId) },
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-        )
-        DownloadState.FAILED -> Unit
+    val toggle: (() -> Unit)? = when (e.state) {
+        DownloadState.QUEUED, DownloadState.DOWNLOADING -> ({ Downloads.pause(context, videoId) })
+        DownloadState.PAUSED -> ({ Downloads.resume(context, videoId) })
+        else -> null
+    }
+    Box(
+        Modifier.size(40.dp)
+            .then(
+                if (toggle != null) Modifier
+                    .semantics { contentDescription = if (e.state == DownloadState.PAUSED) "Resume download" else "Pause download" }
+                    .clickable(onClick = toggle)
+                else Modifier,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (e.state) {
+            DownloadState.DONE -> Icon(
+                Icons.Filled.DownloadDone,
+                "Downloaded",
+                Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DownloadState.QUEUED, DownloadState.DOWNLOADING -> CircularProgressIndicator(
+                progress = { e.progress },
+                modifier = Modifier.size(26.dp),
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+            )
+            DownloadState.PAUSED -> CircularProgressIndicator(
+                progress = { e.progress },
+                modifier = Modifier.size(26.dp),
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+            )
+            DownloadState.FAILED -> Unit
+        }
     }
 }
 
