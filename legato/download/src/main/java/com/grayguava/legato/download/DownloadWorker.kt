@@ -83,6 +83,9 @@ public class DownloadWorker(
         if (part.length() > total) part.delete()
         var position = part.length()
         var reresolved = false
+        // Published progress steps, so a long fetch does not rewrite the
+        // index (and recompose every watching row) on every range.
+        var lastPublished = -1f
 
         while (position < total) {
             currentCoroutineContext().ensureActive()
@@ -134,8 +137,10 @@ public class DownloadWorker(
             }
             if (!restart) {
                 val at = position
-                Downloads.update(id) {
-                    it.copy(progress = if (total > 0) (at.toFloat() / total).coerceIn(0f, 1f) else 0f, bytes = at)
+                val progress = if (total > 0) (at.toFloat() / total).coerceIn(0f, 1f) else 0f
+                if (progress - lastPublished >= 0.01f || at >= total) {
+                    lastPublished = progress
+                    Downloads.update(id) { it.copy(progress = progress, bytes = at) }
                 }
             }
         }
@@ -147,7 +152,10 @@ public class DownloadWorker(
             part.delete()
         }
         Downloads.update(id) {
-            it.copy(state = DownloadState.DONE, progress = 1f, bytes = total, fileName = target.name, error = null)
+            it.copy(
+                state = DownloadState.DONE, progress = 1f, bytes = total, fileName = target.name, error = null,
+                downloadedAt = System.currentTimeMillis(),
+            )
         }
     }
 

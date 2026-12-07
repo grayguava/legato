@@ -12,9 +12,12 @@ import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.source.isYouTubeId
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -48,6 +51,8 @@ public data class DownloadEntry(
     /** The song's artwork as it was when downloaded, for the downloads page. */
     val thumbnailUrl: String? = null,
     val durationText: String? = null,
+    /** When the fetch finished, newest first on the downloads page; 0 for saves made before this was kept. */
+    val downloadedAt: Long = 0,
     val state: DownloadState = DownloadState.QUEUED,
     val progress: Float = 0f,
     val bytes: Long = 0,
@@ -94,6 +99,13 @@ public object Downloads {
 
     /** This song's download, if one was ever asked for. */
     public fun entry(videoId: String): DownloadEntry? = _entries.value[videoId]
+
+    /**
+     * One song's download, as it moves: rows marking their songs collect
+     * this, so a busy playlist only recomposes the row that changed.
+     */
+    public fun entryFlow(videoId: String): Flow<DownloadEntry?> =
+        entries.map { it[videoId] }.distinctUntilChanged()
 
     /** The kept file for this song, if the download finished and the file is still there. */
     public fun fileFor(videoId: String): File? {
