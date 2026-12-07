@@ -350,7 +350,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                         HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
-                                com.grayguava.legato.ui.components.PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
+                                DownloadedCover()
                             })
                             ListPlayRow(
                                 enabled = shown.isNotEmpty(), saved = false,

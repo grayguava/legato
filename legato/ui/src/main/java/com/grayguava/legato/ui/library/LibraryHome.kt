@@ -526,7 +526,7 @@ private fun LikedCard(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** Downloaded songs as a card, in its own teal, the way Liked wears pink. */
+/** Downloaded songs as a card, in its own orange-pink, the way Liked wears pink. */
 @Composable
 private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
     LibraryCard(
@@ -534,27 +534,37 @@ private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
         if (count == 0) "On this phone" else "On this phone · $count songs",
         onClick,
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF3EDBB4), Color(0xFF17A37E), Color(0xFF0C6B57), Color(0xFF063F36)),
-                    ),
+        DownloadedCover()
+    }
+}
+
+/**
+ * The Downloaded songs cover, on the card and on its page alike: a big
+ * arrow-down-in-circle on an orange-pink wash, its mark watermarked large
+ * in one corner.
+ */
+@Composable
+internal fun DownloadedCover() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFFFB25E), Color(0xFFFF7A59), Color(0xFFF74D7E), Color(0xFFE63A8F)),
                 ),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)),
-                ),
-            )
-            Icon(
-                SfIcons.Download,
-                null,
-                Modifier.align(Alignment.BottomEnd).offset(x = 16.dp, y = 16.dp).size(112.dp),
-                tint = Color.White.copy(alpha = 0.12f),
-            )
-            Icon(SfIcons.Download, null, Modifier.size(44.dp), tint = Color.White)
-        }
+            ),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)),
+            ),
+        )
+        Icon(
+            SfIcons.ArrowDownCircle,
+            null,
+            Modifier.align(Alignment.BottomEnd).offset(x = 16.dp, y = 16.dp).size(112.dp),
+            tint = Color.White.copy(alpha = 0.12f),
+        )
+        Icon(SfIcons.ArrowDownCircle, null, Modifier.size(56.dp), tint = Color.White)
     }
 }
 
