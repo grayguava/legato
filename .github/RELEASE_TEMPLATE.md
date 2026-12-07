@@ -9,6 +9,7 @@
 
 - Cached songs keep their words: a song the cache is holding still shows its lyrics with no connection. **Settings > Storage** has a switch for it, and clearing the song cache clears them too.
 - Glass controls: tune Liquid Glass on a live sample card of controls, then reset to Apple's figures. Every surface, the dock and the frosted top edge follow.
+- Downloads: keep a song on this phone from any song menu, playable with no connection. **Settings > Audio quality** sets the quality per network, so one started on mobile data is smaller rather than refused; **Settings > Music and storage** lists what's kept.
 
 ### Fixes
 
