@@ -45,6 +45,9 @@ public data class DownloadEntry(
     val videoId: String,
     val title: String,
     val artist: String,
+    /** The song's artwork as it was when downloaded, for the downloads page. */
+    val thumbnailUrl: String? = null,
+    val durationText: String? = null,
     val state: DownloadState = DownloadState.QUEUED,
     val progress: Float = 0f,
     val bytes: Long = 0,
@@ -110,8 +113,10 @@ public object Downloads {
             if (existing != null && (existing.state == DownloadState.QUEUED || existing.state == DownloadState.DOWNLOADING)) return
             if (existing?.state == DownloadState.DONE && fileFor(song.videoId) != null) return
             putLocked(
-                existing?.copy(state = DownloadState.QUEUED, progress = 0f, error = null, fileName = null)
-                    ?: DownloadEntry(song.videoId, song.title, song.artist),
+                existing?.copy(
+                    state = DownloadState.QUEUED, progress = 0f, error = null, fileName = null,
+                    thumbnailUrl = song.thumbnailUrl, durationText = song.durationText,
+                ) ?: DownloadEntry(song.videoId, song.title, song.artist, song.thumbnailUrl, song.durationText),
             )
             saveLocked()
         }
@@ -134,8 +139,10 @@ public object Downloads {
                 val running = existing?.state == DownloadState.QUEUED || existing?.state == DownloadState.DOWNLOADING
                 if (!kept && !running) {
                     putLocked(
-                        existing?.copy(state = DownloadState.QUEUED, progress = 0f, error = null, fileName = null)
-                            ?: DownloadEntry(song.videoId, song.title, song.artist),
+                        existing?.copy(
+                            state = DownloadState.QUEUED, progress = 0f, error = null, fileName = null,
+                            thumbnailUrl = song.thumbnailUrl, durationText = song.durationText,
+                        ) ?: DownloadEntry(song.videoId, song.title, song.artist, song.thumbnailUrl, song.durationText),
                     )
                 }
             }
