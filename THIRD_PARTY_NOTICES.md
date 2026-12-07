@@ -44,18 +44,6 @@ where a section says so.
 - Source: [TeamNewPipe/NewPipe](https://github.com/TeamNewPipe/NewPipe), GPL-3.0
 - The PoToken WebView follows NewPipe's design.
 
-### Echo Music
-
-- Source: [EchoMusicApp/Echo-Music](https://github.com/EchoMusicApp/Echo-Music/tree/a31a72bd958f7cdc128db17d2ea6ae90c3489aa1),
-  GPL-3.0
-- The optional motion effects were adapted from `ui/player/MiniPlayer.kt`
-  (the animated glow and the wavy play button) and `ui/component/BottomSheet.kt`
-  (the soft spring), under `app/src/main/kotlin/com/music/echo/` at that
-  revision.
-- Legato's adaptations lived in `ui/player/EchoMotion.kt` and
-  `ui/PageMotion.kt`. Those effects have since been removed; this notice
-  stays as the record of where the code came from.
-
 ## Libraries
 
 ### InnerTubeX
