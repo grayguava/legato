@@ -152,10 +152,10 @@ internal val SETTINGS_CATEGORIES = listOf(
         emptyList(),
     ),
     SettingsCategory(
-        "about", "About", "Updates, source code and diagnostics", SfIcons.Info,
+        "about", "About", "Updates, GitHub and diagnostics", SfIcons.Info,
         listOf(
             "Version" to listOf("Updates"),
-            "Community" to listOf("Star on GitHub", "Source code"),
+            "Community" to listOf("Star on GitHub"),
             "Help" to listOf("Export diagnostics"),
         ),
     ),

@@ -256,6 +256,8 @@ public fun SettingsScreen(
                         item(key = "glass") { GlassSettingsPage() }
                     } else if (page.key == "updates") {
                         item(key = "updates") { UpdatesPage() }
+                    } else if (page.key == "about") {
+                        item(key = "about") { AboutPage(onOpenUpdates = { openKey = "updates" }) }
                     } else {
                         placed.filter { it.category == page }.groupBy { it.group }.forEach { (group, rows) ->
                             item(key = "label:$group") {
@@ -1130,11 +1132,6 @@ private fun settingsSections(
                     NavRow("Star on GitHub", {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, com.grayguava.legato.ui.components.Support.REPO.toUri())) }
                     }, summary = "Helps other people find Legato", icon = SfIcons.Star)
-                },
-                Entry("Source code", "github open source license gpl") {
-                    NavRow("Source code", {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/grayguava/legato".toUri())) }
-                    }, summary = "github.com/grayguava/legato · GPL v3", icon = SfIcons.Code)
                 },
                 Entry("Export diagnostics", "log share troubleshooting bug report") {
                     NavRow("Export diagnostics", {
