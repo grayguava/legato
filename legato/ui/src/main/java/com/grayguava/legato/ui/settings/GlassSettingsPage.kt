@@ -2,6 +2,7 @@ package com.grayguava.legato.ui.settings
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,19 +13,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +44,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.GlassTuning
+import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GroupCard
 import com.grayguava.legato.ui.components.GroupLabel
@@ -50,8 +62,8 @@ import kotlin.math.roundToInt
 
 /**
  * The material itself, tunable: frost, colour lift, the bend at the rim and
- * the fringe it throws. The sample at the top is real glass over a busy wash,
- * so every change shows before it reaches the rest of the app.
+ * the fringe it throws. The sample at the top is real glass over a patterned
+ * wash, so every change shows before it reaches the rest of the app.
  */
 @Composable
 internal fun GlassSettingsPage() {
@@ -71,7 +83,7 @@ internal fun GlassSettingsPage() {
             Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .height(232.dp),
+                .height(240.dp),
         )
         GroupLabel("Material")
         GroupCard {
@@ -164,119 +176,96 @@ internal fun GlassSettingsPage() {
 }
 
 /**
- * Five pieces of glass over a busy wash: a play pill, two round buttons, a
- * player card and a segmented control. The stripes, rings and wordmark behind
- * make blur, bend and fringe readable at a glance.
+ * One glass card over a patterned wash, holding three rows of controls with no
+ * words in them: transport buttons, a tab capsule with an add button, then a
+ * switch, a slider and a menu button.
  */
 @Composable
 private fun GlassDemo(modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
+    var playing by remember { mutableStateOf(true) }
+    var liked by remember { mutableStateOf(false) }
+    var tab by remember { mutableIntStateOf(0) }
+    var level by remember { mutableFloatStateOf(0.55f) }
+    var enabled by remember { mutableStateOf(true) }
+    val tabs = listOf(Icons.Rounded.Home, Icons.Rounded.Search, Icons.Rounded.LibraryMusic)
+
     Box(modifier.clip(shape)) {
-        GlassBackground(
-            background = {
-                DemoBackdrop()
-                Text(
-                    "Legato",
-                    color = Color.White.copy(alpha = 0.94f),
-                    fontSize = 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 18.dp, top = 14.dp),
-                )
-            },
-        ) {
-            Column(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+        GlassBackground(background = { DemoBackdrop() }) {
+            Box(Modifier.fillMaxSize().padding(14.dp)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .glass(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .glass(CircleShape)
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.PlayArrow, null, tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Play", style = MaterialTheme.typography.titleMedium)
+                        GlassCircle(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 48.dp) {
+                            playing = !playing
                         }
+                        GlassCircle(Icons.Rounded.SkipNext, 40.dp) {}
+                        GlassCircle(
+                            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            40.dp,
+                            tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        ) { liked = !liked }
                     }
-                    GlassIconButton(Icons.Filled.Shuffle, "Shuffle")
-                    GlassIconButton(Icons.Filled.FavoriteBorder, "Like")
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .glass(RoundedCornerShape(14.dp))
-                        .clip(RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(0xFF1D3557), Color(0xFFE63946)),
-                                ),
-                            ),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Tum Hi Ho",
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            "Arijit Singh",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        "3:42",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier
-                        .height(36.dp)
-                        .glass(CircleShape)
-                        .clip(CircleShape)
-                        .padding(3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .height(30.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.24f))
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("Home", style = MaterialTheme.typography.labelLarge)
+                        Row(
+                            Modifier
+                                .height(40.dp)
+                                .glass(CircleShape)
+                                .clip(CircleShape)
+                                .padding(3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            tabs.forEachIndexed { i, icon ->
+                                val selected = i == tab
+                                Box(
+                                    Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .then(
+                                            if (selected) Modifier.background(Color.White.copy(alpha = 0.26f)) else Modifier,
+                                        )
+                                        .clickable { tab = i },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        icon,
+                                        null,
+                                        Modifier.size(19.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        GlassCircle(Icons.Rounded.Add, 40.dp) {}
                     }
-                    Box(Modifier.height(30.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            "Library",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AppSwitch(enabled, { enabled = it })
+                        LiquidSlider(
+                            value = level,
+                            onValueChange = { level = it },
+                            valueRange = 0f..1f,
+                            modifier = Modifier.weight(1f),
                         )
+                        GlassCircle(Icons.Rounded.MoreVert, 40.dp) {}
                     }
                 }
             }
@@ -285,48 +274,63 @@ private fun GlassDemo(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GlassIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+private fun GlassCircle(
+    icon: ImageVector,
+    size: Dp,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
     Box(
         Modifier
-            .size(48.dp)
+            .size(size)
             .glass(CircleShape)
-            .clip(CircleShape),
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface)
+        Icon(icon, null, Modifier.size(size * 0.46f), tint = tint)
     }
 }
 
-/** A bright wash with stripes, rings and dots: detail for the glass to bend. */
+/** A mid-bright wash with dots, stripes, rings and soft blobs: detail for the glass to bend. */
 @Composable
 private fun DemoBackdrop() {
     Canvas(Modifier.fillMaxSize()) {
         drawRect(
             Brush.linearGradient(
-                listOf(Color(0xFFE75A7C), Color(0xFFF2C14E), Color(0xFF4C86A8)),
+                listOf(Color(0xFF6F8F8A), Color(0xFFC0A878), Color(0xFF8C7A9E)),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height),
             ),
         )
-        // Diagonal stripes, so the lens bend reads along the rim.
-        val step = 26.dp.toPx()
-        var x = -size.height
-        while (x < size.width) {
-            drawLine(
-                Color.White.copy(alpha = 0.10f),
-                Offset(x, 0f),
-                Offset(x + size.height, size.height),
-                strokeWidth = 10.dp.toPx(),
-            )
-            x += step
+        // A dot grid, so the frost has fine detail to soften.
+        val gap = 20.dp.toPx()
+        var y = gap / 2f
+        while (y < size.height) {
+            var x = gap / 2f
+            while (x < size.width) {
+                drawCircle(Color.White.copy(alpha = 0.16f), 1.4.dp.toPx(), Offset(x, y))
+                x += gap
+            }
+            y += gap
         }
-        // Rings and dots, so the blur has shapes with edges to soften.
-        val ring = size.minDimension * 0.34f
-        drawCircle(Color.White.copy(alpha = 0.20f), ring, Offset(size.width * 0.82f, size.height * 0.24f), style = Stroke(2.dp.toPx()))
-        drawCircle(Color.White.copy(alpha = 0.14f), ring * 1.35f, Offset(size.width * 0.82f, size.height * 0.24f), style = Stroke(2.dp.toPx()))
-        drawCircle(Color(0xFF14213D).copy(alpha = 0.30f), ring * 0.72f, Offset(size.width * 0.16f, size.height * 0.78f))
-        drawCircle(Color.White.copy(alpha = 0.35f), 5.dp.toPx(), Offset(size.width * 0.62f, size.height * 0.18f))
-        drawCircle(Color.White.copy(alpha = 0.25f), 3.dp.toPx(), Offset(size.width * 0.72f, size.height * 0.34f))
-        drawCircle(Color.White.copy(alpha = 0.25f), 4.dp.toPx(), Offset(size.width * 0.30f, size.height * 0.46f))
+        // Wide diagonal stripes, so the lens bend reads along the rim.
+        val band = 34.dp.toPx()
+        var start = -size.height
+        while (start < size.width) {
+            drawLine(
+                Color.White.copy(alpha = 0.07f),
+                Offset(start, 0f),
+                Offset(start + size.height, size.height),
+                strokeWidth = 14.dp.toPx(),
+            )
+            start += band
+        }
+        // Rings and soft blobs, so the blur has edges and colour fields to move.
+        val ring = size.minDimension * 0.36f
+        drawCircle(Color.White.copy(alpha = 0.18f), ring, Offset(size.width * 0.84f, size.height * 0.18f), style = Stroke(2.dp.toPx()))
+        drawCircle(Color.White.copy(alpha = 0.12f), ring * 1.4f, Offset(size.width * 0.84f, size.height * 0.18f), style = Stroke(2.dp.toPx()))
+        drawCircle(Color(0xFF3E4A52).copy(alpha = 0.28f), size.minDimension * 0.30f, Offset(size.width * 0.12f, size.height * 0.85f))
+        drawCircle(Color(0xFF6B5B4A).copy(alpha = 0.22f), size.minDimension * 0.22f, Offset(size.width * 0.55f, size.height * 0.10f))
     }
 }
