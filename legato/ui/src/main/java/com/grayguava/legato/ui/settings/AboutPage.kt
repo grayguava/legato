@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.grayguava.legato.library.LogExport
@@ -43,34 +44,46 @@ internal fun AboutPage(onOpenUpdates: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(28.dp))
-        Icon(GitHubMark, "GitHub", Modifier.size(92.dp), tint = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(20.dp))
-        Box(
-            Modifier
-                .height(46.dp)
-                .glass(CircleShape)
-                .clip(CircleShape)
-                .clickable {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Support.REPO.toUri())) }
-                }
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 26.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(SfIcons.Star, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Star on GitHub", style = MaterialTheme.typography.titleMedium)
+            Icon(GitHubMark, "GitHub", Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(20.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Star on GitHub",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "A star helps other people find Legato",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    Modifier
+                        .align(Alignment.End)
+                        .height(40.dp)
+                        .glass(CircleShape)
+                        .clip(CircleShape)
+                        .clickable {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Support.REPO.toUri())) }
+                        }
+                        .padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(SfIcons.Star, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Star", style = MaterialTheme.typography.titleSmall)
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            Support.REPO.removePrefix("https://") + " · GPL-3.0",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(28.dp))
         GroupCard {
             NavRow(
                 "Updates",
