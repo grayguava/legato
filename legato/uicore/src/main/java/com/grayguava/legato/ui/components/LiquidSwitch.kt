@@ -82,7 +82,6 @@ public fun LiquidSwitch(
     val shape = RoundedCornerShape(50)
 
     val liquid = liquidGlassOn()
-    val tune = glassTuning()
     val backdrop = LocalBackdrop.current.takeIf { liquid }
 
     val currentChecked by rememberUpdatedState(checked)
@@ -187,16 +186,16 @@ public fun LiquidSwitch(
                         shape = { shape },
                         effects = {
                             val progress = damped.pressProgress
-                            colorControls(saturation = tune.vibrancy)
-                            blur(tune.blur.dp.toPx() * (1f - 0.5f * progress))
+                            colorControls(saturation = LiquidGlass.VIBRANCY)
+                            blur(LiquidGlass.BLUR.dp.toPx() * (1f - 0.5f * progress))
                             // A little bend at rest, so the knob reads as glass before it is held.
-                            val depth = minOf(tune.lens * size.minDimension, 6.dp.toPx()) * (0.4f + 0.6f * progress)
-                            if (depth > 0f && tune.refraction > 0f) {
+                            val depth = minOf(LiquidGlass.LENS * size.minDimension, 6.dp.toPx()) * (0.4f + 0.6f * progress)
+                            if (depth > 0f && LiquidGlass.REFRACTION > 0f) {
                                 lens(
                                     depth,
-                                    depth * tune.refraction,
-                                    depthEffect = tune.depthEffect,
-                                    chromaticAberration = tune.chromaticAberration,
+                                    depth * LiquidGlass.REFRACTION,
+                                    depthEffect = LiquidGlass.DEPTH_EFFECT,
+                                    chromaticAberration = LiquidGlass.CHROMATIC_ABERRATION,
                                 )
                             }
                         },

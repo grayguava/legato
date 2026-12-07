@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.GlassMode
-import com.grayguava.legato.settings.GlassTuning
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -76,11 +75,28 @@ public fun backdropBlurOn(): Boolean = backdropBlurSupported && blurOn()
 @Composable
 public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == GlassMode.LIQUID
 
-/** The Liquid Glass fine tuning the user chose. */
-@Composable
-public fun glassTuning(): GlassTuning {
-    val ui by AppSettings.ui.collectAsState()
-    return ui.glass
+/**
+ * The Liquid Glass figures, settled by hand on device and baked in: heavy
+ * frost, strong colour lift, a deep lens with its fringe and depth shading.
+ */
+public object LiquidGlass {
+    /** Frost on what's behind, in dp. */
+    public const val BLUR: Float = 15f
+
+    /** Colour lift; 1 leaves it alone. */
+    public const val VIBRANCY: Float = 2.5f
+
+    /** How far in from the edge the lens bends, as a share of the short side. */
+    public const val LENS: Float = 0.6f
+
+    /** How hard the rim pulls, as a multiple of [LENS]. */
+    public const val REFRACTION: Float = 2f
+
+    /** Split the light at the bend into a colour fringe. */
+    public const val CHROMATIC_ABERRATION: Boolean = true
+
+    /** Shade the bent band as if the glass were thicker. */
+    public const val DEPTH_EFFECT: Boolean = true
 }
 
 /**
@@ -124,22 +140,21 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
         // as glowing fields rather than detail; a deep lens at the edges that
         // bends it and splits the light into a colour fringe; vibrancy so the
         // colours glow through; and a bright specular rim that gives the glass
-        // its edge. Blur, lift, lens and the two toggles are the user's.
-        val tune = glassTuning()
+        // its edge. Blur, lift, lens and the two toggles are baked in ([LiquidGlass]).
         val film = liquidFilm ?: if (tint.alpha < 1f) tint else (if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.2f))
         return this.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                colorControls(saturation = tune.vibrancy)
-                blur(tune.blur.dp.toPx())
+                colorControls(saturation = LiquidGlass.VIBRANCY)
+                blur(LiquidGlass.BLUR.dp.toPx())
                 // A deep lens: content bends in at the edges and the light
                 // splits into a fringe there, which is the refraction that
                 // makes it read as glass rather than frosted plastic. It bends
                 // the page's still wash, never scrolling content.
-                val depth = minOf(tune.lens * size.minDimension, 30.dp.toPx())
-                if (depth > 0f && tune.refraction > 0f) {
-                    lens(depth, depth * tune.refraction, depthEffect = tune.depthEffect, chromaticAberration = tune.chromaticAberration)
+                val depth = minOf(LiquidGlass.LENS * size.minDimension, 30.dp.toPx())
+                if (depth > 0f && LiquidGlass.REFRACTION > 0f) {
+                    lens(depth, depth * LiquidGlass.REFRACTION, depthEffect = LiquidGlass.DEPTH_EFFECT, chromaticAberration = LiquidGlass.CHROMATIC_ABERRATION)
                 }
             },
             highlight = { Highlight.Default },
@@ -210,7 +225,7 @@ public fun glassHazeStyle(backgroundColor: Color = MaterialTheme.colorScheme.bac
     return HazeStyle(
         backgroundColor = backgroundColor,
         tint = HazeTint(film.copy(alpha = look.tintAlpha)),
-        blurRadius = if (liquid) glassTuning().blur.dp else look.blur,
+        blurRadius = if (liquid) LiquidGlass.BLUR.dp else look.blur,
         noiseFactor = look.noise,
     )
 }

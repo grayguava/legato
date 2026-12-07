@@ -50,7 +50,7 @@ public fun TopEdgeFrost(modifier: Modifier = Modifier) {
     val haze = LocalHazeState.current
     val page = MaterialTheme.colorScheme.background
     val liquid = LocalBackdrop.current != null && liquidGlassOn()
-    val blur = if (liquid) glassTuning().blur.dp else SMOKE_LOOK.blur
+    val blur = if (liquid) LiquidGlass.BLUR.dp else SMOKE_LOOK.blur
     val height = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
     Box(
         modifier

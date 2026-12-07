@@ -50,8 +50,8 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.grayguava.legato.ui.components.DampedDragAnimation
+import com.grayguava.legato.ui.components.LiquidGlass
 import com.grayguava.legato.ui.components.LocalBackdrop
-import com.grayguava.legato.ui.components.glassTuning
 import com.grayguava.legato.ui.components.liquidGlassOn
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberBackdrop
@@ -92,7 +92,6 @@ public fun LiquidSlider(
     val shape = RoundedCornerShape(50)
 
     val liquid = liquidGlassOn()
-    val tune = glassTuning()
     val backdrop = LocalBackdrop.current.takeIf { liquid }
 
     val currentOnChange by rememberUpdatedState(onValueChange)
@@ -241,16 +240,16 @@ public fun LiquidSlider(
                         shape = { shape },
                         effects = {
                             val progress = damped.pressProgress
-                            colorControls(saturation = tune.vibrancy)
-                            blur(tune.blur.dp.toPx() * (1f - 0.5f * progress))
+                            colorControls(saturation = LiquidGlass.VIBRANCY)
+                            blur(LiquidGlass.BLUR.dp.toPx() * (1f - 0.5f * progress))
                             // A little bend at rest, so the knob reads as glass before it is held.
-                            val depth = minOf(tune.lens * size.minDimension, 8.dp.toPx()) * (0.4f + 0.6f * progress)
-                            if (depth > 0f && tune.refraction > 0f) {
+                            val depth = minOf(LiquidGlass.LENS * size.minDimension, 8.dp.toPx()) * (0.4f + 0.6f * progress)
+                            if (depth > 0f && LiquidGlass.REFRACTION > 0f) {
                                 lens(
                                     depth,
-                                    depth * tune.refraction,
-                                    depthEffect = tune.depthEffect,
-                                    chromaticAberration = tune.chromaticAberration,
+                                    depth * LiquidGlass.REFRACTION,
+                                    depthEffect = LiquidGlass.DEPTH_EFFECT,
+                                    chromaticAberration = LiquidGlass.CHROMATIC_ABERRATION,
                                 )
                             }
                         },

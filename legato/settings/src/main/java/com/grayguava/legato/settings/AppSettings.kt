@@ -271,26 +271,6 @@ public enum class GlassMode {
     STATIC,
 }
 
-/**
- * Fine tuning of Liquid Glass. The defaults are the shipped look, so a save made
- * before this existed reads back unchanged.
- */
-@Serializable
-public data class GlassTuning(
-    /** Frost on what's behind, in dp. */
-    val blur: Float = 6f,
-    /** Colour lift; 1 leaves it alone. */
-    val vibrancy: Float = 1.5f,
-    /** How far in from the edge the lens bends, as a share of the short side. */
-    val lens: Float = 0.30f,
-    /** How hard it pulls there, as a multiple of [lens]. */
-    val refraction: Float = 2.07f,
-    /** Split the light at the bend into a colour fringe. */
-    val chromaticAberration: Boolean = true,
-    /** Shade the bent band as if the glass were thicker. */
-    val depthEffect: Boolean = false,
-)
-
 @Serializable
 public data class InterfaceSettings(
     /** Playlists pinned to the top of Library, first pinned first: a local playlist's id, or a YouTube Music browse id. */
@@ -312,8 +292,6 @@ public data class InterfaceSettings(
     val liquidGlass: Boolean = false,
     /** The chosen glass layer; null in saves made before the three-way choice, where the old flags decide. */
     val glassModeChoice: GlassMode? = null,
-    /** Liquid Glass fine tuning; the shipped look until the user changes it. */
-    val glass: GlassTuning = GlassTuning(),
     /** While the seek bar is dragged, the lyric line at that point shows above the finger. */
     val lyricScrubPreview: Boolean = true,
     /** Sharp album covers from Apple Music, Deezer or the Cover Art Archive in the player. */
