@@ -3,13 +3,12 @@
 ### Highlights
 
 - Downloads: keep a song — or a whole playlist — on this phone and play it with no connection, at a quality set per network.
-- Glass you can tune: **Settings > Appearance > Glass controls** previews the material live, with sliders for frost, colour, the bend at the rim and its fringe, and a reset.
+- Liquid Glass, turned up: heavier frost, richer colour and a deeper bend at the rim, with visible depth shading.
 - Artist pages now match playlists: the name sits in the photo's fade, the counts are pills, and Play and Shuffle are the same glass, one colour from rest through scrolling.
 
 ### Features
 
 - Cached songs keep their words: a song the cache is holding still shows its lyrics with no connection. **Settings > Storage** has a switch for it, and clearing the song cache clears them too.
-- Glass controls: tune Liquid Glass on a live sample card of controls, then reset to Apple's figures. Every surface, the dock and the frosted top edge follow.
 - Downloads: keep a song on this phone from any song menu, or a whole playlist or album from its page, playable with no connection. Kept songs are marked wherever they appear, a playlist's download button fills as it goes, and **Settings > Audio quality** sets the quality per network, so one started on mobile data is smaller rather than refused.
 
 ### Fixes
