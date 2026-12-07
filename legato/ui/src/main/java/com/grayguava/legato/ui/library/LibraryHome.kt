@@ -16,8 +16,8 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -539,13 +539,13 @@ private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
 }
 
 /**
- * The Downloaded songs cover, on the card and on its page alike: a big
- * arrow-down-in-circle on an orange-pink wash, its mark watermarked large
- * in one corner.
+ * The Downloaded songs cover, on the card and on its page alike: one big
+ * faint arrow-down-in-circle, three-fifths of the cover wide and centred,
+ * on an orange-pink wash.
  */
 @Composable
 internal fun DownloadedCover() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.linearGradient(
@@ -561,10 +561,9 @@ internal fun DownloadedCover() {
         Icon(
             SfIcons.ArrowDownCircle,
             null,
-            Modifier.align(Alignment.BottomEnd).offset(x = 16.dp, y = 16.dp).size(112.dp),
+            Modifier.size(maxWidth * 0.6f),
             tint = Color.White.copy(alpha = 0.12f),
         )
-        Icon(SfIcons.ArrowDownCircle, null, Modifier.size(56.dp), tint = Color.White)
     }
 }
 
@@ -869,7 +868,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             val waiting = pending.count { it.playlist == id }
             Text(
                 when {
-                    pending.any { it.playlist == id && it.kind == com.grayguava.legato.library.PlaylistEdit.Kind.CREATE } -> "Saving to YouTube Music…"
+                    pending.any { it.playlist == id && it.kind == com.grayguava.legato.library.PlaylistEdit.Kind.CREATE } -> "Saving to YouTube Music�?�"
                     waiting > 0 -> "On YouTube Music · ${if (waiting == 1) "1 change" else "$waiting changes"} to send"
                     else -> "On YouTube Music"
                 },

@@ -61,7 +61,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.source.local.LocalMusic
-import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.download.DownloadEntry
 import com.grayguava.legato.download.DownloadState
@@ -73,14 +72,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.platform.LocalView
-import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.ui.browse.CollapsingBar
-import com.grayguava.legato.ui.browse.HeaderBackdrop
 import com.grayguava.legato.ui.browse.ListPlayRow
 import com.grayguava.legato.ui.browse.PlaylistHeading
 import com.grayguava.legato.ui.browse.coverWash
 import com.grayguava.legato.ui.browse.dismissPlaylistSearch
-import com.grayguava.legato.ui.browse.rememberCoverTint
 import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassPage
@@ -94,11 +90,9 @@ import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.SheetTone
 import com.grayguava.legato.ui.components.menuAnchor
-import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.ui.components.rememberRubberBand
 import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.audio.playback.CachedTrack
-import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.browse.SongActions
 import com.grayguava.legato.ui.browse.ShuffleButton
@@ -327,7 +321,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         CollapsingBar("Downloaded songs", listState, onBack, forceCollapsed = searching,
-            artworkBehind = songs.any { it.thumbnailUrl != null }) {
+            artworkBehind = false) {
             Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
@@ -338,7 +332,13 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
             }
         }
     }) {
-        val tint = rememberCoverTint(songs.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
+        // The cover is drawn, not a photo, so the wash tints from its own
+        // pink the way other pages tint from their cover art.
+        val background = MaterialTheme.colorScheme.background
+        val tint by androidx.compose.animation.animateColorAsState(
+            androidx.compose.ui.graphics.lerp(background, androidx.compose.ui.graphics.Color(0xFFF74D7E), 0.24f),
+            androidx.compose.animation.core.tween(800), label = "downloadedAccent",
+        )
         val band = rememberRubberBand()
         GlassBackground(
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
@@ -347,7 +347,6 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
                     Box {
-                        HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
                                 DownloadedCover()
@@ -462,7 +461,7 @@ public fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onB
         if (summary.topSongs.isNotEmpty()) item { SectionHeader("Top songs") }
         itemsIndexed(summary.topSongs, key = { i, entry -> "s:$i:${entry.key}" }) { i, entry ->
             val song = entry.song ?: return@itemsIndexed
-            // "Artist Â· 9 min" under the title, the plays at the end.
+            // "Artist �,· 9 min" under the title, the plays at the end.
             SongListItem(song.copy(durationText = "${TimeUnit.MILLISECONDS.toMinutes(entry.listenedMs)} min"),
                 onClick = { actions.playAll(topSongs, i, false, "Replay") },
                 isCurrent = song.videoId == actions.currentVideoId, isPlaying = actions.isPlaying,
