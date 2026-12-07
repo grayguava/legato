@@ -79,7 +79,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -466,8 +470,8 @@ internal fun ListPlayRow(
     onShare: (() -> Unit)? = null,
     /** For a playlist or album: keeps the whole list on this phone, left of Shuffle. */
     onDownloadAll: (() -> Unit)? = null,
-    /** Whether every song in the list is already downloaded. */
-    downloaded: Boolean = false,
+    /** How much of the list is downloaded, 0 to 1: the ring around the button. */
+    downloadFraction: Float = 0f,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -481,10 +485,28 @@ internal fun ListPlayRow(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onDownloadAll),
             contentAlignment = Alignment.Center,
         ) {
+            if (downloadFraction > 0f) {
+                Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+                    val stroke = 3.dp.toPx()
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    val topLeft = Offset(stroke / 2, stroke / 2)
+                    drawArc(
+                        color = colors.onSurface.copy(alpha = 0.28f),
+                        startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                        topLeft = topLeft, size = arcSize, style = Stroke(stroke),
+                    )
+                    drawArc(
+                        color = colors.onSurface,
+                        startAngle = -90f, sweepAngle = 360f * downloadFraction.coerceIn(0f, 1f), useCenter = false,
+                        topLeft = topLeft, size = arcSize, style = Stroke(stroke),
+                    )
+                }
+            }
             Icon(
-                if (downloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
-                if (downloaded) "Remove downloaded songs" else "Download all",
+                if (downloadFraction >= 1f) Icons.Filled.DownloadDone else Icons.Filled.Download,
+                if (downloadFraction >= 1f) "Remove downloaded songs" else "Download all",
                 tint = colors.onSurface,
+                modifier = Modifier.size(22.dp),
             )
         }
         ShuffleButton(onShuffle, onSmartShuffle, Modifier.size(56.dp), enabled = enabled, compact = true)
@@ -644,17 +666,21 @@ public fun CollectionScreen(
     val addSearch = rememberAddSongsSearch(adding, query)
     val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
     var deleting by remember { mutableStateOf(false) }
-    val shown = remember(loaded, query, order, isLikedPage, signedIn, likedTab, localSongs, disliked, pendingUnliked) {
-        // Liked Music splits by where the likes live: this phone's copies (and
-        // likes not yet pushed) under Local, the account's own under YouTube
-        // Music. Either way a disliked or unliked song leaves at once.
-        val songs = when {
+    // Liked Music splits by where the likes live: this phone's copies (and
+    // likes not yet pushed) under Local, the account's own under YouTube
+    // Music. Either way a disliked or unliked song leaves at once. This is
+    // the list before searching and ordering: what Download all keeps, in
+    // whichever tab is being looked at.
+    val baseSongs = remember(loaded, isLikedPage, signedIn, likedTab, localSongs, disliked, pendingUnliked) {
+        when {
             !isLikedPage -> loaded?.songs.orEmpty()
             !signedIn || likedTab == LikedTab.LOCAL -> localSongs
             else -> loaded?.songs.orEmpty().filter { it.videoId !in disliked && it.videoId !in pendingUnliked }
         }
+    }
+    val shown = remember(baseSongs, query, order) {
         val q = query.trim()
-        val found = if (q.isEmpty()) songs else songs.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
+        val found = if (q.isEmpty()) baseSongs else baseSongs.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
         when (order) {
             ListOrder.DEFAULT -> found
             ListOrder.A_TO_Z -> found.sortedBy { it.title.lowercase() }
@@ -781,11 +807,14 @@ public fun CollectionScreen(
                                 val accountLists by com.grayguava.legato.library.LibraryCache.playlists.collectAsState()
                                 val inAccount = own != null || (c != null && accountLists.any { it.browseId?.removePrefix("VL") == c.browseId.removePrefix("VL") })
                                 val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
-                                val downloadSongs = c?.songs.orEmpty()
+                                val downloadSongs = baseSongs
                                     .filter { com.grayguava.legato.source.isYouTubeId(it.videoId) }
                                     .distinctBy { it.videoId }
-                                val allDownloaded = downloadSongs.isNotEmpty() &&
-                                    downloadSongs.all { downloadEntries[it.videoId]?.state == com.grayguava.legato.download.DownloadState.DONE }
+                                val downloadKept = downloadSongs.count {
+                                    downloadEntries[it.videoId]?.state == com.grayguava.legato.download.DownloadState.DONE
+                                }
+                                val allDownloaded = downloadSongs.isNotEmpty() && downloadKept == downloadSongs.size
+                                val downloadFraction = if (downloadSongs.isEmpty()) 0f else downloadKept / downloadSongs.size.toFloat()
                                 val downloadContext = androidx.compose.ui.platform.LocalContext.current
                                 ListPlayRow(
                                     enabled = !c?.songs.isNullOrEmpty(),
@@ -802,7 +831,7 @@ public fun CollectionScreen(
                                         }
                                     }),
                                     onShare = own?.let { o -> { o.share() } },
-                                    downloaded = allDownloaded,
+                                    downloadFraction = downloadFraction,
                                     onDownloadAll = if (downloadSongs.isEmpty()) null else ({
                                         if (allDownloaded) {
                                             com.grayguava.legato.download.Downloads.removeAll(downloadContext, downloadSongs.map { it.videoId })

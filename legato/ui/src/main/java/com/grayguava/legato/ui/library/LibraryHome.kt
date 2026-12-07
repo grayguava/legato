@@ -887,8 +887,11 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     val downloadSongs = songs
                         .filter { com.grayguava.legato.source.isYouTubeId(it.videoId) }
                         .distinctBy { it.videoId }
-                    val allDownloaded = downloadSongs.isNotEmpty() &&
-                        downloadSongs.all { downloadEntries[it.videoId]?.state == com.grayguava.legato.download.DownloadState.DONE }
+                    val downloadKept = downloadSongs.count {
+                        downloadEntries[it.videoId]?.state == com.grayguava.legato.download.DownloadState.DONE
+                    }
+                    val allDownloaded = downloadSongs.isNotEmpty() && downloadKept == downloadSongs.size
+                    val downloadFraction = if (downloadSongs.isEmpty()) 0f else downloadKept / downloadSongs.size.toFloat()
                     val downloadContext = androidx.compose.ui.platform.LocalContext.current
                     com.grayguava.legato.ui.browse.ListPlayRow(shown.isNotEmpty(), false,
                         onPlay = { actions.playAll(shown, 0, false, playlist.name) },
@@ -896,7 +899,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         onSmartShuffle = { actions.smartShuffle(shown, playlist.name) },
                         onSave = null,
                         onShare = share,
-                        downloaded = allDownloaded,
+                        downloadFraction = downloadFraction,
                         onDownloadAll = if (downloadSongs.isEmpty()) null else ({
                             if (allDownloaded) {
                                 com.grayguava.legato.download.Downloads.removeAll(downloadContext, downloadSongs.map { it.videoId })
