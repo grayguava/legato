@@ -1,31 +1,18 @@
 package com.grayguava.legato.ui.settings
 
 import android.content.Intent
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.grayguava.legato.library.LogExport
@@ -34,7 +21,6 @@ import com.grayguava.legato.ui.components.GroupCard
 import com.grayguava.legato.ui.components.NavRow
 import com.grayguava.legato.ui.components.RowDivider
 import com.grayguava.legato.ui.components.Support
-import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.icons.SfIcons
 import kotlinx.coroutines.launch
 
@@ -45,46 +31,17 @@ internal fun AboutPage(onOpenUpdates: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 26.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(GitHubMark, "GitHub", Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.width(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Star on GitHub",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "A star helps other people find Legato",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(14.dp))
-                Box(
-                    Modifier
-                        .align(Alignment.End)
-                        .height(40.dp)
-                        .glass(CircleShape)
-                        .clip(CircleShape)
-                        .clickable {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Support.REPO.toUri())) }
-                        }
-                        .padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(SfIcons.Star, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Star", style = MaterialTheme.typography.titleSmall)
-                    }
-                }
-            }
-        }
+        Spacer(Modifier.height(16.dp))
         GroupCard {
+            NavRow(
+                "Star on GitHub",
+                {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Support.REPO.toUri())) }
+                },
+                summary = "Helps other people find Legato",
+                icon = GitHubMark,
+            )
+            RowDivider()
             NavRow(
                 "Updates",
                 onOpenUpdates,
