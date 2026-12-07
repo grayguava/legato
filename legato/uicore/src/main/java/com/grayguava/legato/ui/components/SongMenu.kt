@@ -105,6 +105,7 @@ public fun homeSongMenu(
     val playlists by LibraryStore.playlists.collectAsState()
     val downloads by Downloads.entries.collectAsState()
     val download = downloads[song.videoId]
+    val danger = MaterialTheme.colorScheme.error
     val origin by com.grayguava.legato.audio.playback.SmartShuffle.origin.collectAsState()
     val isLiked = liked.any { it.videoId == song.videoId }
     // Files on this phone and songs on your server: no YouTube actions.
@@ -139,7 +140,7 @@ public fun homeSongMenu(
         addToQueue?.let { pick -> add(MenuItem.Row(SfIcons.DragHandle, "Add to queue") { onDismiss(); pick() }) }
         if (!local) {
             when (download?.state) {
-                DownloadState.DONE -> add(MenuItem.Row(SfIcons.Trash, "Remove download") { onDismiss(); Downloads.remove(context, song.videoId) })
+                DownloadState.DONE -> add(MenuItem.Row(SfIcons.Trash, "Remove download", null, true, danger) { onDismiss(); Downloads.remove(context, song.videoId) })
                 DownloadState.QUEUED, DownloadState.DOWNLOADING ->
                     add(MenuItem.Row(SfIcons.Download, "Downloading ${(download.progress * 100).roundToInt()}%") { onDismiss() })
                 DownloadState.PAUSED -> add(MenuItem.Row(SfIcons.Download, "Resume download") { onDismiss(); Downloads.resume(context, song.videoId) })

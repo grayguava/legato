@@ -595,38 +595,46 @@ public fun SongActionsMenu(
     val context = LocalContext.current
     val downloads by Downloads.entries.collectAsState()
     val download = downloads[song.videoId]
+    val danger = MaterialTheme.colorScheme.error
     val downloadLabel: String?
     val downloadIcon: ImageVector?
+    val downloadTint: Color?
     val onDownload: (() -> Unit)?
     when {
         !isYouTubeId(song.videoId) -> {
             downloadLabel = null
             downloadIcon = null
+            downloadTint = null
             onDownload = null
         }
         download?.state == DownloadState.DONE -> {
             downloadLabel = "Remove download"
             downloadIcon = SfIcons.Trash
+            downloadTint = danger
             onDownload = { onDismiss(); Downloads.remove(context, song.videoId) }
         }
         download?.state == DownloadState.QUEUED || download?.state == DownloadState.DOWNLOADING -> {
             downloadLabel = "Downloading ${(download.progress * 100).roundToInt()}%"
             downloadIcon = SfIcons.Download
+            downloadTint = null
             onDownload = onDismiss
         }
         download?.state == DownloadState.PAUSED -> {
             downloadLabel = "Resume download"
             downloadIcon = SfIcons.Download
+            downloadTint = null
             onDownload = { onDismiss(); Downloads.resume(context, song.videoId) }
         }
         download?.state == DownloadState.FAILED -> {
             downloadLabel = "Download again"
             downloadIcon = SfIcons.Download
+            downloadTint = null
             onDownload = { onDismiss(); Downloads.enqueue(context, song) }
         }
         else -> {
             downloadLabel = "Download"
             downloadIcon = SfIcons.Download
+            downloadTint = null
             onDownload = { onDismiss(); Downloads.enqueue(context, song) }
         }
     }
@@ -643,7 +651,7 @@ public fun SongActionsMenu(
             page()
         } else {
             MenuPanel(songMenuItems(
-                song, onShare, onPlayNext, onAddToQueue, downloadLabel, downloadIcon, onDownload, onAddToPlaylist, onRemoveFromPlaylist,
+                song, onShare, onPlayNext, onAddToQueue, downloadLabel, downloadIcon, downloadTint, onDownload, onAddToPlaylist, onRemoveFromPlaylist,
                 onUpgradeQuality, onStartRadio, onOpenAlbum, onOpenArtist, onSongInfo, onSleepTimer, onLyricsOffset, onCopyLog
             ))
         }
@@ -658,6 +666,7 @@ private fun songMenuItems(
     onAddToQueue: (() -> Unit)?,
     downloadLabel: String?,
     downloadIcon: ImageVector?,
+    downloadTint: Color?,
     onDownload: (() -> Unit)?,
     onAddToPlaylist: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
@@ -685,7 +694,7 @@ private fun songMenuItems(
     result.add(MenuItem.Row(SfIcons.DragHandle, "Add to queue", null, true, null, onAddToQueue!!))
     // Download (or remove / again, per its state)
     if (onDownload != null && downloadLabel != null && downloadIcon != null) {
-        result.add(MenuItem.Row(downloadIcon, downloadLabel, null, true, null, onDownload))
+        result.add(MenuItem.Row(downloadIcon, downloadLabel, null, true, downloadTint, onDownload))
     }
     // Add to playlist
     if (onAddToPlaylist != null) result.add(MenuItem.Row(SfIcons.Plus, "Add to playlist", null, true, null, onAddToPlaylist))
