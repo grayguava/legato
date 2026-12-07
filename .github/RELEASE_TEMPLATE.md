@@ -15,6 +15,7 @@
 - A slider drag holds the page still. A slightly diagonal finger no longer scrolls the settings out from under the knob.
 - The artist page's Play and Shuffle no longer carry a second, darker band across the top; the glass is one colour at rest and while scrolling.
 - Lyrics found while a song is still being cached are kept, instead of vanishing when the cache entry lands.
+- The player's menu now has Add to playlist, opening the same picker as every other song menu.
 
 ### Security
 
