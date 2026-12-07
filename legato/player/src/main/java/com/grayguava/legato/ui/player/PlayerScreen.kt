@@ -122,6 +122,7 @@ import com.grayguava.legato.settings.InterfaceSettings
 import com.grayguava.legato.settings.SoundSettings
 import com.grayguava.legato.audio.playback.AudioFormatInfo
 import com.grayguava.legato.audio.playback.PlaybackRequests
+import com.grayguava.legato.ui.components.AddToPlaylistDialog
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.menuAnchor
@@ -310,6 +311,7 @@ public fun PlayerLayout(
     var offsetPage by remember { mutableStateOf(false) }
     var showLyricsSource by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
+    var showAddToPlaylist by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val clipboard = remember { context.getSystemService(ClipboardManager::class.java) }
     // Lyrics run on their own clock, shifted by this song's offset, or the
@@ -336,7 +338,7 @@ public fun PlayerLayout(
     var seenTouch by remember { mutableLongStateOf(touchedAt) }
     val focusable = state.ui.lyricsFocus && pane == Pane.LYRICS && state.isPlaying &&
         ((state.lyrics as? LyricsState.Found)?.lyrics is com.grayguava.legato.lyrics.Lyrics.Synced)
-    val sheetOpen = showMenu || sleepPage || offsetPage || showLyricsSource || showDetails
+    val sheetOpen = showMenu || sleepPage || offsetPage || showLyricsSource || showDetails || showAddToPlaylist
     LaunchedEffect(touchedAt, focusable, sheetOpen) {
         // A sheet opening or closing leaves the controls as they are, the tap that opened
         // it included: bringing them back resized the lyrics under the sheet as it slid
@@ -1251,6 +1253,7 @@ public fun PlayerLayout(
                     onRadio = { close(); menu?.startRadio?.invoke(current) },
                     onPlayNext = { close(); menu?.playNext?.invoke(current) },
                     onAddToQueue = { close(); menu?.addToQueue?.invoke(current) },
+                    onAddToPlaylist = { close(); showAddToPlaylist = true },
                     onOpenAlbum = {
                         close()
                         if (current.albumId != null) menu?.openAlbum?.invoke(current.albumId!!)
@@ -1280,6 +1283,9 @@ public fun PlayerLayout(
         }
         if (showLyricsSource) LyricsSourceDialog(current, state.durationMs, onDismiss = { showLyricsSource = false })
         if (showDetails) SongInfoDialog(current, state.durationMs, onDismiss = { showDetails = false })
+        if (showAddToPlaylist) {
+            AddToPlaylistDialog(current, onDone = { showAddToPlaylist = false }, onDismiss = { showAddToPlaylist = false })
+        }
     }
 }
 

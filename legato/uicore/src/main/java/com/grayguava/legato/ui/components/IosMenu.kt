@@ -568,6 +568,8 @@ public fun SongActionsMenu(
     onAddToQueue: () -> Unit,
     onOpenAlbum: () -> Unit,
     onOpenArtist: () -> Unit,
+    /** Opens the playlist picker for this song. */
+    onAddToPlaylist: (() -> Unit)? = null,
     /** Inside one of your own playlists: takes this song out of it. */
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onUpgradeQuality: (() -> Unit)? = null,
@@ -596,7 +598,7 @@ public fun SongActionsMenu(
             page()
         } else {
             MenuPanel(songMenuItems(
-                song, onShare, onPlayNext, onAddToQueue, onRemoveFromPlaylist,
+                song, onShare, onPlayNext, onAddToQueue, onAddToPlaylist, onRemoveFromPlaylist,
                 onUpgradeQuality, onStartRadio, onOpenAlbum, onOpenArtist, onSongInfo, onSleepTimer, onLyricsOffset, onCopyLog
             ))
         }
@@ -609,6 +611,7 @@ private fun songMenuItems(
     onShare: (() -> Unit)?,
     onPlayNext: (() -> Unit)?,
     onAddToQueue: (() -> Unit)?,
+    onAddToPlaylist: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
     onUpgradeQuality: (() -> Unit)?,
     onStartRadio: (() -> Unit)?,
@@ -632,6 +635,8 @@ private fun songMenuItems(
     result.add(MenuItem.Row(SfIcons.PlayNext, "Play next", null, true, onPlayNext!!))
     // Add to queue
     result.add(MenuItem.Row(SfIcons.DragHandle, "Add to queue", null, true, onAddToQueue!!))
+    // Add to playlist
+    if (onAddToPlaylist != null) result.add(MenuItem.Row(SfIcons.Plus, "Add to playlist", null, true, onAddToPlaylist))
     // Remove from playlist
     if (onRemoveFromPlaylist != null) result.add(MenuItem.Row(SfIcons.Trash, "Remove from playlist", null, true, onRemoveFromPlaylist!!))
     // Separator before album/artist

@@ -28,6 +28,8 @@ public fun PlayerActionsMenu(
     onSleepTimer: () -> Unit,
     onLyricsOffset: () -> Unit,
     onCopyLog: () -> Unit,
+    /** Opens the playlist picker for this song; the caller owns the dialog. */
+    onAddToPlaylist: (() -> Unit)? = null,
     /** The sleep timer page, drawn instead of the rows while [onBack] returns to them. */
     page: (@Composable ColumnScope.() -> Unit)? = null,
     onBack: () -> Unit = onDismiss,
@@ -42,6 +44,7 @@ public fun PlayerActionsMenu(
         onShare = onShare,
         onPlayNext = onPlayNext,
         onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
         onUpgradeQuality = onUpgradeQuality,
