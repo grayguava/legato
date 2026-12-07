@@ -2,6 +2,7 @@ package com.grayguava.legato.ui.library
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.text.format.Formatter
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +64,8 @@ import com.grayguava.legato.library.history.History
 import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.download.DownloadState
+import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.audio.playback.CachedTrack
 import com.grayguava.legato.base.model.artworkAt
@@ -201,6 +204,58 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
             SongListItem(
                 song = song,
                 onClick = { actions.playAll(list, i, false, "Cached songs") },
+                isCurrent = song.videoId == actions.currentVideoId,
+                isPlaying = actions.isPlaying,
+                onPlayNext = { actions.playNext(song) },
+                onAddToQueue = { actions.addToQueue(song) },
+            )
+        }
+    }
+}
+
+/**
+ * The songs kept on this phone by download: what plays with no connection,
+ * kept until removed from here or from a song's menu.
+ */
+@Composable
+public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val entries by Downloads.entries.collectAsState()
+    val kept = entries.values.filter { it.state == DownloadState.DONE }
+    val list = remember(kept) {
+        kept.sortedBy { it.title.lowercase() }
+            .map { Song(it.videoId, it.title, it.artist, it.thumbnailUrl, it.durationText) }
+    }
+    LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+        item { PageHeader("Downloaded songs", onBack = onBack) }
+        if (list.isEmpty()) {
+            item {
+                MessageState(
+                    Icons.Rounded.Download,
+                    "Nothing downloaded yet",
+                    Modifier.padding(top = 32.dp),
+                    message = "Keep a song from its menu, or download a whole playlist from its page.",
+                )
+            }
+            return@LazyColumn
+        }
+        item {
+            Text(
+                "${list.size} songs · ${Formatter.formatShortFileSize(context, kept.sumOf { it.bytes })} on this phone",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+            PlayButtons(
+                onPlay = { actions.playAll(list, 0, false, "Downloaded songs") },
+                onShuffle = { actions.playAll(list, 0, true, "Downloaded songs") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+        itemsIndexed(list, key = { _, s -> s.videoId }) { i, song ->
+            SongListItem(
+                song = song,
+                onClick = { actions.playAll(list, i, false, "Downloaded songs") },
                 isCurrent = song.videoId == actions.currentVideoId,
                 isPlaying = actions.isPlaying,
                 onPlayNext = { actions.playNext(song) },

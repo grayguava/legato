@@ -226,6 +226,8 @@ private fun List<LibraryPlaylistRow>.withoutLiked(): List<LibraryPlaylistRow> = 
 @Composable
 public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, nav: LibraryNav) {
     val liked by LibraryStore.liked.collectAsState()
+    val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
+    val downloadedCount = downloadEntries.values.count { it.state == com.grayguava.legato.download.DownloadState.DONE }
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
@@ -345,15 +347,18 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
                     }
                 }
-                // Past three playlists, the fourth card is the way to all of them.
-                val cells: List<LibraryPlaylistRow?> = top + if (showAll) listOf(null) else emptyList()
-                cells.chunked(2).forEach { pair ->
+                // Downloaded songs lead the playlists; then the top ones, two to a
+                // row, and past three playlists the last card is the way to all of them.
+                val cards: List<@Composable () -> Unit> = buildList {
+                    add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
+                    top.forEach { row -> add { PlaylistCard(row) } }
+                    if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
+                }
+                cards.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { row ->
+                        pair.forEach { card ->
                             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                                Box(Modifier.fillMaxWidth(0.9f)) {
-                                    if (row != null) PlaylistCard(row) else SeeAllPlaylistsCard { nav.allPlaylists() }
-                                }
+                                Box(Modifier.fillMaxWidth(0.9f)) { card() }
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -517,6 +522,25 @@ private fun NewPlaylistCard(signedIn: Boolean, onClick: () -> Unit) {
 private fun LikedCard(count: Int, onClick: () -> Unit) {
     LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
         LikedCover()
+    }
+}
+
+/** Downloaded songs as a card, in its own teal, the way Liked wears pink. */
+@Composable
+private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
+    LibraryCard(
+        "Downloaded songs",
+        if (count == 0) "On this phone" else "On this phone · $count songs",
+        onClick,
+    ) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(listOf(Color(0xFF35C4A0), Color(0xFF177E6C), Color(0xFF0B4F43))),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(SfIcons.Download, null, Modifier.size(44.dp), tint = Color.White)
+        }
     }
 }
 

@@ -90,6 +90,7 @@ import com.grayguava.legato.ui.home.HomeScreen
 import com.grayguava.legato.ui.library.LibraryScreen
 import com.grayguava.legato.ui.library.LocalMusicScreen
 import com.grayguava.legato.ui.library.CachedSongsScreen
+import com.grayguava.legato.ui.library.DownloadedSongsScreen
 import com.grayguava.legato.ui.library.ReplayScreen
 import com.grayguava.legato.ui.wrapped.WrappedScreen
 import com.grayguava.legato.ui.player.MiniPlayerBar
@@ -280,6 +281,7 @@ public fun AppRoot(vm: PlayerViewModel) {
     val libraryNav = remember(nav) { LibraryNav(
         local = { nav.navigate("local") },
         cached = { nav.navigate("cached") },
+        downloads = { nav.navigate("downloaded") },
         replay = { nav.navigate("replay") },
         settings = { nav.navigate("settings") },
         liked = { nav.openBrowse(LIKED_MUSIC_ID) },
@@ -544,6 +546,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                     page("remix") { RemixScreen(content, onBack = { nav.popBackStack() }) }
                     page("local") { LocalMusicScreen(content, actions, onBack = { nav.popBackStack() }) }
                 page("cached") { CachedSongsScreen(content, actions, onBack = { nav.popBackStack() }) }
+                    page("downloaded") { DownloadedSongsScreen(content, actions, onBack = { nav.popBackStack() }) }
                     page("history") { com.grayguava.legato.ui.library.ListeningHistoryScreen(content, actions, onBack = { nav.popBackStack() }) }
                     page("replay") { ReplayScreen(content, actions, onBack = { nav.popBackStack() }, onOpenWrapped = { nav.navigate("wrapped") }) }
                     page("wrapped") { WrappedScreen(actions, onBack = { nav.popBackStack() }, player = vm.player) }
