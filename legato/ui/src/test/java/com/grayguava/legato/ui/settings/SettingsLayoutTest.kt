@@ -6,7 +6,7 @@ import org.junit.Test
 
 class SettingsLayoutTest {
     /** Pages with no row of their own on the main card: opened from the row of a page they belong to. */
-    private val subPages = setOf("sources", "covers", "history", "updates", "glass")
+    private val subPages = setOf("sources", "covers", "history", "updates", "glass", "downloads")
 
     /** A page left off the main list can only be reached by searching. */
     @Test fun everyPageIsOnTheMainList() {

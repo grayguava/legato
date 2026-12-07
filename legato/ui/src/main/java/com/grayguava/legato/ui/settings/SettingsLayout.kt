@@ -34,6 +34,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         "quality", "Audio quality", "How much data streaming spends, on which network", SfIcons.Wifi,
         listOf(
             "Streaming" to listOf("On Wi-Fi", "On mobile data", "Upgrade quality while playing"),
+            "Downloading" to listOf("Downloads on Wi-Fi", "Downloads on mobile data"),
         ),
     ),
     SettingsCategory(
@@ -91,6 +92,11 @@ internal val SETTINGS_CATEGORIES = listOf(
         "covers", "Cover sources", "Where album covers come from, in the order they're tried", SfIcons.Album,
         emptyList(),
     ),
+    // Reached from Music and storage: the songs kept on this phone, one row each.
+    SettingsCategory(
+        "downloads", "Downloaded songs", "Songs kept on this phone", SfIcons.Download,
+        emptyList(),
+    ),
     SettingsCategory(
         "network", "Network", "Connection, DNS and what the app can reach", SfIcons.Network,
         listOf(
@@ -134,7 +140,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         "data", "Music and storage", "Music on this phone and the space it uses", SfIcons.Storage,
         listOf(
             "Music on this phone" to listOf("Local music folder"),
-            "Space used" to listOf("Song cache limit", "Show cached songs folder", "Clear song cache", "Clear image cache"),
+            "Space used" to listOf("Song cache limit", "Show cached songs folder", "Downloaded songs", "Clear song cache", "Clear image cache"),
         ),
     ),
     SettingsCategory(

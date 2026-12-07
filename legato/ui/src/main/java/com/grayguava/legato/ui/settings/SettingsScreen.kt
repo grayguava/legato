@@ -194,10 +194,11 @@ public fun SettingsScreen(
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
     // Updates is a page under About, so leaving it goes back there; glass controls
-    // live on the Appearance page, so back returns there too.
+    // live on the Appearance page, and downloads under Music and storage.
     val parentKey = when (openKey) {
         "updates" -> "about"
         "glass" -> "look"
+        "downloads" -> "data"
         else -> null
     }
     androidx.activity.compose.BackHandler(enabled = open != null) { openKey = parentKey }
@@ -254,6 +255,8 @@ public fun SettingsScreen(
                         item(key = "covers") { CoverSourcesPage() }
                     } else if (page.key == "glass") {
                         item(key = "glass") { GlassSettingsPage() }
+                    } else if (page.key == "downloads") {
+                        item(key = "downloads") { DownloadsPage() }
                     } else if (page.key == "updates") {
                         item(key = "updates") { UpdatesPage() }
                     } else if (page.key == "about") {
@@ -535,6 +538,7 @@ private fun settingsSections(
 ): List<Section> {
     val signedIn by AccountStore.signedIn.collectAsState()
     val accounts by AccountStore.accounts.collectAsState()
+    val downloads by com.grayguava.legato.download.Downloads.entries.collectAsState()
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) AccountStore.setLocalPhoto(uri)
     }
@@ -661,6 +665,28 @@ private fun settingsSections(
                         icon = SfIcons.Cellular,
                         below = {
                             PillSegmented(AudioQuality.entries, pb.mobileQuality, { it.label }, { q -> AppSettings.updatePlayback { it.copy(mobileQuality = q) } })
+                        },
+                    )
+                },
+                // Downloads follow the same rule as streaming: the quality of the
+                // network in use, so one started on mobile data is smaller, not refused.
+                Entry("Downloads on Wi-Fi", "download keep offline save quality bitrate") {
+                    SettingRow(
+                        "Downloads on Wi-Fi",
+                        summary = listOfNotNull(if (!metered) "In use now" else null, pb.downloadWifiQuality.summary).joinToString(" · "),
+                        icon = SfIcons.Download,
+                        below = {
+                            PillSegmented(AudioQuality.entries, pb.downloadWifiQuality, { it.label }, { q -> AppSettings.updatePlayback { it.copy(downloadWifiQuality = q) } })
+                        },
+                    )
+                },
+                Entry("Downloads on mobile data", "download keep offline save cellular quality bitrate") {
+                    SettingRow(
+                        "Downloads on mobile data",
+                        summary = listOfNotNull(if (metered) "In use now" else null, pb.downloadMobileQuality.summary).joinToString(" · "),
+                        icon = SfIcons.Cellular,
+                        below = {
+                            PillSegmented(AudioQuality.entries, pb.downloadMobileQuality, { it.label }, { q -> AppSettings.updatePlayback { it.copy(downloadMobileQuality = q) } })
                         },
                     )
                 },
@@ -1022,6 +1048,15 @@ private fun settingsSections(
                         { v -> AppSettings.updateLibrary { it.copy(showCachedSongs = v) } },
                         summary = "Adds a Cached songs folder to Library: the YouTube Music tracks kept on this phone, playable without a connection",
                         icon = SfIcons.Storage,
+                    )
+                },
+                Entry("Downloaded songs", "downloads offline kept storage space files") {
+                    val kept = downloads.values.filter { it.state == com.grayguava.legato.download.DownloadState.DONE }
+                    NavRow(
+                        "Downloaded songs",
+                        { onOpenPage("downloads") },
+                        summary = if (kept.isEmpty()) "Nothing downloaded yet" else "${kept.size} songs · ${Formatter.formatShortFileSize(context, kept.sumOf { it.bytes })}",
+                        icon = SfIcons.Download,
                     )
                 },
                 Entry("Clear song cache", "free space") {
