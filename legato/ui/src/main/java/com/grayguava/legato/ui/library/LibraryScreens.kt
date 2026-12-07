@@ -86,6 +86,16 @@ import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassPage
 import com.grayguava.legato.ui.components.MenuAnchor
 import com.grayguava.legato.ui.components.MenuItem
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import com.grayguava.legato.ui.components.FloatingDialog
+import com.grayguava.legato.ui.icons.SfIcons
+import com.grayguava.legato.ui.components.SheetButton
+import com.grayguava.legato.ui.components.SheetTone
 import com.grayguava.legato.ui.components.menuAnchor
 import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.ui.components.rememberRubberBand
@@ -242,7 +252,10 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
  */
 @Composable
 public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
+    val context = LocalContext.current
     val entries by Downloads.entries.collectAsState()
+    val doneIds = entries.values.filter { it.state == DownloadState.DONE }.map { it.videoId }
+    val danger = MaterialTheme.colorScheme.error
     val songs = remember(entries) {
         entries.values.filter { it.state == DownloadState.DONE }
             .sortedWith(compareByDescending<DownloadEntry> { it.downloadedAt }.thenBy { it.title.lowercase() })
@@ -253,8 +266,11 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
     val searching = search.open
     var order by remember { mutableStateOf(com.grayguava.legato.ui.browse.ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    var emptying by remember { mutableStateOf(false) }
     val view = LocalView.current
     val sortAnchor = remember { MenuAnchor() }
+    val moreAnchor = remember { MenuAnchor() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(searching) { if (searching) listState.animateScrollToItem(0) }
     val matching = remember(songs, query, order) {
@@ -276,12 +292,51 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
             )
         }
     }
+    // The list's own menu: play the whole kept list next or queued, or empty it.
+    AnchoredMenu(moreOpen, moreAnchor, onClosed = { moreOpen = false }) { close ->
+        listOf(
+            MenuItem.Row(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") {
+                close()
+                songs.asReversed().forEach { actions.playNext(it) }
+            },
+            MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") {
+                close()
+                songs.forEach { actions.addToQueue(it) }
+            },
+            MenuItem.Separator,
+            MenuItem.Row(SfIcons.Trash, "Empty downloads", null, true, danger) {
+                close()
+                emptying = true
+            },
+        )
+    }
+    if (emptying) {
+        FloatingDialog(
+            onDismissRequest = { emptying = false },
+            title = { Text("Empty downloads?") },
+            text = {
+                Column {
+                    Text("The ${doneIds.size} downloaded songs go back to free space. The songs themselves stay in your playlists.")
+                }
+            },
+            confirmButton = {
+                SheetButton("Empty downloads", tone = SheetTone.Danger, onClick = {
+                    emptying = false
+                    Downloads.removeAll(context, doneIds)
+                })
+            },
+            dismissButton = { SheetButton("Cancel", onClick = { emptying = false }, closes = true) },
+        )
+    }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         CollapsingBar("Downloaded songs", listState, onBack, forceCollapsed = searching,
             artworkBehind = songs.any { it.thumbnailUrl != null }) {
             Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
+                }
+                Box(Modifier.menuAnchor(moreAnchor, view)) {
+                    IconButton(onClick = { moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, "More") }
                 }
             }
         }
@@ -325,14 +380,46 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     }
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
-                    SongListItem(
-                        song = song,
-                        onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                        isCurrent = song.videoId == actions.currentVideoId,
-                        isPlaying = actions.isPlaying,
-                        onPlayNext = { actions.playNext(song) },
-                        onAddToQueue = { actions.addToQueue(song) },
+                    // Swiping a kept song right takes it back off the phone.
+                    val dismissState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = { value ->
+                            if (value == SwipeToDismissBoxValue.StartToEnd) {
+                                Downloads.remove(context, song.videoId)
+                                true
+                            } else {
+                                false
+                            }
+                        },
                     )
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        enableDismissFromStartToEnd = true,
+                        enableDismissFromEndToStart = false,
+                        backgroundContent = {
+                            Box(
+                                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.errorContainer),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Icon(
+                                    SfIcons.Trash,
+                                    "Remove download",
+                                    Modifier.padding(start = 20.dp),
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        },
+                    ) {
+                        SongListItem(
+                            song = song,
+                            onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                            isCurrent = song.videoId == actions.currentVideoId,
+                            isPlaying = actions.isPlaying,
+                            onPlayNext = { actions.playNext(song) },
+                            onAddToQueue = { actions.addToQueue(song) },
+                        )
+                    }
                 }
             }
         }
