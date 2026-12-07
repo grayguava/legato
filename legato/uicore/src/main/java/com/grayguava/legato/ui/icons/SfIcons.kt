@@ -69,6 +69,7 @@ import com.composables.sfsymbols.monochrome.SFPlus
 import com.composables.sfsymbols.monochrome.SFCheckmarkSeal
 import com.composables.sfsymbols.monochrome.SFArrowClockwise
 import com.composables.sfsymbols.monochrome.SFArrowDown
+import com.composables.sfsymbols.monochrome.SFArrowDownCircle
 import com.composables.sfsymbols.monochrome.SFArrowTrianglehead2Clockwise
 import com.composables.sfsymbols.monochrome.SFArrowTriangleheadBottomleftCapsulepathClockwise
 import com.composables.sfsymbols.monochrome.SFBackwardFill
@@ -134,6 +135,7 @@ public object SfIcons {
     val ConnectedApp: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAppConnectedToAppBelowFill) }
     val Dock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDockRectangle) }
     val Download: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowDown) }
+    val ArrowDownCircle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowDownCircle) }
     val DragHandle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLine3Horizontal) }
     val Drop: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDrop) }
     val DropHalf: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDropHalffull) }
