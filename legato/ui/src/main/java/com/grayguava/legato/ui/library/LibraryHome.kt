@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -533,12 +534,25 @@ private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
         if (count == 0) "On this phone" else "On this phone · $count songs",
         onClick,
     ) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.linearGradient(listOf(Color(0xFF35C4A0), Color(0xFF177E6C), Color(0xFF0B4F43))),
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF3EDBB4), Color(0xFF17A37E), Color(0xFF0C6B57), Color(0xFF063F36)),
+                    ),
+                ),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)),
+                ),
+            )
+            Icon(
+                SfIcons.Download,
+                null,
+                Modifier.align(Alignment.BottomEnd).offset(x = 16.dp, y = 16.dp).size(112.dp),
+                tint = Color.White.copy(alpha = 0.12f),
+            )
             Icon(SfIcons.Download, null, Modifier.size(44.dp), tint = Color.White)
         }
     }
