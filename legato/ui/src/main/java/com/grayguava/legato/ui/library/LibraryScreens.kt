@@ -2,7 +2,6 @@ package com.grayguava.legato.ui.library
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.text.format.Formatter
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,6 +66,29 @@ import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.download.DownloadEntry
 import com.grayguava.legato.download.DownloadState
 import com.grayguava.legato.download.Downloads
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalView
+import com.grayguava.legato.base.model.HEADER_ART_PX
+import com.grayguava.legato.ui.browse.CollapsingBar
+import com.grayguava.legato.ui.browse.HeaderBackdrop
+import com.grayguava.legato.ui.browse.ListPlayRow
+import com.grayguava.legato.ui.browse.PlaylistHeading
+import com.grayguava.legato.ui.browse.coverWash
+import com.grayguava.legato.ui.browse.dismissPlaylistSearch
+import com.grayguava.legato.ui.browse.rememberCoverTint
+import com.grayguava.legato.ui.components.AnchoredMenu
+import com.grayguava.legato.ui.components.GlassBackground
+import com.grayguava.legato.ui.components.GlassPage
+import com.grayguava.legato.ui.components.MenuAnchor
+import com.grayguava.legato.ui.components.MenuItem
+import com.grayguava.legato.ui.components.menuAnchor
+import com.grayguava.legato.ui.components.pinnedToTop
+import com.grayguava.legato.ui.components.rememberRubberBand
 import com.grayguava.legato.audio.playback.AudioCache
 import com.grayguava.legato.audio.playback.CachedTrack
 import com.grayguava.legato.base.model.artworkAt
@@ -215,92 +237,108 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
 }
 
 /**
- * The songs kept on this phone by download: what plays with no connection,
- * kept until removed from here or from a song's menu.
+ * The songs kept on this phone by download, as a playlist of their own:
+ * the same heading, controls and rows as any other list, newest kept first.
  */
 @Composable
 public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
-    val context = LocalContext.current
     val entries by Downloads.entries.collectAsState()
-    val kept = entries.values.filter { it.state == DownloadState.DONE }
-    val active = entries.values.filter { it.state == DownloadState.QUEUED || it.state == DownloadState.DOWNLOADING }
-    val list = remember(kept) {
-        kept.sortedWith(compareByDescending<DownloadEntry> { it.downloadedAt }.thenBy { it.title.lowercase() })
+    val songs = remember(entries) {
+        entries.values.filter { it.state == DownloadState.DONE }
+            .sortedWith(compareByDescending<DownloadEntry> { it.downloadedAt }.thenBy { it.title.lowercase() })
             .map { Song(it.videoId, it.title, it.artist, it.thumbnailUrl, it.durationText) }
     }
-    LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        item { PageHeader("Downloaded songs", onBack = onBack) }
-        if (list.isEmpty() && active.isEmpty()) {
-            item {
-                MessageState(
-                    Icons.Rounded.Download,
-                    "Nothing downloaded yet",
-                    Modifier.padding(top = 32.dp),
-                    message = "Keep a song from its menu, or download a whole playlist from its page.",
-                )
-            }
-            return@LazyColumn
+    val search = remember { com.grayguava.legato.ui.browse.PlaylistSearch() }
+    val query = search.query
+    val searching = search.open
+    var order by remember { mutableStateOf(com.grayguava.legato.ui.browse.ListOrder.DEFAULT) }
+    var sortOpen by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    val sortAnchor = remember { MenuAnchor() }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(searching) { if (searching) listState.animateScrollToItem(0) }
+    val matching = remember(songs, query, order) {
+        val found = songs.indices.filter { songs[it].title.contains(query.trim(), true) || songs[it].artist.contains(query.trim(), true) }
+        when (order) {
+            com.grayguava.legato.ui.browse.ListOrder.DEFAULT -> found
+            com.grayguava.legato.ui.browse.ListOrder.A_TO_Z -> found.sortedBy { songs[it].title.lowercase() }
+            com.grayguava.legato.ui.browse.ListOrder.Z_TO_A -> found.sortedByDescending { songs[it].title.lowercase() }
         }
-        if (active.isNotEmpty()) {
-            item {
-                Text(
-                    "Downloading",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
-                )
+    }
+    val shown = matching.map(songs::get)
+    AnchoredMenu(sortOpen, sortAnchor, onClosed = { sortOpen = false }) { close ->
+        com.grayguava.legato.ui.browse.ListOrder.entries.map { value ->
+            MenuItem.Choice(
+                icon = Icons.AutoMirrored.Filled.Sort,
+                label = value.label,
+                selected = value == order,
+                onPick = { close(); order = value },
+            )
+        }
+    }
+    GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
+        CollapsingBar("Downloaded songs", listState, onBack, forceCollapsed = searching,
+            artworkBehind = songs.any { it.thumbnailUrl != null }) {
+            Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.menuAnchor(sortAnchor, view)) {
+                    IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
+                }
             }
-            itemsIndexed(active, key = { _, e -> "active:${e.videoId}" }) { _, entry ->
-                val song = Song(entry.videoId, entry.title, entry.artist, entry.thumbnailUrl, entry.durationText)
-                Column {
+        }
+    }) {
+        val tint = rememberCoverTint(songs.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
+        val band = rememberRubberBand()
+        GlassBackground(
+            background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
+        ) {
+            LazyColumn(state = listState, contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                item(key = "header") {
+                    Box {
+                        HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
+                        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
+                                com.grayguava.legato.ui.components.PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
+                            })
+                            ListPlayRow(
+                                enabled = shown.isNotEmpty(), saved = false,
+                                onPlay = { actions.playAll(shown, 0, false, "Downloaded songs") },
+                                onShuffle = { actions.playAll(shown, 0, true, "Downloaded songs") },
+                                onSmartShuffle = { actions.smartShuffle(shown, "Downloaded songs") },
+                                onSave = null,
+                                searching = searching,
+                                onSearch = { if (searching) search.close() else search.openFilter() },
+                                modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                            )
+                            com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                        }
+                    }
+                }
+                if (songs.isEmpty()) {
+                    item {
+                        MessageState(
+                            Icons.Rounded.Download,
+                            "Nothing downloaded yet",
+                            Modifier.padding(top = 32.dp),
+                            message = "Keep a song from its menu, or download a whole playlist from its page.",
+                        )
+                    }
+                }
+                itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
                     SongListItem(
                         song = song,
-                        onClick = { Downloads.remove(context, entry.videoId) },
+                        onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },
                         onAddToQueue = { actions.addToQueue(song) },
                     )
-                    if (entry.state == DownloadState.DOWNLOADING) {
-                        androidx.compose.material3.LinearProgressIndicator(
-                            progress = { entry.progress },
-                            modifier = Modifier.fillMaxWidth().height(3.dp).padding(horizontal = 16.dp).clip(CircleShape),
-                        )
-                    } else {
-                        androidx.compose.material3.LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth().height(3.dp).padding(horizontal = 16.dp).clip(CircleShape),
-                        )
-                    }
                 }
-            }
-        }
-        if (list.isNotEmpty()) {
-            item {
-                Text(
-                    "${list.size} songs · ${Formatter.formatShortFileSize(context, kept.sumOf { it.bytes })} on this phone",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                )
-                PlayButtons(
-                    onPlay = { actions.playAll(list, 0, false, "Downloaded songs") },
-                    onShuffle = { actions.playAll(list, 0, true, "Downloaded songs") },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
-            itemsIndexed(list, key = { _, s -> s.videoId }) { i, song ->
-                SongListItem(
-                    song = song,
-                    onClick = { actions.playAll(list, i, false, "Downloaded songs") },
-                    isCurrent = song.videoId == actions.currentVideoId,
-                    isPlaying = actions.isPlaying,
-                    onPlayNext = { actions.playNext(song) },
-                    onAddToQueue = { actions.addToQueue(song) },
-                )
             }
         }
     }
 }
+
 
 /** Ranked listening summaries; all figures come from recorded listens on this device. */
 @Composable
@@ -372,7 +410,7 @@ public fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onB
         if (summary.topSongs.isNotEmpty()) item { SectionHeader("Top songs") }
         itemsIndexed(summary.topSongs, key = { i, entry -> "s:$i:${entry.key}" }) { i, entry ->
             val song = entry.song ?: return@itemsIndexed
-            // "Artist · 9 min" under the title, the plays at the end.
+            // "Artist Â· 9 min" under the title, the plays at the end.
             SongListItem(song.copy(durationText = "${TimeUnit.MILLISECONDS.toMinutes(entry.listenedMs)} min"),
                 onClick = { actions.playAll(topSongs, i, false, "Replay") },
                 isCurrent = song.videoId == actions.currentVideoId, isPlaying = actions.isPlaying,
