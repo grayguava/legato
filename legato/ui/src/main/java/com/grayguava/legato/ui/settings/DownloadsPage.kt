@@ -6,17 +6,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.Song
@@ -60,32 +57,21 @@ internal fun DownloadsPage() {
                         DownloadState.DONE -> "${entry.artist} · ${Formatter.formatShortFileSize(context, entry.bytes)}"
                         DownloadState.QUEUED -> "${entry.artist} · Waiting"
                         DownloadState.DOWNLOADING -> "${entry.artist} · Downloading ${(entry.progress * 100).roundToInt()}%"
+                        DownloadState.PAUSED -> "${entry.artist} · Paused ${(entry.progress * 100).roundToInt()}%"
                         DownloadState.FAILED -> "${entry.artist} · ${entry.error ?: "Download failed"}"
                     }
                     SettingRow(
                         entry.title,
                         summary = summary,
                         icon = SfIcons.Download,
-                        below = if (entry.state == DownloadState.DOWNLOADING) {
-                            {
-                                LinearProgressIndicator(
-                                    progress = { entry.progress },
-                                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
-                                )
+                        onClick = when (entry.state) {
+                            DownloadState.FAILED -> {
+                                { Downloads.enqueue(context, Song(entry.videoId, entry.title, entry.artist, null)) }
                             }
-                        } else if (entry.state == DownloadState.QUEUED) {
-                            {
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
-                                )
+                            DownloadState.PAUSED -> {
+                                { Downloads.resume(context, entry.videoId) }
                             }
-                        } else {
-                            null
-                        },
-                        onClick = if (entry.state == DownloadState.FAILED) {
-                            { Downloads.enqueue(context, Song(entry.videoId, entry.title, entry.artist, null)) }
-                        } else {
-                            null
+                            else -> null
                         },
                         trailing = {
                             IconButton(onClick = { Downloads.remove(context, entry.videoId) }) {

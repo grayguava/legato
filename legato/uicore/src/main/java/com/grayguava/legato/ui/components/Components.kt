@@ -345,7 +345,6 @@ public fun SongListItem(
                         NowPlayingBars(playing = isPlaying, color = Color.White)
                     }
                 }
-                DownloadMark(song.videoId)
             }
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -363,6 +362,7 @@ public fun SongListItem(
             )
         }
         trailing()
+        DownloadMark(song.videoId)
         if (hasMenu) {
             IconButton(onClick = { contextOpen = true; menuVisible = true }) {
                 Icon(Icons.Filled.MoreVert, contentDescription = "More options")
@@ -372,34 +372,42 @@ public fun SongListItem(
 }
 
 /**
- * The song's download state on its artwork's corner: kept, on its way, or
- * failed. Nothing when it was never asked for, so rows that were never
- * downloaded look exactly as they did.
+ * The song's download state in its row, left of the menu button: a done mark
+ * when kept, a progress ring while fetching (tap to pause, tap again to
+ * resume). Nothing when it was never asked for or its fetch failed, so
+ * untouched rows look exactly as they did.
  */
 @Composable
-private fun BoxScope.DownloadMark(videoId: String) {
+private fun DownloadMark(videoId: String) {
     val entry by Downloads.entryFlow(videoId).collectAsState(initial = null)
-    val state = entry?.state ?: return
-    Box(
-        Modifier
-            .align(Alignment.TopEnd)
-            .padding(3.dp)
-            .size(19.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        when (state) {
-            DownloadState.DONE -> Icon(Icons.Filled.DownloadDone, "Downloaded", Modifier.size(12.dp), tint = Color.White)
-            DownloadState.QUEUED, DownloadState.DOWNLOADING -> CircularProgressIndicator(
-                progress = { entry?.progress ?: 0f },
-                modifier = Modifier.fillMaxSize(),
-                strokeWidth = 2.dp,
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.3f),
-            )
-            DownloadState.FAILED -> Icon(SfIcons.Offline, "Download failed", Modifier.size(12.dp), tint = MaterialTheme.colorScheme.error)
-        }
+    val e = entry ?: return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    when (e.state) {
+        DownloadState.DONE -> Icon(
+            Icons.Filled.DownloadDone,
+            "Downloaded",
+            Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        DownloadState.QUEUED, DownloadState.DOWNLOADING -> CircularProgressIndicator(
+            progress = { e.progress },
+            modifier = Modifier.size(20.dp)
+                .semantics { contentDescription = "Pause download" }
+                .clickable { Downloads.pause(context, videoId) },
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+        )
+        DownloadState.PAUSED -> CircularProgressIndicator(
+            progress = { e.progress },
+            modifier = Modifier.size(20.dp)
+                .semantics { contentDescription = "Resume download" }
+                .clickable { Downloads.resume(context, videoId) },
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+        )
+        DownloadState.FAILED -> Unit
     }
 }
 
