@@ -89,9 +89,6 @@ import com.grayguava.legato.ui.components.MenuItem
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.components.SheetButton
@@ -380,46 +377,14 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     }
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
-                    // Swiping a kept song right takes it back off the phone.
-                    val dismissState = rememberSwipeToDismissBoxState(
-                        confirmValueChange = { value ->
-                            if (value == SwipeToDismissBoxValue.StartToEnd) {
-                                Downloads.remove(context, song.videoId)
-                                true
-                            } else {
-                                false
-                            }
-                        },
+                    SongListItem(
+                        song = song,
+                        onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                        isCurrent = song.videoId == actions.currentVideoId,
+                        isPlaying = actions.isPlaying,
+                        onPlayNext = { actions.playNext(song) },
+                        onAddToQueue = { actions.addToQueue(song) },
                     )
-                    SwipeToDismissBox(
-                        state = dismissState,
-                        enableDismissFromStartToEnd = true,
-                        enableDismissFromEndToStart = false,
-                        backgroundContent = {
-                            Box(
-                                Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.errorContainer),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                Icon(
-                                    SfIcons.Trash,
-                                    "Remove download",
-                                    Modifier.padding(start = 20.dp),
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                )
-                            }
-                        },
-                    ) {
-                        SongListItem(
-                            song = song,
-                            onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                            isCurrent = song.videoId == actions.currentVideoId,
-                            isPlaying = actions.isPlaying,
-                            onPlayNext = { actions.playNext(song) },
-                            onAddToQueue = { actions.addToQueue(song) },
-                        )
-                    }
                 }
             }
         }
