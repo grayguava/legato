@@ -8,7 +8,7 @@
 ### Features
 
 - Cached songs keep their words: a song the cache is holding still shows its lyrics with no connection. **Settings > Storage** has a switch for it, and clearing the song cache clears them too.
-- Glass controls: tune Liquid Glass on a live sample of five pieces, then reset to Apple's figures. Every surface, the dock and the frosted top edge follow.
+- Glass controls: tune Liquid Glass on a live sample card of controls, then reset to Apple's figures. Every surface, the dock and the frosted top edge follow.
 
 ### Fixes
 
