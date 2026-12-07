@@ -64,6 +64,7 @@ import com.grayguava.legato.library.history.History
 import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.download.DownloadEntry
 import com.grayguava.legato.download.DownloadState
 import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.audio.playback.AudioCache
@@ -222,13 +223,14 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
     val context = LocalContext.current
     val entries by Downloads.entries.collectAsState()
     val kept = entries.values.filter { it.state == DownloadState.DONE }
+    val active = entries.values.filter { it.state == DownloadState.QUEUED || it.state == DownloadState.DOWNLOADING }
     val list = remember(kept) {
-        kept.sortedBy { it.title.lowercase() }
+        kept.sortedWith(compareByDescending<DownloadEntry> { it.downloadedAt }.thenBy { it.title.lowercase() })
             .map { Song(it.videoId, it.title, it.artist, it.thumbnailUrl, it.durationText) }
     }
     LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         item { PageHeader("Downloaded songs", onBack = onBack) }
-        if (list.isEmpty()) {
+        if (list.isEmpty() && active.isEmpty()) {
             item {
                 MessageState(
                     Icons.Rounded.Download,
@@ -239,28 +241,63 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
             }
             return@LazyColumn
         }
-        item {
-            Text(
-                "${list.size} songs · ${Formatter.formatShortFileSize(context, kept.sumOf { it.bytes })} on this phone",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            )
-            PlayButtons(
-                onPlay = { actions.playAll(list, 0, false, "Downloaded songs") },
-                onShuffle = { actions.playAll(list, 0, true, "Downloaded songs") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            )
+        if (active.isNotEmpty()) {
+            item {
+                Text(
+                    "Downloading",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+                )
+            }
+            itemsIndexed(active, key = { _, e -> "active:${e.videoId}" }) { _, entry ->
+                val song = Song(entry.videoId, entry.title, entry.artist, entry.thumbnailUrl, entry.durationText)
+                Column {
+                    SongListItem(
+                        song = song,
+                        onClick = { Downloads.remove(context, entry.videoId) },
+                        isCurrent = song.videoId == actions.currentVideoId,
+                        isPlaying = actions.isPlaying,
+                        onPlayNext = { actions.playNext(song) },
+                        onAddToQueue = { actions.addToQueue(song) },
+                    )
+                    if (entry.state == DownloadState.DOWNLOADING) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { entry.progress },
+                            modifier = Modifier.fillMaxWidth().height(3.dp).padding(horizontal = 16.dp).clip(CircleShape),
+                        )
+                    } else {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(3.dp).padding(horizontal = 16.dp).clip(CircleShape),
+                        )
+                    }
+                }
+            }
         }
-        itemsIndexed(list, key = { _, s -> s.videoId }) { i, song ->
-            SongListItem(
-                song = song,
-                onClick = { actions.playAll(list, i, false, "Downloaded songs") },
-                isCurrent = song.videoId == actions.currentVideoId,
-                isPlaying = actions.isPlaying,
-                onPlayNext = { actions.playNext(song) },
-                onAddToQueue = { actions.addToQueue(song) },
-            )
+        if (list.isNotEmpty()) {
+            item {
+                Text(
+                    "${list.size} songs · ${Formatter.formatShortFileSize(context, kept.sumOf { it.bytes })} on this phone",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                )
+                PlayButtons(
+                    onPlay = { actions.playAll(list, 0, false, "Downloaded songs") },
+                    onShuffle = { actions.playAll(list, 0, true, "Downloaded songs") },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+            itemsIndexed(list, key = { _, s -> s.videoId }) { i, song ->
+                SongListItem(
+                    song = song,
+                    onClick = { actions.playAll(list, i, false, "Downloaded songs") },
+                    isCurrent = song.videoId == actions.currentVideoId,
+                    isPlaying = actions.isPlaying,
+                    onPlayNext = { actions.playNext(song) },
+                    onAddToQueue = { actions.addToQueue(song) },
+                )
+            }
         }
     }
 }
