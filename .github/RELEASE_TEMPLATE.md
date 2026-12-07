@@ -2,15 +2,19 @@
 
 ### Highlights
 
-<!-- two or three lines a person would actually repeat, not a changelog -->
+- Glass you can tune: **Settings > Appearance > Glass controls** previews the material live, with sliders for frost, colour, the bend at the rim and its fringe, and a reset.
+- Artist pages now match playlists: the name sits in the photo's fade, the counts are pills, and Play and Shuffle are the same glass, one colour from rest through scrolling.
 
 ### Features
 
 - Cached songs keep their words: a song the cache is holding still shows its lyrics with no connection. **Settings > Storage** has a switch for it, and clearing the song cache clears them too.
+- Glass controls: tune Liquid Glass on a live sample of five pieces, then reset to Apple's figures. Every surface, the dock and the frosted top edge follow.
 
 ### Fixes
 
-<!-- one line per fix -->
+- A slider drag holds the page still. A slightly diagonal finger no longer scrolls the settings out from under the knob.
+- The artist page's Play and Shuffle no longer carry a second, darker band across the top; the glass is one colour at rest and while scrolling.
+- Lyrics found while a song is still being cached are kept, instead of vanishing when the cache entry lands.
 
 ### Security
 
@@ -18,11 +22,11 @@
 
 ### Improvements
 
-<!-- one line per improvement -->
+- The artist page's name and counts are centred under the photo, and the buttons bend the page's still layer rather than the scrolling content.
 
 ### Docs
 
-<!-- one line per doc change -->
+- The README's download count badge is larger and read from shields.io, so it no longer needs a custom SVG.
 
 ### Internal
 
