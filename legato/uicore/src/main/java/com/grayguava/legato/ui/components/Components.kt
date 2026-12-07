@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalDensity
+import com.grayguava.legato.download.DownloadState
+import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.settings.AppSettings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -31,6 +33,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -342,6 +345,7 @@ public fun SongListItem(
                         NowPlayingBars(playing = isPlaying, color = Color.White)
                     }
                 }
+                DownloadMark(song.videoId)
             }
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -363,6 +367,38 @@ public fun SongListItem(
             IconButton(onClick = { contextOpen = true; menuVisible = true }) {
                 Icon(Icons.Filled.MoreVert, contentDescription = "More options")
             }
+        }
+    }
+}
+
+/**
+ * The song's download state on its artwork's corner: kept, on its way, or
+ * failed. Nothing when it was never asked for, so rows that were never
+ * downloaded look exactly as they did.
+ */
+@Composable
+private fun BoxScope.DownloadMark(videoId: String) {
+    val entry by Downloads.entryFlow(videoId).collectAsState(initial = null)
+    val state = entry?.state ?: return
+    Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .padding(3.dp)
+            .size(19.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.45f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (state) {
+            DownloadState.DONE -> Icon(Icons.Filled.DownloadDone, "Downloaded", Modifier.size(12.dp), tint = Color.White)
+            DownloadState.QUEUED, DownloadState.DOWNLOADING -> CircularProgressIndicator(
+                progress = { entry?.progress ?: 0f },
+                modifier = Modifier.fillMaxSize(),
+                strokeWidth = 2.dp,
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.3f),
+            )
+            DownloadState.FAILED -> Icon(SfIcons.Offline, "Download failed", Modifier.size(12.dp), tint = MaterialTheme.colorScheme.error)
         }
     }
 }
