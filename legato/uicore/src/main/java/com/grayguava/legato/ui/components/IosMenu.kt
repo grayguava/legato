@@ -80,8 +80,11 @@ import androidx.compose.ui.window.PopupProperties
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.isLikedMusic
+import com.grayguava.legato.download.DownloadState
+import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.SavedList
+import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.share.ListShare
 import kotlin.math.roundToInt
@@ -585,6 +588,39 @@ public fun SongActionsMenu(
     onBack: () -> Unit = onDismiss,
     pageKey: Any? = null,
 ) {
+    val context = LocalContext.current
+    val downloads by Downloads.entries.collectAsState()
+    val download = downloads[song.videoId]
+    val downloadLabel: String?
+    val downloadIcon: ImageVector?
+    val onDownload: (() -> Unit)?
+    when {
+        !isYouTubeId(song.videoId) -> {
+            downloadLabel = null
+            downloadIcon = null
+            onDownload = null
+        }
+        download?.state == DownloadState.DONE -> {
+            downloadLabel = "Remove download"
+            downloadIcon = SfIcons.Trash
+            onDownload = { onDismiss(); Downloads.remove(context, song.videoId) }
+        }
+        download?.state == DownloadState.QUEUED || download?.state == DownloadState.DOWNLOADING -> {
+            downloadLabel = "Downloading ${(download.progress * 100).roundToInt()}%"
+            downloadIcon = SfIcons.Download
+            onDownload = onDismiss
+        }
+        download?.state == DownloadState.FAILED -> {
+            downloadLabel = "Download again"
+            downloadIcon = SfIcons.Download
+            onDownload = { onDismiss(); Downloads.enqueue(context, song) }
+        }
+        else -> {
+            downloadLabel = "Download"
+            downloadIcon = SfIcons.Download
+            onDownload = { onDismiss(); Downloads.enqueue(context, song) }
+        }
+    }
     IosMenu(
         visible = visible,
         anchor = anchor,
@@ -598,7 +634,7 @@ public fun SongActionsMenu(
             page()
         } else {
             MenuPanel(songMenuItems(
-                song, onShare, onPlayNext, onAddToQueue, onAddToPlaylist, onRemoveFromPlaylist,
+                song, onShare, onPlayNext, onAddToQueue, downloadLabel, downloadIcon, onDownload, onAddToPlaylist, onRemoveFromPlaylist,
                 onUpgradeQuality, onStartRadio, onOpenAlbum, onOpenArtist, onSongInfo, onSleepTimer, onLyricsOffset, onCopyLog
             ))
         }
@@ -611,6 +647,9 @@ private fun songMenuItems(
     onShare: (() -> Unit)?,
     onPlayNext: (() -> Unit)?,
     onAddToQueue: (() -> Unit)?,
+    downloadLabel: String?,
+    downloadIcon: ImageVector?,
+    onDownload: (() -> Unit)?,
     onAddToPlaylist: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
     onUpgradeQuality: (() -> Unit)?,
@@ -635,6 +674,10 @@ private fun songMenuItems(
     result.add(MenuItem.Row(SfIcons.PlayNext, "Play next", null, true, onPlayNext!!))
     // Add to queue
     result.add(MenuItem.Row(SfIcons.DragHandle, "Add to queue", null, true, onAddToQueue!!))
+    // Download (or remove / again, per its state)
+    if (onDownload != null && downloadLabel != null && downloadIcon != null) {
+        result.add(MenuItem.Row(downloadIcon, downloadLabel, null, true, onDownload))
+    }
     // Add to playlist
     if (onAddToPlaylist != null) result.add(MenuItem.Row(SfIcons.Plus, "Add to playlist", null, true, onAddToPlaylist))
     // Remove from playlist

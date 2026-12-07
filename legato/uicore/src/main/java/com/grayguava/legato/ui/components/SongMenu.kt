@@ -46,9 +46,12 @@ import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.PlaylistLinks
 import com.grayguava.legato.library.PlaylistSync
 import com.grayguava.legato.library.Ringtones
+import com.grayguava.legato.download.DownloadState
+import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.ui.icons.SfIcons
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** What a song's menu can do beyond the library, wired up by the app shell. */
 public class SongMenuActions(
@@ -100,6 +103,8 @@ public fun homeSongMenu(
     val liked by LibraryStore.liked.collectAsState()
     val hidden by LibraryStore.hidden.collectAsState()
     val playlists by LibraryStore.playlists.collectAsState()
+    val downloads by Downloads.entries.collectAsState()
+    val download = downloads[song.videoId]
     val origin by com.grayguava.legato.audio.playback.SmartShuffle.origin.collectAsState()
     val isLiked = liked.any { it.videoId == song.videoId }
     // Files on this phone and songs on your server: no YouTube actions.
@@ -132,6 +137,15 @@ public fun homeSongMenu(
         if (!local && actions != null) add(MenuItem.Row(SfIcons.Radio, "Start radio") { onDismiss(); actions.startRadio(song) })
         playNext?.let { pick -> add(MenuItem.Row(SfIcons.PlayNext, "Play next") { onDismiss(); pick() }) }
         addToQueue?.let { pick -> add(MenuItem.Row(SfIcons.DragHandle, "Add to queue") { onDismiss(); pick() }) }
+        if (!local) {
+            when (download?.state) {
+                DownloadState.DONE -> add(MenuItem.Row(SfIcons.Trash, "Remove download") { onDismiss(); Downloads.remove(context, song.videoId) })
+                DownloadState.QUEUED, DownloadState.DOWNLOADING ->
+                    add(MenuItem.Row(SfIcons.Download, "Downloading ${(download.progress * 100).roundToInt()}%") { onDismiss() })
+                DownloadState.FAILED -> add(MenuItem.Row(SfIcons.Download, "Download again") { onDismiss(); Downloads.enqueue(context, song) })
+                else -> add(MenuItem.Row(SfIcons.Download, "Download") { onDismiss(); Downloads.enqueue(context, song) })
+            }
+        }
         onRemoveFromPlaylist?.let { remove -> add(MenuItem.Row(SfIcons.Trash, "Remove from playlist") { onDismiss(); remove() }) }
         keepIn?.let { p -> add(MenuItem.Row(SfIcons.Plus, "Keep in playlist") { onDismiss(); actions?.keepInPlaylist?.invoke(song, p.id) }) }
         add(MenuItem.Separator)
