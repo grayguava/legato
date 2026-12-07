@@ -23,7 +23,7 @@
 ### Improvements
 
 - The artist page's name and counts are centred under the photo, and the buttons bend the page's still layer rather than the scrolling content.
-- About opens on the repository: the GitHub mark on the left, why a star helps and a Star pill on the right, then Updates and Export diagnostics, with nothing else on the page.
+- About is three rows: Star on GitHub with the mark, Updates, and Export diagnostics. Nothing else on the page.
 
 ### Docs
 
