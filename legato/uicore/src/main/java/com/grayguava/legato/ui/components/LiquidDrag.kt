@@ -193,6 +193,9 @@ private suspend inline fun AwaitPointerEventScope.drag(
             return change
         }
         onDrag(change)
+        // Claim the move, so the page behind never scrolls under the finger:
+        // a slider drag is never perfectly horizontal.
+        change.consume()
         pointer = change.id
     }
 }
