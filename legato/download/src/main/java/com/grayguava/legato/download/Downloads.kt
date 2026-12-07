@@ -9,14 +9,22 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.source.isYouTubeId
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
+/**
+ * How many fetches run at once, across every worker: a playlist's worth of
+ * per-song workers must not all pull ranges at the same moment.
+ */
+internal val fetchGate: Semaphore = Semaphore(2)
 
 /** Where a download is between "asked for" and "on this phone". */
 @Serializable
@@ -108,6 +116,37 @@ public object Downloads {
             saveLocked()
         }
         enqueueWork(context, song.videoId, replace = true)
+    }
+
+    /**
+     * Keeps a whole list — a playlist or an album — on this phone. Duplicates
+     * and device files are skipped; songs already kept or already fetching
+     * are left alone. Each song gets its own worker, and [fetchGate] bounds
+     * how many actually pull at one moment.
+     */
+    public fun enqueueAll(context: Context, songs: List<Song>) {
+        init(context)
+        val wanted = songs.filter { isYouTubeId(it.videoId) }.distinctBy { it.videoId }
+        synchronized(lock) {
+            wanted.forEach { song ->
+                val existing = _entries.value[song.videoId]
+                val kept = existing?.state == DownloadState.DONE && fileFor(song.videoId) != null
+                val running = existing?.state == DownloadState.QUEUED || existing?.state == DownloadState.DOWNLOADING
+                if (!kept && !running) {
+                    putLocked(
+                        existing?.copy(state = DownloadState.QUEUED, progress = 0f, error = null, fileName = null)
+                            ?: DownloadEntry(song.videoId, song.title, song.artist),
+                    )
+                }
+            }
+            saveLocked()
+        }
+        wanted.forEach { enqueueWork(context, it.videoId, replace = true) }
+    }
+
+    /** Forgets several downloads at once, as removing a whole list asks. */
+    public fun removeAll(context: Context, videoIds: Collection<String>) {
+        videoIds.forEach { remove(context, it) }
     }
 
     /** Forgets a download and deletes its file (and any partial). */

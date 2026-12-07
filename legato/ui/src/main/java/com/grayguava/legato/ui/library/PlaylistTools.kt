@@ -51,6 +51,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.download.DownloadState
+import com.grayguava.legato.download.Downloads
+import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.base.model.ROW_ART_PX
 import com.grayguava.legato.ui.components.Artwork
@@ -149,8 +152,21 @@ public fun ListTools(
     privacy: com.grayguava.legato.base.model.PlaylistPrivacy? = null,
     onPrivacy: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val downloads by Downloads.entries.collectAsState()
+    val wanted = songs.filter { isYouTubeId(it.videoId) }.distinctBy { it.videoId }
+    val allKept = wanted.isNotEmpty() && wanted.all { downloads[it.videoId]?.state == DownloadState.DONE }
     androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (saved != null) ListHeart(saved, onSave)
+        if (wanted.isNotEmpty()) {
+            RoundToolButton(
+                if (allKept) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                if (allKept) "Remove downloaded songs" else "Download all",
+            ) {
+                if (allKept) Downloads.removeAll(context, wanted.map { it.videoId })
+                else Downloads.enqueueAll(context, wanted)
+            }
+        }
         if (onPrivacy != null) com.grayguava.legato.ui.components.PrivacyButton(privacy, onPrivacy)
         if (onShare != null) RoundToolButton(Icons.Rounded.Share, "Share", onShare)
     }

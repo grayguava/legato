@@ -1,6 +1,7 @@
 package com.grayguava.legato.download
 
 import androidx.test.core.app.ApplicationProvider
+import com.grayguava.legato.base.model.Song
 import java.io.File
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -44,6 +45,43 @@ class DownloadsTest {
         assertEquals(null, Downloads.entry("abc123"))
         assertEquals(null, Downloads.fileFor("abc123"))
         assertFalse(audio.exists())
+    }
+
+    /** Downloading a list keeps what's kept, queues the rest once, and skips duplicates. */
+    @Test fun enqueueAllQueuesOnlyWhatIsMissing() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val folder = File(context.filesDir, "downloads").apply { mkdirs() }
+        File(folder, "kept1111111.m4a").writeBytes(byteArrayOf(1))
+        val kept = DownloadEntry(
+            videoId = "kept1111111",
+            title = "Kept",
+            artist = "An Artist",
+            state = DownloadState.DONE,
+            progress = 1f,
+            bytes = 1,
+            fileName = "kept1111111.m4a",
+        )
+        File(folder, "index.json").writeText(Json.encodeToString(mapOf("kept1111111" to kept)))
+        Downloads.init(context)
+
+        Downloads.enqueueAll(
+            context,
+            listOf(
+                Song("kept1111111", "Kept", "An Artist", null),
+                Song("new11111111", "New One", "An Artist", null),
+                Song("new11111111", "New One", "An Artist", null),
+                Song("new22222222", "New Two", "An Artist", null),
+            ),
+        )
+
+        val entries = Downloads.entries.value
+        assertEquals(DownloadState.DONE, entries["kept1111111"]?.state)
+        assertEquals(DownloadState.QUEUED, entries["new11111111"]?.state)
+        assertEquals(DownloadState.QUEUED, entries["new22222222"]?.state)
+        assertEquals(3, entries.size)
+
+        Downloads.removeAll(context, listOf("kept1111111", "new11111111", "new22222222"))
+        assertTrue(Downloads.entries.value.isEmpty())
     }
 
     /** An interrupted fetch reloads as QUEUED, keeping its `.part` resume point. */
