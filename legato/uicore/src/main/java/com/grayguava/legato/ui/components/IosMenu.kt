@@ -100,7 +100,7 @@ private val MenuWidth = 256.dp
 private val MenuShape: Shape = RoundedCornerShape(30.dp)
 
 /**
- * Item model for [MenuPanel] — each surface builds its own list.
+ * Item model for [MenuPanel] â€” each surface builds its own list.
  */
 sealed interface MenuItem {
     data class Row(
@@ -108,6 +108,8 @@ sealed interface MenuItem {
         val label: String,
         val description: String? = null,
         val enabled: Boolean = true,
+        /** A colour for the glyph and label instead of the menu's own, for a destructive row. */
+        val tint: Color? = null,
         val onPick: () -> Unit
     ) : MenuItem
     /** A row that states a choice: ticked when it is the one in use. */
@@ -156,7 +158,7 @@ public class MenuLayer {
     }
 }
 
-/** Null outside the app shell — the player's own window, previews — where a page keeps its older menu. */
+/** Null outside the app shell â€” the player's own window, previews â€” where a page keeps its older menu. */
 public val LocalMenuLayer: ProvidableCompositionLocal<MenuLayer?> = staticCompositionLocalOf { null }
 
 /** The item the menu above lifts out over its dim; null where there's nothing to lift. */
@@ -259,7 +261,7 @@ public fun MenuPanel(items: List<MenuItem>) {
                     }
                 }
             }
-            is MenuItem.Row -> { MenuRow(item.icon, item.label, item.onPick, item.description); index++ }
+            is MenuItem.Row -> { MenuRow(item.icon, item.label, item.onPick, item.description, tint = item.tint); index++ }
             is MenuItem.Choice -> {
                 MenuRow(item.icon, item.label, item.onPick, trailing = if (item.selected) {
                     { Icon(SfIcons.Check, null, tint = MenuLabel, modifier = Modifier.size(18.dp)) }
@@ -326,7 +328,9 @@ public fun MenuRow(
     onClick: () -> Unit,
     description: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    tint: Color? = null,
 ) {
+    val ink = tint ?: MenuLabel
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Row(
@@ -341,12 +345,12 @@ public fun MenuRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-            if (icon != null) Icon(icon, null, tint = MenuLabel, modifier = Modifier.size(21.dp))
+            if (icon != null) Icon(icon, null, tint = ink, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                label, color = MenuLabel,
+                label, color = ink,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontSize = 17.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp,
                 ),
@@ -672,39 +676,39 @@ private fun songMenuItems(
     // Separator after share
     result.add(MenuItem.Separator)
     // Upgrade quality
-    if (onUpgradeQuality != null) result.add(MenuItem.Row(SfIcons.Sparkles, "Upgrade quality", null, true, onUpgradeQuality!!))
+    if (onUpgradeQuality != null) result.add(MenuItem.Row(SfIcons.Sparkles, "Upgrade quality", null, true, null, onUpgradeQuality!!))
     // Start radio
-    if (onStartRadio != null) result.add(MenuItem.Row(SfIcons.Radio, "Start radio", null, true, onStartRadio!!))
+    if (onStartRadio != null) result.add(MenuItem.Row(SfIcons.Radio, "Start radio", null, true, null, onStartRadio!!))
     // Play next
-    result.add(MenuItem.Row(SfIcons.PlayNext, "Play next", null, true, onPlayNext!!))
+    result.add(MenuItem.Row(SfIcons.PlayNext, "Play next", null, true, null, onPlayNext!!))
     // Add to queue
-    result.add(MenuItem.Row(SfIcons.DragHandle, "Add to queue", null, true, onAddToQueue!!))
+    result.add(MenuItem.Row(SfIcons.DragHandle, "Add to queue", null, true, null, onAddToQueue!!))
     // Download (or remove / again, per its state)
     if (onDownload != null && downloadLabel != null && downloadIcon != null) {
-        result.add(MenuItem.Row(downloadIcon, downloadLabel, null, true, onDownload))
+        result.add(MenuItem.Row(downloadIcon, downloadLabel, null, true, null, onDownload))
     }
     // Add to playlist
-    if (onAddToPlaylist != null) result.add(MenuItem.Row(SfIcons.Plus, "Add to playlist", null, true, onAddToPlaylist))
+    if (onAddToPlaylist != null) result.add(MenuItem.Row(SfIcons.Plus, "Add to playlist", null, true, null, onAddToPlaylist))
     // Remove from playlist
-    if (onRemoveFromPlaylist != null) result.add(MenuItem.Row(SfIcons.Trash, "Remove from playlist", null, true, onRemoveFromPlaylist!!))
+    if (onRemoveFromPlaylist != null) result.add(MenuItem.Row(SfIcons.Trash, "Remove from playlist", null, true, null, onRemoveFromPlaylist!!))
     // Separator before album/artist
     result.add(MenuItem.Separator)
     // Open album
-    if (onOpenAlbum != null) result.add(MenuItem.Row(SfIcons.Album, "Open album", song.albumName, true, onOpenAlbum!!))
+    if (onOpenAlbum != null) result.add(MenuItem.Row(SfIcons.Album, "Open album", song.albumName, true, null, onOpenAlbum!!))
     // Open artist
     if (onOpenArtist != null) {
         val artistName = song.artist.takeIf { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: "Open artist"
-        result.add(MenuItem.Row(SfIcons.Person, "Open artist", artistName, true, onOpenArtist!!))
+        result.add(MenuItem.Row(SfIcons.Person, "Open artist", artistName, true, null, onOpenArtist!!))
     }
     // Song info
-    if (onSongInfo != null) result.add(MenuItem.Row(SfIcons.Info, "Song Info", null, true, onSongInfo!!))
+    if (onSongInfo != null) result.add(MenuItem.Row(SfIcons.Info, "Song Info", null, true, null, onSongInfo!!))
     if (onSongInfo != null) result.add(MenuItem.Separator)
     // Sleep timer
-    if (onSleepTimer != null) result.add(MenuItem.Row(SfIcons.SleepTimer, "Sleep timer", null, true, onSleepTimer!!))
+    if (onSleepTimer != null) result.add(MenuItem.Row(SfIcons.SleepTimer, "Sleep timer", null, true, null, onSleepTimer!!))
     // Lyrics offset
-    if (onLyricsOffset != null) result.add(MenuItem.Row(SfIcons.Equalizer, "Lyrics offset", null, true, onLyricsOffset!!))
+    if (onLyricsOffset != null) result.add(MenuItem.Row(SfIcons.Equalizer, "Lyrics offset", null, true, null, onLyricsOffset!!))
     // Copy log
-    if (onCopyLog != null) result.add(MenuItem.Row(SfIcons.Bug, "Copy log", null, true, onCopyLog!!))
+    if (onCopyLog != null) result.add(MenuItem.Row(SfIcons.Bug, "Copy log", null, true, null, onCopyLog!!))
     return result
 }
 
