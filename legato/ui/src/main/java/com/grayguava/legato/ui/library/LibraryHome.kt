@@ -274,9 +274,9 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val others = remember(rows) { rows.withoutLiked() }
     val top = remember(others, libraryUi.pinnedPlaylists) {
         val pinned = others.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }).take(3)
+        (pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }).take(4)
     }
-    val showAll = others.size > 3
+    val showAll = others.size > 4
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -349,7 +349,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     }
                 }
                 // Downloaded songs lead the playlists; then the top ones, two to a
-                // row, and past three playlists the last card is the way to all of them.
+                // row, and past four playlists the last card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
                     top.forEach { row -> add { PlaylistCard(row) } }
