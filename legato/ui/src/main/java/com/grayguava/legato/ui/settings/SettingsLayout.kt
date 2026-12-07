@@ -135,7 +135,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         "data", "Music and storage", "Music on this phone and the space it uses", SfIcons.Storage,
         listOf(
             "Music on this phone" to listOf("Local music folder"),
-            "Space used" to listOf("Song cache limit", "Show cached songs folder", "Downloaded songs", "Clear song cache", "Clear image cache"),
+            "Space used" to listOf("Song cache limit", "Keep lyrics with cached songs", "Show cached songs folder", "Downloaded songs", "Clear song cache", "Clear image cache"),
         ),
     ),
     SettingsCategory(
