@@ -15,7 +15,9 @@ import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.grayguava.legato.base.Http
+import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.source.innertube.StreamResolver
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 
@@ -47,7 +49,15 @@ internal class SongSources(context: Context) {
     // to the platform source, its http side on the app's one OkHttp client.
     val direct: DataSource.Factory = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(Http.client))
 
-    val routing: DataSource.Factory = SchemeRoutingDataSource.Factory(streams = cached, local = direct)
+    init {
+        Downloads.init(context)
+    }
+
+    val routing: DataSource.Factory = SchemeRoutingDataSource.Factory(
+        streams = cached,
+        local = direct,
+        downloaded = { id -> Downloads.fileFor(id) },
+    )
 }
 
 /** Swaps an `legato://track/<id>` spec for the stream URL it stands for, with the headers that URL needs. */
@@ -96,12 +106,15 @@ private class RefusalReportingDataSource(
 /**
  * Sends streamed tracks through the cache and resolver, and anything else
  * (local `content://` files) straight to the platform data source, so local
- * files neither fill the cache nor go looking for a YouTube stream.
+ * files neither fill the cache nor go looking for a YouTube stream. A
+ * downloaded song is kept on disk, so it takes the local road with its
+ * stream URL swapped for the file — no network, no cache copy.
  */
 @OptIn(UnstableApi::class)
 internal class SchemeRoutingDataSource(
     private val streams: DataSource,
     private val local: DataSource,
+    private val downloaded: (String) -> File?,
 ) : DataSource {
     private var active: DataSource? = null
 
@@ -111,9 +124,22 @@ internal class SchemeRoutingDataSource(
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val target = if (videoIdOf(dataSpec.uri) != null) streams else local
-        active = target
-        return target.open(dataSpec)
+        val id = videoIdOf(dataSpec.uri)
+        val file = id?.let(downloaded)
+        return when {
+            file != null -> {
+                active = local
+                local.open(dataSpec.withUri(file.toUri()))
+            }
+            id != null -> {
+                active = streams
+                streams.open(dataSpec)
+            }
+            else -> {
+                active = local
+                local.open(dataSpec)
+            }
+        }
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
@@ -131,8 +157,9 @@ internal class SchemeRoutingDataSource(
     class Factory(
         private val streams: DataSource.Factory,
         private val local: DataSource.Factory,
+        private val downloaded: (String) -> File?,
     ) : DataSource.Factory {
         override fun createDataSource(): DataSource =
-            SchemeRoutingDataSource(streams.createDataSource(), local.createDataSource())
+            SchemeRoutingDataSource(streams.createDataSource(), local.createDataSource(), downloaded)
     }
 }
