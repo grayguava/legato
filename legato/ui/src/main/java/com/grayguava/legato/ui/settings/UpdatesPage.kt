@@ -55,7 +55,7 @@ internal fun UpdatesPage() {
     GroupCard(Modifier.padding(top = 24.dp)) {
         InfoRow(
             "App version",
-            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            BuildConfig.VERSION_NAME,
             summary = lastLook(settings.lastCheckedAt),
         )
         RowDivider(start = 20.dp)
