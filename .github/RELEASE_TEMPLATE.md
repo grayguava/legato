@@ -17,6 +17,7 @@
 - The artist page's Play and Shuffle no longer carry a second, darker band across the top; the glass is one colour at rest and while scrolling.
 - Lyrics found while a song is still being cached are kept, instead of vanishing when the cache entry lands.
 - The player's menu now has Add to playlist, opening the same picker as every other song menu.
+- Updating in the app works on Android 12 and older again: the install confirmation read an API 33-only call and crashed the app on sight.
 
 ### Security
 
