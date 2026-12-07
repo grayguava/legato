@@ -100,8 +100,13 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "look", "Appearance", "Glass and how the app looks", SfIcons.Palette,
         listOf(
-            "Glass" to listOf("Glass style", "Frosted top edge"),
+            "Glass" to listOf("Glass style", "Glass controls", "Frosted top edge"),
         ),
+    ),
+    // Reached from Appearance: a live sample of the material and the figures behind it.
+    SettingsCategory(
+        "glass", "Glass controls", "Frost, colour lift, bend and fringe", SfIcons.Sparkles,
+        emptyList(),
     ),
     SettingsCategory(
         "player", "Player", "Layout, cover art and what the player shows", SfIcons.Album,

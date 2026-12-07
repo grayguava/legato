@@ -193,8 +193,13 @@ public fun SettingsScreen(
     ) { openKey = it }
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
-    // Updates is a page under About, so leaving it goes back there.
-    val parentKey = if (openKey == "updates") "about" else null
+    // Updates is a page under About, so leaving it goes back there; glass controls
+    // live on the Appearance page, so back returns there too.
+    val parentKey = when (openKey) {
+        "updates" -> "about"
+        "glass" -> "look"
+        else -> null
+    }
     androidx.activity.compose.BackHandler(enabled = open != null) { openKey = parentKey }
     androidx.activity.compose.BackHandler(enabled = open == null && searching) {
         searching = false
@@ -247,6 +252,8 @@ public fun SettingsScreen(
                         item(key = "sources") { LyricsSourcesPage() }
                     } else if (page.key == "covers") {
                         item(key = "covers") { CoverSourcesPage() }
+                    } else if (page.key == "glass") {
+                        item(key = "glass") { GlassSettingsPage() }
                     } else if (page.key == "updates") {
                         item(key = "updates") { UpdatesPage() }
                     } else {
@@ -842,7 +849,7 @@ private fun settingsSections(
         ),
         Section(
             "Appearance",
-            listOf(
+            listOfNotNull(
                 Entry("Player beside the page", "tablet foldable large screen side pane docked player split landscape") {
                     ToggleRow(
                         "Player beside the page",
@@ -893,6 +900,15 @@ private fun settingsSections(
                         },
                     )
                 },
+                if (ui.glassMode == GlassMode.LIQUID && liquidGlassSupported) Entry("Glass controls", "liquid glass blur vibrancy bend lens fringe chromatic aberration depth tune customise preview") {
+                    NavRow(
+                        "Glass controls",
+                        { onOpenPage("glass") },
+                        summary = "Blur, colour lift, bend and fringe, with a live preview",
+                        icon = SfIcons.Sparkles,
+                        value = "Liquid Glass",
+                    )
+                } else null,
                 Entry("Frosted top edge", "status bar blur fade top scroll glass") {
                     ToggleRow("Frosted top edge", ui.frostedTopEdge, { v -> AppSettings.updateUi { it.copy(frostedTopEdge = v) } }, summary = "Pages blur and fade as they scroll under the status bar", icon = SfIcons.Gradient)
                 },
