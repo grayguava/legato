@@ -562,7 +562,7 @@ internal fun DownloadedCover() {
             SfIcons.ArrowDownCircle,
             null,
             Modifier.size(maxWidth * 0.6f),
-            tint = Color.White.copy(alpha = 0.12f),
+            tint = Color.White,
         )
     }
 }
