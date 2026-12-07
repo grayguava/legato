@@ -23,6 +23,7 @@
 ### Improvements
 
 - The artist page's name and counts are centred under the photo, and the buttons bend the page's still layer rather than the scrolling content.
+- About is the repository at a glance: a GitHub mark, a Star on GitHub pill, then Updates and Export diagnostics, with nothing else on the page.
 
 ### Docs
 
