@@ -45,6 +45,7 @@ import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.SongRef
 import com.grayguava.legato.base.NerdStats
 import com.grayguava.legato.library.history.History
+import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.source.innertube.StreamResolver
 import com.grayguava.legato.base.model.QueueTier
@@ -167,7 +168,9 @@ public class PlaybackService : MediaLibraryService() {
                     scope.launch { loudness.apply() }
                     resolved
                 }
-                return DefaultMediaSourceFactory(SchemeRoutingDataSource.Factory(choosing, direct))
+                return DefaultMediaSourceFactory(
+                    SchemeRoutingDataSource.Factory(choosing, direct) { id -> Downloads.fileFor(id) },
+                )
                     .createMediaSource(mediaItem.buildUpon().setUri(tagged).build())
             }
         }
