@@ -1,5 +1,9 @@
 package com.grayguava.legato.ui.library
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.ui.components.menuClickable
 import androidx.compose.foundation.background
@@ -254,6 +258,13 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     LaunchedEffect(library.showCachedSongs) {
         cachedSongsCount = if (library.showCachedSongs) withContext(Dispatchers.IO) { AudioCache.tracks(context).size } else 0
     }
+    var localCount by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        val permission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            localCount = runCatching { withContext(Dispatchers.IO) { LocalMusic.tracks(context).size } }.getOrDefault(0)
+        }
+    }
     // The mark at the top shows only for a pull: started from the button further down the
     // page, it sat over the tiles while the button showed its own spinner.
     var pulled by remember { mutableStateOf(false) }
@@ -306,15 +317,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             })
         }
         item {
-            // The collections as one centred row, inset from the edges: a
-            // hairline down the middle. Recents and Cached songs live with
-            // the playlists below, as cards of their own.
+            // Replay alone up here now: Recents, Cached songs and On this
+            // phone all live with the playlists below, as cards of their own.
             Column {
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                         CollectionCell(SfIcons.ThinRepeat, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
-                        VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
-                        CollectionCell(SfIcons.ThinFolder, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
                     }
                 }
                 // A separate hairline under the grid, evenly spaced from it and from the title below.
@@ -357,6 +365,14 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         }
                     }
                     PlaylistRowShell(
+                        "Recents",
+                        if (recentsCount == 0) "Recently played" else "Recently played · $recentsCount songs",
+                        { nav.history() },
+                        null,
+                    ) {
+                        RecentsCover()
+                    }
+                    PlaylistRowShell(
                         "Liked Music",
                         if (liked.isEmpty()) "Auto playlist" else "Auto playlist · ${liked.size} songs",
                         nav.liked,
@@ -383,12 +399,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         }
                     }
                     PlaylistRowShell(
-                        "Recents",
-                        if (recentsCount == 0) "Recently played" else "Recently played · $recentsCount songs",
-                        { nav.history() },
+                        "On this phone",
+                        if (localCount == 0) "Local files" else "Local files · $localCount songs",
+                        { nav.local() },
                         null,
                     ) {
-                        RecentsCover()
+                        OnThisPhoneCover()
                     }
                     top.forEach { row -> PlaylistListRow(row) }
                     if (showAll) {
@@ -406,16 +422,17 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                 }
             } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // New, Liked and Downloaded lead the grid at card size, like
-                // every other card; Cached and Recents follow as cards of
-                // their own, then five playlists, three to a row, and past
+                // New, Recents and Liked on the first row at card size, like
+                // every other card; Downloaded, Cached and On this phone on
+                // the next, then five playlists, three to a row, and past
                 // five the sixth card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { NewPlaylistCard(signedIn) { naming = true } }
+                    add { RecentsCard(recentsCount) { nav.history() } }
                     add { LikedCard(liked.size, nav.liked) }
                     add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
                     if (library.showCachedSongs) add { CachedSongsCard(cachedSongsCount) { nav.cached() } }
-                    add { RecentsCard(recentsCount) { nav.history() } }
+                    add { OnThisPhoneCard(localCount) { nav.local() } }
                     top.forEach { row -> add { PlaylistCard(row) } }
                     if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
                 }
@@ -649,6 +666,18 @@ private fun RecentsCard(count: Int, onClick: () -> Unit) {
     }
 }
 
+/** On this phone as a card, wearing its folder on blue. */
+@Composable
+private fun OnThisPhoneCard(count: Int, onClick: () -> Unit) {
+    LibraryCard(
+        "On this phone",
+        if (count == 0) "Local files" else "Local files · $count songs",
+        onClick,
+    ) {
+        OnThisPhoneCover()
+    }
+}
+
 /**
  * The Downloaded songs cover, on the card and on its page alike: a white
  * arrow dropping onto a single bar, the pair centred, on an orange-pink
@@ -717,6 +746,19 @@ internal fun CachedCover() {
                 cornerRadius = CornerRadius(15f * u),
             )
         }
+    }
+}
+
+/** The On this phone cover: its folder icon, centred big on a blue wash. */
+@Composable
+internal fun OnThisPhoneCover() {
+    BoxWithConstraints(
+        Modifier.fillMaxSize()
+            .background(Brush.linearGradient(listOf(Color(0xFF38BDF8), Color(0xFF2563EB), Color(0xFF1E3A8A))))
+            .background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(SfIcons.ThinFolder, null, Modifier.size(maxWidth * 0.55f), tint = Color.White)
     }
 }
 

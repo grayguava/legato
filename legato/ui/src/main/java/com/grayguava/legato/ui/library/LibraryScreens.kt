@@ -126,7 +126,7 @@ private val audioPermission =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
     else Manifest.permission.READ_EXTERNAL_STORAGE
 
-/** Audio files on the device, after asking for permission to read them. */
+/** Audio files on the device, as a playlist of their own, after asking for permission to read them. */
 @Composable
 public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -138,47 +138,73 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
     LaunchedEffect(granted) {
         if (granted) songs = runCatching { LocalMusic.tracks(context) }.getOrDefault(emptyList())
     }
-
-    LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        item { PageHeader("On this device", onBack = onBack) }
-        when {
-            !granted -> item {
-                MessageState(
-                    Icons.Rounded.Folder,
-                    "Play music saved on your phone",
-                    Modifier.padding(top = 32.dp),
-                    message = "Legato needs permission to read audio files. Nothing leaves your device.",
-                    action = { Button(onClick = { launcher.launch(audioPermission) }) { Text("Allow access") } },
-                )
-            }
-            songs == null -> items(8) { SongRowPlaceholder() }
-            songs.isNullOrEmpty() -> item {
-                MessageState(Icons.Rounded.Folder, "No music found", Modifier.padding(top = 32.dp), message = "Android hasn't indexed any audio on this phone yet. Songs appear here once it has.")
-            }
-            else -> {
-                val list = songs.orEmpty()
-                item {
-                    Text(
-                        "${list.size} songs",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                    PlayButtons(
-                        onPlay = { actions.playAll(list, 0, false, "On this device") },
-                        onShuffle = { actions.playAll(list, 0, true, "On this device") },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-                    )
+    val list = songs.orEmpty()
+    val search = remember { com.grayguava.legato.ui.browse.PlaylistSearch() }
+    val query = search.query
+    val searching = search.open
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(searching) { if (searching) listState.animateScrollToItem(0) }
+    val shown = remember(list, query) {
+        val q = query.trim()
+        if (q.isEmpty()) list else list.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+    }
+    GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
+        CollapsingBar("On this phone", listState, onBack, forceCollapsed = searching, artworkBehind = false)
+    }) {
+        // The cover is drawn, so the wash tints from its own blue.
+        val background = MaterialTheme.colorScheme.background
+        val tint by androidx.compose.animation.animateColorAsState(
+            androidx.compose.ui.graphics.lerp(background, androidx.compose.ui.graphics.Color(0xFF2563EB), 0.24f),
+            androidx.compose.animation.core.tween(800), label = "localAccent",
+        )
+        val band = rememberRubberBand()
+        GlassBackground(
+            background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
+        ) {
+            LazyColumn(state = listState, contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                item(key = "header") {
+                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlaylistHeading("On this phone", "Local files", null, list, cover = {
+                            OnThisPhoneCover()
+                        })
+                        ListPlayRow(
+                            enabled = granted && shown.isNotEmpty(), saved = false,
+                            onPlay = { actions.playAll(shown, 0, false, "On this phone") },
+                            onShuffle = { actions.playAll(shown, 0, true, "On this phone") },
+                            onSmartShuffle = { actions.smartShuffle(shown, "On this phone") },
+                            onSave = null,
+                            searching = searching,
+                            onSearch = { if (searching) search.close() else search.openFilter() },
+                            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                        )
+                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
                 }
-                itemsIndexed(list, key = { _, s -> s.videoId }) { i, song ->
-                    SongListItem(
-                        song = song,
-                        onClick = { actions.playAll(list, i, false, "On this device") },
-                        isCurrent = song.videoId == actions.currentVideoId,
-                        isPlaying = actions.isPlaying,
-                        onPlayNext = { actions.playNext(song) },
-                        onAddToQueue = { actions.addToQueue(song) },
-                    )
+                when {
+                    !granted -> item {
+                        MessageState(
+                            Icons.Rounded.Folder,
+                            "Play music saved on your phone",
+                            Modifier.padding(top = 32.dp),
+                            message = "Legato needs permission to read audio files. Nothing leaves your device.",
+                            action = { Button(onClick = { launcher.launch(audioPermission) }) { Text("Allow access") } },
+                        )
+                    }
+                    songs == null -> items(8) { SongRowPlaceholder() }
+                    songs.isNullOrEmpty() -> item {
+                        MessageState(Icons.Rounded.Folder, "No music found", Modifier.padding(top = 32.dp), message = "Android hasn't indexed any audio on this phone yet. Songs appear here once it has.")
+                    }
+                    else -> itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
+                        SongListItem(
+                            song = song,
+                            onClick = { actions.playAll(shown, i, false, "On this phone") },
+                            isCurrent = song.videoId == actions.currentVideoId,
+                            isPlaying = actions.isPlaying,
+                            onPlayNext = { actions.playNext(song) },
+                            onAddToQueue = { actions.addToQueue(song) },
+                        )
+                    }
                 }
             }
         }
