@@ -451,7 +451,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
     }
 }
 
-/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to share, save, add songs and search. */
+/** Shuffle in a round glass button, Play as a wide outlined pill, and round buttons to share, save and search. */
 @Composable
 internal fun ListPlayRow(
     enabled: Boolean,
@@ -465,8 +465,6 @@ internal fun ListPlayRow(
     /** Whether the list is being searched; null leaves the search button off. */
     searching: Boolean? = null,
     onSearch: (() -> Unit)? = null,
-    /** For the app's own playlists: adds songs to it, beside Play. */
-    onAddSongs: (() -> Unit)? = null,
     /** For the app's own playlists: shares the list, left of Shuffle. */
     onShare: (() -> Unit)? = null,
     /** For a playlist or album: keeps the whole list on this phone, left of Shuffle. */
@@ -537,14 +535,7 @@ internal fun ListPlayRow(
                 Text("Play", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             }
         }
-        // Adding and searching don't depend on the list having songs yet: an
-        // empty playlist is exactly where Add songs is first used.
-        if (onAddSongs != null) Box(
-            Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onAddSongs),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(SfIcons.Plus, "Add songs", tint = colors.onSurface)
-        }
+        // Searching doesn't depend on the list having songs yet.
         if (onSave != null) Box(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onSave),
             contentAlignment = Alignment.Center,
@@ -675,10 +666,6 @@ public fun CollectionScreen(
     val localPlaylists by com.grayguava.legato.library.LibraryStore.playlists.collectAsState()
     val editable = own != null && loaded != null &&
         localPlaylists.none { it.remoteId?.removePrefix("VL") == loaded.browseId.removePrefix("VL") }
-    val adding = searching && search.adding
-    // The same field, looking for songs to add instead of filtering the list.
-    val addSearch = rememberAddSongsSearch(adding, query)
-    val inList = remember(loaded?.songs) { loaded?.songs.orEmpty().map { it.videoId }.toSet() }
     var deleting by remember { mutableStateOf(false) }
     // Liked Music splits by where the likes live: this phone's copies (and
     // likes not yet pushed) under Local, the account's own under YouTube
@@ -865,7 +852,6 @@ public fun CollectionScreen(
                                             else -> com.grayguava.legato.download.Downloads.enqueueAll(downloadContext, downloadSongs)
                                         }
                                     }),
-                                    onAddSongs = if (editable) ({ if (adding) search.close() else search.openAdd() }) else null,
                                     searching = searching,
                                     onSearch = { if (searching) search.close() else search.openFilter() },
                                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
@@ -903,19 +889,6 @@ public fun CollectionScreen(
                     }
                     if (c == null) {
                         items(8) { SongRowPlaceholder() }
-                    } else if (adding && editable) {
-                        item(key = "addSongs") {
-                            AddSongsResults(addSearch, inList, onAdd = { song ->
-                                PlaylistSync.addToAccountPlaylist(c.browseId, song) { ok ->
-                                    if (ok) {
-                                        com.grayguava.legato.base.Pills.done("Added to ${c.title}", context)
-                                        loader.reload()
-                                    } else {
-                                        com.grayguava.legato.base.Pills.error("Couldn't add it", context)
-                                    }
-                                }
-                            })
-                        }
                     } else {
                         itemsIndexed(shown, key = { i, song -> "$i:${song.videoId}" }) { i, song ->
                             SongListItem(

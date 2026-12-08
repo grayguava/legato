@@ -1,12 +1,5 @@
 package com.grayguava.legato.ui.library
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,47 +51,8 @@ import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.MenuRow
 import com.grayguava.legato.ui.components.SheetButton
 
-@Composable
-internal fun AddRow(song: Song, added: Boolean, onAdd: () -> Unit) {
-    val pop by animateFloatAsState(if (added) 1f else 0f, tween(260), label = "added")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = !added) {  onAdd() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Artwork(song.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(48.dp), RoundedCornerShape(10.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(song.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (added) "Added" else song.artist,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Box(
-            Modifier
-                .size(36.dp)
-                .graphicsLayer { val s = 1f + 0.18f * kotlin.math.sin(Math.PI.toFloat() * pop); scaleX = s; scaleY = s }
-                .clip(CircleShape)
-                .background(if (added) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            AnimatedContent(added, transitionSpec = { (fadeIn(tween(180)) + scaleIn(tween(220), 0.6f)) togetherWith fadeOut(tween(120)) }, label = "addIcon") { a ->
-                Icon(
-                    if (a) Icons.Rounded.Check else Icons.Rounded.Add,
-                    if (a) "Added" else "Add to playlist",
-                    tint = if (a) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-}
-
 /** A round button the height of the others in the row. */
+
 @Composable
 private fun RoundToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(

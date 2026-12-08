@@ -877,10 +877,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     val search = remember(id) { com.grayguava.legato.ui.browse.PlaylistSearch() }
     val query = search.query
     val searching = search.open
-    val adding = searching && search.adding
-    // The same field, looking for songs to add instead of filtering the list.
-    val addSearch = com.grayguava.legato.ui.browse.rememberAddSongsSearch(adding, query)
-    val inList = remember(songs) { songs.map { it.videoId }.toSet() }
     var order by remember(id) { mutableStateOf(com.grayguava.legato.ui.browse.ListOrder.DEFAULT) }
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -978,7 +974,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             MenuItem.Row(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { close(); songs.asReversed().forEach { actions.playNext(it) } },
             MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach { actions.addToQueue(it) } },
             MenuItem.Separator,
-            MenuItem.Row(Icons.Rounded.Add, "Add songs") { close(); search.openAdd() },
             MenuItem.Row(Icons.Rounded.Edit, "Rename") { close(); renaming = true },
             MenuItem.Row(Icons.Rounded.Share, "Share") { close(); share() },
             MenuItem.Row(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) },
@@ -1073,7 +1068,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                                 else -> com.grayguava.legato.download.Downloads.enqueueAll(downloadContext, downloadSongs)
                             }
                         }),
-                        onAddSongs = { if (adding) search.close() else search.openAdd() },
                         searching = searching,
                         onSearch = { if (searching) search.close() else search.openFilter() },
                         modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp))
@@ -1084,15 +1078,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 }
             }
-        }
-        if (adding) {
-            item(key = "addSongs") {
-                com.grayguava.legato.ui.browse.AddSongsResults(
-                    addSearch, inList,
-                    onAdd = { LibraryStore.addToPlaylist(id, it) },
-                )
-            }
-            return@LazyColumn
         }
         if (songs.isEmpty()) {
             item {
