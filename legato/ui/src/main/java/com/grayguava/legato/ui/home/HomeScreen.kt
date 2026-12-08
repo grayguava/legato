@@ -315,16 +315,7 @@ public fun HomeScreen(
 
 /** A hairline between home's rows, with air above and below it. */
 @Composable
-private fun HomeLine() {
-    Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(20.dp))
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(Dp.Hairline)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-        )
-        Spacer(Modifier.height(20.dp))
-    }
-}
+private fun HomeLine() = com.grayguava.legato.ui.components.HorizontalShelfLine()
 
 /** Songs-only shelves of four or more are laid out as quick picks. */
 private fun HomeShelf.isQuickPicks(): Boolean =

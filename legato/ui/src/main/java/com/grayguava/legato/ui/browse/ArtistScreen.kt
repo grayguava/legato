@@ -97,6 +97,7 @@ import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassIconButton
 import com.grayguava.legato.ui.components.GlassPage
+import com.grayguava.legato.ui.components.HorizontalShelfLine
 import com.grayguava.legato.ui.components.ItemCard
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
@@ -210,7 +211,7 @@ internal fun ArtistPageView(
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
                     item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band) }
                     if (page == null) {
-                        item(key = "top-placeholder") { SectionHeader("Top songs") }
+                        item(key = "top-placeholder") { SectionHeader("Top songs", compact = true) }
                         items(4, key = { "song-placeholder:$it" }) { SongRowPlaceholder() }
                         return@LazyColumn
                     }
@@ -427,7 +428,7 @@ private fun TopSongs(page: ArtistPage, actions: SongActions, onShowAll: (() -> U
     val columns = remember(songs) { songs.indices.chunked(SONGS_PER_COLUMN) }
     val rowState = rememberLazyListState()
     Column {
-        SectionHeader("Top songs", action = onShowAll?.let { { ShowAll(it) } })
+        SectionHeader("Top songs", action = onShowAll?.let { { ShowAll(it) } }, compact = true)
         LazyRow(
             state = rowState,
             flingBehavior = rememberSnapFlingBehavior(rowState, snapPosition = SnapPosition.Start),
@@ -452,22 +453,32 @@ private fun TopSongs(page: ArtistPage, actions: SongActions, onShowAll: (() -> U
     }
 }
 
-/** One of the page's rows: Albums, Singles & EPs, Featured on, playlists, related artists. */
+/** One of the page's rows: Albums, Singles & EPs, Featured on, playlists, related artists.
+ * Dressed like Home's shelves (compact heading, tight gaps, small corners,
+ * the shelf line under it) so the two pages read as one design. */
 @Composable
 private fun ArtistShelf(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, onShowAll: (() -> Unit)?) {
     val rowState = rememberLazyListState()
     Column {
-        SectionHeader(shelf.title, action = onShowAll?.let { { ShowAll(it) } })
+        SectionHeader(shelf.title, action = onShowAll?.let { { ShowAll(it) } }, compact = true)
         LazyRow(
             state = rowState,
             flingBehavior = rememberSnapFlingBehavior(rowState, snapPosition = SnapPosition.Start),
             contentPadding = PaddingValues(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             items(shelf.items) { item ->
-                ItemCard(item.title, item.subtitle, item.thumbnailUrl, item.type(), onClick = { onItemClick(item) }, width = SHELF_CARD_WIDTH, explicit = item.explicit, menu = item.cardMenu())
+                ItemCard(
+                    item.title, item.subtitle, item.thumbnailUrl, item.type(),
+                    onClick = { onItemClick(item) },
+                    width = SHELF_CARD_WIDTH,
+                    explicit = item.explicit,
+                    menu = item.cardMenu(),
+                    shape = MaterialTheme.shapes.small,
+                )
             }
         }
+        HorizontalShelfLine()
     }
 }
 
@@ -481,7 +492,7 @@ private fun ShowAll(onClick: () -> Unit) {
 private fun AboutArtist(description: String?) {
     val ui by AppSettings.ui.collectAsState()
     Column(Modifier.fillMaxWidth()) {
-        SectionHeader("About the artist")
+        SectionHeader("About the artist", compact = true)
         var expanded by rememberSaveable { mutableStateOf(false) }
         var clipped by remember { mutableStateOf(false) }
         Text(
@@ -546,6 +557,7 @@ public fun ArtistItemsScreen(
                                 width = Dp.Unspecified,
                                 explicit = item.explicit,
                                 menu = item.cardMenu(),
+                                shape = MaterialTheme.shapes.small,
                             )
                         }
                     }
@@ -626,7 +638,7 @@ private val MAX_PHOTO_HEIGHT = 480.dp
 /** How far up the name sits into the photo's fade. */
 private val NAME_OVERLAP = 76.dp
 private val LATEST_CARD_HEIGHT = 124.dp
-private val SHELF_CARD_WIDTH = 168.dp
+private val SHELF_CARD_WIDTH = 156.dp
 private const val SONGS_PER_COLUMN = 4
 /** A column of top songs leaves this much of the row to it, the rest to the next one peeking in. */
 private const val COLUMN_WIDTH = 0.9f

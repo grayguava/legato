@@ -609,6 +609,19 @@ public fun SectionHeader(
     }
 }
 
+/** A hairline between shelves, with air above and below it (Home's, shared). */
+@Composable
+public fun HorizontalShelfLine() {
+    Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(20.dp))
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(androidx.compose.ui.unit.Dp.Hairline)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        )
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
 /** A horizontally scrolling row of cards under a header. */
 @Composable
 public fun <T> Shelf(
