@@ -274,9 +274,9 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val others = remember(rows) { rows.withoutLiked() }
     val top = remember(others, libraryUi.pinnedPlaylists) {
         val pinned = others.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }).take(4)
+        (pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }).take(5)
     }
-    val showAll = others.size > 4
+    val showAll = others.size > 5
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -386,17 +386,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                 }
             } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.fillMaxWidth(0.9f)) { NewPlaylistCard(signedIn) { naming = true } }
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
-                    }
-                }
-                // Downloaded songs lead the playlists; then the top ones, three to a
-                // row, and past four playlists the last card is the way to all of them.
+                // New, Liked and Downloaded lead the grid at card size, like
+                // every other card; then five playlists, three to a row, and
+                // past five the sixth card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
+                    add { NewPlaylistCard(signedIn) { naming = true } }
+                    add { LikedCard(liked.size, nav.liked) }
                     add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
                     top.forEach { row -> add { PlaylistCard(row) } }
                     if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
