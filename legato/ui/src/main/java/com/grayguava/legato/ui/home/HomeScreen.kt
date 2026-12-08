@@ -166,7 +166,6 @@ public fun HomeScreen(
     }
 
     val updatePhase by com.grayguava.legato.ui.update.UpdateStore.phase.collectAsState()
-    val updateWaiting by com.grayguava.legato.ui.update.UpdateStore.waiting.collectAsState()
     val updateSettings by AppSettings.updates.collectAsState()
     // The one offer Home makes: a newer release whose Later wasn't tapped.
     val updateOffer = (updatePhase as? com.grayguava.legato.ui.update.UpdatePhase.Available)?.takeIf {
@@ -229,7 +228,7 @@ public fun HomeScreen(
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
-                        com.grayguava.legato.ui.components.AccountButton(onOpenSettings, badge = updateWaiting)
+                        com.grayguava.legato.ui.components.AccountButton(onOpenSettings)
                     }
                 }
             }

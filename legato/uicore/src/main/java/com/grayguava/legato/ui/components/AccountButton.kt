@@ -1,7 +1,5 @@
 package com.grayguava.legato.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -27,15 +25,13 @@ public val AccountButtonInset: Dp = 5.7.dp
 
 /**
  * The button at the top of a tab's page that opens Settings: the account's
- * photo when signed in, a cog otherwise, with the dot for an update waiting.
+ * photo when signed in, a grey filled person-in-circle otherwise.
  */
 @Composable
 public fun AccountButton(
     onClick: () -> Unit,
     /** Inside a glass pill of its own (with other buttons beside it): no glass of its own. */
     plain: Boolean = false,
-    /** A newer release is out: a dot on the button's top corner. */
-    badge: Boolean = false,
 ) {
     val account by AccountStore.display.collectAsState()
     if (plain) {
@@ -46,29 +42,16 @@ public fun AccountButton(
             ) {
                 val photo = account?.thumbnailUrl
                 if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-                else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonGlyph))
+                else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.8f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (badge) UpdateDot(Modifier.align(Alignment.TopEnd))
         }
         return
     }
     Box(Modifier.size(AccountButtonSize)) {
-        GlassIconButton(SfIcons.Settings, "Settings", onClick, size = AccountButtonSize) {
+        GlassIconButton(SfIcons.Account, "Settings", onClick, size = AccountButtonSize) {
             val photo = account?.thumbnailUrl
             if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-            else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonGlyph))
+            else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.8f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (badge) UpdateDot(Modifier.align(Alignment.TopEnd))
     }
-}
-
-/** The small dot that says an update is waiting, ringed in the page's own colour so it reads on glass. */
-@Composable
-private fun UpdateDot(modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(10.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .border(1.5.dp, MaterialTheme.colorScheme.background, CircleShape),
-    )
 }
