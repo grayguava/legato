@@ -337,8 +337,54 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                 }
             }
         }
-        // New and Liked lead the grid; then the top playlists, two to a row.
+        // New and Liked lead the grid; then the top playlists, three to a row.
         item(key = "playlists-grid") {
+            if (library.playlistsAsList) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    PlaylistRowShell(
+                        "New playlist",
+                        if (signedIn) "Saved to YouTube Music" else "On this phone",
+                        { naming = true },
+                        null,
+                    ) {
+                        Box(
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(SfIcons.ThinPlus, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    PlaylistRowShell(
+                        "Liked Music",
+                        if (liked.isEmpty()) "Auto playlist" else "Auto playlist · ${liked.size} songs",
+                        nav.liked,
+                        null,
+                    ) {
+                        LikedCover(Modifier.fillMaxSize())
+                    }
+                    PlaylistRowShell(
+                        "Downloaded songs",
+                        if (downloadedCount == 0) "On this phone" else "On this phone · $downloadedCount songs",
+                        { nav.downloads() },
+                        null,
+                    ) {
+                        DownloadedCover()
+                    }
+                    top.forEach { row -> PlaylistListRow(row) }
+                    if (showAll) {
+                        PlaylistRowShell("All playlists", "${others.size} playlists", { nav.allPlaylists() }, null) {
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    Brush.linearGradient(listOf(Color(0xFF76767E), Color(0xFF35353A))),
+                                ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(SfIcons.ChevronForward, null, Modifier.size(24.dp), tint = Color.White)
+                            }
+                        }
+                    }
+                }
+            } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
@@ -348,23 +394,24 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         Box(Modifier.fillMaxWidth(0.9f)) { LikedCard(liked.size, nav.liked) }
                     }
                 }
-                // Downloaded songs lead the playlists; then the top ones, two to a
+                // Downloaded songs lead the playlists; then the top ones, three to a
                 // row, and past four playlists the last card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
                     top.forEach { row -> add { PlaylistCard(row) } }
                     if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
                 }
-                cards.chunked(2).forEach { pair ->
+                cards.chunked(3).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { card ->
                             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                                 Box(Modifier.fillMaxWidth(0.9f)) { card() }
                             }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        if (pair.size < 3) Spacer(Modifier.weight((3 - pair.size).toFloat()))
                     }
                 }
+            }
             }
         }
     } }
@@ -390,7 +437,7 @@ private enum class PlaylistOrder(val label: String) {
     }
 }
 
-/** Every playlist, two to a row, from "See all" on Library. */
+/** Every playlist, three to a row (or as rows, if listed), from "See all" on Library. */
 @Composable
 public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, onBack: () -> Unit) {
     val pinned = AppSettings.ui.collectAsState().value.pinnedPlaylists
@@ -399,6 +446,9 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
     val view = LocalView.current
     val sortAnchor = remember { MenuAnchor() }
     val rows = rememberPlaylistRows(nav)
+    val library by AppSettings.library.collectAsState()
+    val asList = library.playlistsAsList
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val shown = remember(rows, order, pinned) {
         val pool = rows.withoutLiked()
         val top = pool.filter { it.pin in pinned }
@@ -408,10 +458,15 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
     // Behind it all, the cover of the first playlist in view, blurred across the top and running
     // down into its colour; as the page scrolls, both follow the playlists on screen.
     val byKey = remember(shown) { shown.associateBy { it.key } }
-    val coverUrl by remember(byKey) {
+    val coverUrl by remember(byKey, asList) {
         androidx.compose.runtime.derivedStateOf {
-            gridState.layoutInfo.visibleItemsInfo.firstNotNullOfOrNull { item ->
-                byKey[item.key]?.let { it.url ?: it.local?.songs?.firstOrNull()?.thumbnailUrl }
+            val visibleKeys = if (asList) {
+                listState.layoutInfo.visibleItemsInfo.map { it.key }
+            } else {
+                gridState.layoutInfo.visibleItemsInfo.map { it.key }
+            }
+            visibleKeys.firstNotNullOfOrNull { key ->
+                byKey[key]?.let { it.url ?: it.local?.songs?.firstOrNull()?.thumbnailUrl }
             }?.artworkAt(CARD_ART_PX)
         }
     }
@@ -432,6 +487,18 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
             )
         }
     }
+    // Sorting and the account in one glass pill, as on Library.
+    val headerActions: @Composable () -> Unit = {
+        Row(
+            Modifier.height(54.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.menuAnchor(sortAnchor, view)) {
+                IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort playlists") }
+            }
+            com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true)
+        }
+    }
     com.grayguava.legato.ui.components.GlassBackground(
         background = {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to accent, 0.6f to accent,
@@ -439,30 +506,32 @@ public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, on
             coverUrl?.let { CoverWash(it, accent, Modifier.fillMaxWidth().height(440.dp)) }
         },
     ) {
+    if (asList) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        ) {
+            item(key = "header") {
+                PageHeader("Playlists", onBack = onBack, actions = headerActions)
+            }
+            items(shown.size, key = { shown[it].key }) { i -> PlaylistListRow(shown[i]) }
+        }
+    } else {
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         state = gridState,
-        // Two cards to a row, one playlist to a card.
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+        // Three cards to a row, one playlist to a card.
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
     ) {
         item(key = "header", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            PageHeader("Playlists", onBack = onBack, actions = {
-                // Sorting and the account in one glass pill, as on Library.
-                Row(
-                    Modifier.height(54.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.menuAnchor(sortAnchor, view)) {
-                        IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort playlists") }
-                    }
-                    com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true)
-                }
-            })
+            PageHeader("Playlists", onBack = onBack, actions = headerActions)
         }
         items(shown.size, key = { shown[it].key }) { i -> PlaylistCard(shown[i], Modifier.animateItem()) }
+    }
     }
     }
 }
@@ -610,6 +679,59 @@ private fun PlaylistCard(row: LibraryPlaylistRow, modifier: Modifier = Modifier)
                 Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
             }
         }
+    }
+}
+
+/** One playlist as a row, for when playlists are listed instead of carded. */
+@Composable
+private fun PlaylistListRow(row: LibraryPlaylistRow) {
+    PinnableRow(row.pin, Modifier.fillMaxWidth()) { onLongClick ->
+        PlaylistRowShell(
+            row.title,
+            if (row.local != null) "${row.source} · ${row.subtitle}" else row.subtitle,
+            row.onClick,
+            onLongClick,
+        ) {
+            if (row.local != null && row.url == null) {
+                com.grayguava.legato.ui.components.PlaylistCover(
+                    row.title, row.local.songs.map { it.thumbnailUrl },
+                    Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false,
+                )
+            } else {
+                Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
+            }
+        }
+    }
+}
+
+/** A thumbnail, a name and its line, then a chevron: the list form of [LibraryCard]. */
+@Composable
+private fun PlaylistRowShell(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    thumb: @Composable () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .then(Modifier.menuClickable(onClick = onClick, onLongClick = onLongClick))
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))) { thumb() }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                subtitle, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(SfIcons.ChevronForward, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
