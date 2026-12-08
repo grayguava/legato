@@ -372,6 +372,8 @@ public data class LibrarySettings(
      * are this phone's own list, as they were.
      */
     val syncLikes: Boolean = false,
+    /** Playlists as rows instead of cover cards, on Library and in All playlists. */
+    val playlistsAsList: Boolean = false,
 )
 
 /**
