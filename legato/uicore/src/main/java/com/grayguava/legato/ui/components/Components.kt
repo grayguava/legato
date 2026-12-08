@@ -373,28 +373,17 @@ public fun SongListItem(
 
 /**
  * The song's download state in its row, left of the menu button: a done mark
- * when kept, a progress ring while fetching (tap to pause, tap again to
- * resume). Nothing when it was never asked for or its fetch failed, so
- * untouched rows look exactly as they did.
+ * when kept, a progress ring while fetching. Pausing and resuming happen
+ * from the playlist's download button, not from the row. Nothing when it
+ * was never asked for or its fetch failed, so untouched rows look exactly
+ * as they did.
  */
 @Composable
 private fun DownloadMark(videoId: String) {
     val entry by Downloads.entryFlow(videoId).collectAsState(initial = null)
     val e = entry ?: return
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val toggle: (() -> Unit)? = when (e.state) {
-        DownloadState.QUEUED, DownloadState.DOWNLOADING -> ({ Downloads.pause(context, videoId) })
-        DownloadState.PAUSED -> ({ Downloads.resume(context, videoId) })
-        else -> null
-    }
     Box(
-        Modifier.size(40.dp)
-            .then(
-                if (toggle != null) Modifier
-                    .semantics { contentDescription = if (e.state == DownloadState.PAUSED) "Resume download" else "Pause download" }
-                    .clickable(onClick = toggle)
-                else Modifier,
-            ),
+        Modifier.size(40.dp),
         contentAlignment = Alignment.Center,
     ) {
         when (e.state) {

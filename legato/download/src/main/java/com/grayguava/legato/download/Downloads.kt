@@ -191,6 +191,16 @@ public object Downloads {
         enqueueWork(context, entry.videoId, replace = true)
     }
 
+    /** Holds every listed fetch where it stands, as a playlist's button asks. */
+    public fun pauseAll(context: Context, videoIds: Collection<String>) {
+        videoIds.forEach { pause(context, it) }
+    }
+
+    /** Picks every held listed fetch back up, as a playlist's button asks. */
+    public fun resumeAll(context: Context, videoIds: Collection<String>) {
+        videoIds.forEach { resume(context, it) }
+    }
+
     /** Forgets several downloads at once, as removing a whole list asks. */
     public fun removeAll(context: Context, videoIds: Collection<String>) {
         videoIds.forEach { remove(context, it) }

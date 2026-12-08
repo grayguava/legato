@@ -620,10 +620,10 @@ public fun SongActionsMenu(
             onDownload = onDismiss
         }
         download?.state == DownloadState.PAUSED -> {
-            downloadLabel = "Resume download"
+            downloadLabel = "Paused ${(download.progress * 100).roundToInt()}%"
             downloadIcon = SfIcons.Download
             downloadTint = null
-            onDownload = { onDismiss(); Downloads.resume(context, song.videoId) }
+            onDownload = onDismiss
         }
         download?.state == DownloadState.FAILED -> {
             downloadLabel = "Download again"

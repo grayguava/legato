@@ -68,9 +68,6 @@ internal fun DownloadsPage() {
                             DownloadState.FAILED -> {
                                 { Downloads.enqueue(context, Song(entry.videoId, entry.title, entry.artist, null)) }
                             }
-                            DownloadState.PAUSED -> {
-                                { Downloads.resume(context, entry.videoId) }
-                            }
                             else -> null
                         },
                         trailing = {

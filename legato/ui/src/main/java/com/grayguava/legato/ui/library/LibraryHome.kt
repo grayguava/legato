@@ -1113,6 +1113,15 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     }
                     val allDownloaded = downloadSongs.isNotEmpty() && downloadKept == downloadSongs.size
                     val downloadFraction = if (downloadSongs.isEmpty()) 0f else downloadKept / downloadSongs.size.toFloat()
+                    val downloadingIds = downloadSongs.mapNotNull {
+                        downloadEntries[it.videoId]?.takeIf { e ->
+                            e.state == com.grayguava.legato.download.DownloadState.QUEUED ||
+                                e.state == com.grayguava.legato.download.DownloadState.DOWNLOADING
+                        }?.videoId
+                    }
+                    val pausedIds = downloadSongs.mapNotNull {
+                        downloadEntries[it.videoId]?.takeIf { it.state == com.grayguava.legato.download.DownloadState.PAUSED }?.videoId
+                    }
                     val downloadContext = androidx.compose.ui.platform.LocalContext.current
                     com.grayguava.legato.ui.browse.ListPlayRow(shown.isNotEmpty(), false,
                         onPlay = { actions.playAll(shown, 0, false, playlist.name) },
@@ -1121,11 +1130,14 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         onSave = null,
                         onShare = share,
                         downloadFraction = downloadFraction,
+                        downloadsActive = downloadingIds.isNotEmpty(),
+                        downloadsPaused = pausedIds.isNotEmpty(),
                         onDownloadAll = if (downloadSongs.isEmpty()) null else ({
-                            if (allDownloaded) {
-                                com.grayguava.legato.download.Downloads.removeAll(downloadContext, downloadSongs.map { it.videoId })
-                            } else {
-                                com.grayguava.legato.download.Downloads.enqueueAll(downloadContext, downloadSongs)
+                            when {
+                                allDownloaded -> com.grayguava.legato.download.Downloads.removeAll(downloadContext, downloadSongs.map { it.videoId })
+                                downloadingIds.isNotEmpty() -> com.grayguava.legato.download.Downloads.pauseAll(downloadContext, downloadingIds)
+                                pausedIds.isNotEmpty() -> com.grayguava.legato.download.Downloads.resumeAll(downloadContext, pausedIds)
+                                else -> com.grayguava.legato.download.Downloads.enqueueAll(downloadContext, downloadSongs)
                             }
                         }),
                         onAddSongs = { if (adding) search.close() else search.openAdd() },
