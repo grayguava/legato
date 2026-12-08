@@ -183,17 +183,28 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                 }
                 when {
                     !granted -> item {
-                        MessageState(
-                            Icons.Rounded.Folder,
-                            "Play music saved on your phone",
-                            Modifier.padding(top = 32.dp),
-                            message = "Legato needs permission to read audio files. Nothing leaves your device.",
-                            action = { Button(onClick = { launcher.launch(audioPermission) }) { Text("Allow access") } },
-                        )
+                        Column(
+                            Modifier.fillMaxWidth().padding(top = 32.dp, start = 24.dp, end = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                "Legato needs permission to read audio files. Nothing leaves your device.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Button(onClick = { launcher.launch(audioPermission) }, modifier = Modifier.padding(top = 16.dp)) { Text("Allow access") }
+                        }
                     }
                     songs == null -> items(8) { SongRowPlaceholder() }
                     songs.isNullOrEmpty() -> item {
-                        MessageState(Icons.Rounded.Folder, "No music found", Modifier.padding(top = 32.dp), message = "Android hasn't indexed any audio on this phone yet. Songs appear here once it has.")
+                        Text(
+                            "Android hasn't indexed any audio on this phone yet. Songs appear here once it has.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 32.dp, start = 24.dp, end = 24.dp),
+                        )
                     }
                     else -> itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
                         SongListItem(
@@ -269,11 +280,12 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                 }
                 if (list.isEmpty()) {
                     item {
-                        MessageState(
-                            Icons.Rounded.Download,
-                            "Nothing cached yet",
-                            Modifier.padding(top = 32.dp),
-                            message = "Songs are kept here as they play, up to the cache limit in Settings.",
+                        Text(
+                            "Songs are kept here as they play, up to the cache limit in Settings.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 32.dp, start = 24.dp, end = 24.dp),
                         )
                     }
                 }
@@ -422,11 +434,12 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 }
                 if (songs.isEmpty()) {
                     item {
-                        MessageState(
-                            Icons.Rounded.Download,
-                            "Nothing downloaded yet",
-                            Modifier.padding(top = 32.dp),
-                            message = "Keep a song from its menu, or download a whole playlist from its page.",
+                        Text(
+                            "Keep a song from its menu, or download a whole playlist from its page.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 32.dp, start = 24.dp, end = 24.dp),
                         )
                     }
                 }

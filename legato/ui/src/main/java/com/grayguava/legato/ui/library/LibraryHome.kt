@@ -1151,13 +1151,27 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         }
         if (songs.isEmpty()) {
             item {
-                MessageState(Icons.AutoMirrored.Rounded.QueueMusic, "Nothing here yet", Modifier.padding(top = 32.dp), message = "Add songs here, or use Add to playlist in any song's menu.")
+                Text(
+                    "Add songs here, or use Add to playlist in any song's menu.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 32.dp, start = 24.dp, end = 24.dp),
+                )
             }
             return@LazyColumn
         }
         // Keyed by the song (and which copy of it), not its place, so a row taken out pops
         // alone and the rows below slide up rather than every row after it being redrawn.
-        if (shown.isEmpty()) item { Text("No matching songs", Modifier.padding(24.dp)) }
+        if (shown.isEmpty()) item {
+            Text(
+                "No matching songs",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 32.dp, start = 24.dp, end = 24.dp),
+            )
+        }
         val keys = songKeys(songs)
         itemsIndexed(shown, key = { i, _ -> keys[matching[i]] }) { i, song ->
             SongListItem(
