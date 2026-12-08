@@ -73,8 +73,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -603,31 +611,74 @@ private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
 }
 
 /**
- * The Downloaded songs cover, on the card and on its page alike: one big
- * faint arrow-down-in-circle, three-fifths of the cover wide and centred,
- * on an orange-pink wash.
+ * The Downloaded songs cover, on the card and on its page alike: a white
+ * arrow dropping onto two stacked bars, evenly spaced, on an orange-pink
+ * wash. Drawn in a 400-unit space, like the other covers here.
  */
 @Composable
 internal fun DownloadedCover() {
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.linearGradient(
-                    listOf(Color(0xFFFFB25E), Color(0xFFFF7A59), Color(0xFFF74D7E), Color(0xFFE63A8F)),
-                ),
+    Canvas(Modifier.fillMaxSize()) {
+        val u = size.minDimension / 400f
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color(0xFFF74D7E), Color(0xFFFF7A59), Color(0xFFFFB25E)),
+                start = Offset(size.width, 0f), end = Offset(0f, size.height),
             ),
         )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)),
+        val arrow = Path().apply {
+            moveTo(200f * u, 76f * u); lineTo(200f * u, 180f * u)
+            moveTo(146f * u, 134f * u); lineTo(200f * u, 188f * u); lineTo(254f * u, 134f * u)
+        }
+        drawPath(arrow, Color.White, style = Stroke(width = 18f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawRoundRect(Color.White.copy(alpha = 0.75f), topLeft = Offset(100f * u, 225f * u), size = Size(200f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
+        drawRoundRect(Color.White, topLeft = Offset(72f * u, 291f * u), size = Size(256f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
+    }
+}
+
+/** The Recents cover: a vinyl with an amber arrow coming back over the top. */
+@Composable
+internal fun RecentsCover() {
+    Canvas(Modifier.fillMaxSize()) {
+        val u = size.minDimension / 400f
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF57402A), Color(0xFF2C1F12))))
+        val centre = Offset(200f * u, 212f * u)
+        drawCircle(Color(0xFF17100A), radius = 132f * u, center = centre)
+        listOf(112f, 92f, 72f).forEach { r ->
+            drawCircle(Color.White.copy(alpha = 0.14f), radius = r * u, center = centre, style = Stroke(width = 4f * u))
+        }
+        drawCircle(Color(0xFFF59E0B), radius = 44f * u, center = centre)
+        drawCircle(Color(0xFF2C1F12), radius = 8f * u, center = centre)
+        val amber = Color(0xFFFDE68A)
+        drawArc(
+            color = amber, startAngle = -147.4f, sweepAngle = 114.8f, useCenter = false,
+            topLeft = Offset(62f * u, 74f * u), size = Size(276f * u, 276f * u),
+            style = Stroke(width = 12f * u, cap = StrokeCap.Round),
+        )
+        val head = Path().apply {
+            moveTo(316f * u, 104f * u); lineTo(316f * u, 144f * u); lineTo(276f * u, 144f * u)
+        }
+        drawPath(head, amber, style = Stroke(width = 12f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** The Cached songs cover: three stacked bars fading in, on a teal wash. */
+@Composable
+internal fun CachedCover() {
+    Canvas(Modifier.fillMaxSize()) {
+        val u = size.minDimension / 400f
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color(0xFF2DD4BF), Color(0xFF0D9488), Color(0xFF04332E)),
+                start = Offset.Zero, end = Offset(size.width, size.height),
             ),
         )
-        Icon(
-            SfIcons.ArrowDownCircle,
-            null,
-            Modifier.size(maxWidth * 0.6f),
-            tint = Color.White,
-        )
+        listOf(140f to 0.4f, 186f to 0.65f, 232f to 1f).forEach { (y, alpha) ->
+            drawRoundRect(
+                Color.White.copy(alpha = alpha),
+                topLeft = Offset(104f * u, y * u), size = Size(192f * u, 30f * u),
+                cornerRadius = CornerRadius(15f * u),
+            )
+        }
     }
 }
 

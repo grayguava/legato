@@ -186,8 +186,9 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
 }
 
 /**
- * The tracks the song cache is holding: what plays with no connection, kept
- * for instant replays while the limit in Settings lets them stay.
+ * The tracks the song cache is holding, as a playlist of their own: what
+ * plays with no connection, kept for instant replays while the limit in
+ * Settings lets them stay.
  */
 @Composable
 public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
@@ -198,41 +199,69 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
         tracks = runCatching { withContext(Dispatchers.IO) { AudioCache.tracks(context) } }.getOrDefault(emptyList())
     }
     val list = remember(tracks) { tracks.orEmpty().map { it.song } }
-    LazyColumn(contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        item { PageHeader("Cached songs", onBack = onBack) }
-        if (list.isEmpty()) {
-            item {
-                MessageState(
-                    Icons.Rounded.Download,
-                    "Nothing cached yet",
-                    Modifier.padding(top = 32.dp),
-                    message = "Songs are kept here as they play, up to the cache limit in Settings.",
-                )
+    val search = remember { com.grayguava.legato.ui.browse.PlaylistSearch() }
+    val query = search.query
+    val searching = search.open
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(searching) { if (searching) listState.animateScrollToItem(0) }
+    val shown = remember(list, query) {
+        val q = query.trim()
+        if (q.isEmpty()) list else list.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+    }
+    GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
+        CollapsingBar("Cached songs", listState, onBack, forceCollapsed = searching, artworkBehind = false)
+    }) {
+        // The cover is drawn, so the wash tints from its own teal.
+        val background = MaterialTheme.colorScheme.background
+        val tint by androidx.compose.animation.animateColorAsState(
+            androidx.compose.ui.graphics.lerp(background, androidx.compose.ui.graphics.Color(0xFF0D9488), 0.24f),
+            androidx.compose.animation.core.tween(800), label = "cachedAccent",
+        )
+        val band = rememberRubberBand()
+        GlassBackground(
+            background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
+        ) {
+            LazyColumn(state = listState, contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                item(key = "header") {
+                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlaylistHeading("Cached songs", "On this phone", null, list, cover = {
+                            CachedCover()
+                        })
+                        ListPlayRow(
+                            enabled = shown.isNotEmpty(), saved = false,
+                            onPlay = { actions.playAll(shown, 0, false, "Cached songs") },
+                            onShuffle = { actions.playAll(shown, 0, true, "Cached songs") },
+                            onSmartShuffle = { actions.smartShuffle(shown, "Cached songs") },
+                            onSave = null,
+                            searching = searching,
+                            onSearch = { if (searching) search.close() else search.openFilter() },
+                            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                        )
+                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
+                }
+                if (list.isEmpty()) {
+                    item {
+                        MessageState(
+                            Icons.Rounded.Download,
+                            "Nothing cached yet",
+                            Modifier.padding(top = 32.dp),
+                            message = "Songs are kept here as they play, up to the cache limit in Settings.",
+                        )
+                    }
+                }
+                itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
+                    SongListItem(
+                        song = song,
+                        onClick = { actions.playAll(shown, i, false, "Cached songs") },
+                        isCurrent = song.videoId == actions.currentVideoId,
+                        isPlaying = actions.isPlaying,
+                        onPlayNext = { actions.playNext(song) },
+                        onAddToQueue = { actions.addToQueue(song) },
+                    )
+                }
             }
-            return@LazyColumn
-        }
-        item {
-            Text(
-                "${list.size} songs kept on this phone",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            )
-            PlayButtons(
-                onPlay = { actions.playAll(list, 0, false, "Cached songs") },
-                onShuffle = { actions.playAll(list, 0, true, "Cached songs") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-        itemsIndexed(list, key = { _, s -> s.videoId }) { i, song ->
-            SongListItem(
-                song = song,
-                onClick = { actions.playAll(list, i, false, "Cached songs") },
-                isCurrent = song.videoId == actions.currentVideoId,
-                isPlaying = actions.isPlaying,
-                onPlayNext = { actions.playNext(song) },
-                onAddToQueue = { actions.addToQueue(song) },
-            )
         }
     }
 }
