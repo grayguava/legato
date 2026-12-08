@@ -612,7 +612,7 @@ private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
 
 /**
  * The Downloaded songs cover, on the card and on its page alike: a white
- * arrow dropping onto two stacked bars, evenly spaced, on an orange-pink
+ * arrow dropping onto a single bar, the pair centred, on an orange-pink
  * wash. Drawn in a 400-unit space, like the other covers here.
  */
 @Composable
@@ -626,12 +626,11 @@ internal fun DownloadedCover() {
             ),
         )
         val arrow = Path().apply {
-            moveTo(200f * u, 76f * u); lineTo(200f * u, 180f * u)
-            moveTo(146f * u, 134f * u); lineTo(200f * u, 188f * u); lineTo(254f * u, 134f * u)
+            moveTo(200f * u, 111f * u); lineTo(200f * u, 215f * u)
+            moveTo(146f * u, 169f * u); lineTo(200f * u, 223f * u); lineTo(254f * u, 169f * u)
         }
         drawPath(arrow, Color.White, style = Stroke(width = 18f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawRoundRect(Color.White.copy(alpha = 0.75f), topLeft = Offset(100f * u, 225f * u), size = Size(200f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
-        drawRoundRect(Color.White, topLeft = Offset(72f * u, 291f * u), size = Size(256f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
+        drawRoundRect(Color.White.copy(alpha = 0.75f), topLeft = Offset(100f * u, 260f * u), size = Size(200f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
     }
 }
 
