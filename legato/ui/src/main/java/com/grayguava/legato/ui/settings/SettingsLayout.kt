@@ -127,7 +127,7 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "library", "Home and Library", "Tabs, artist pages and what's hidden", SfIcons.Library,
         listOf(
-            "Home and tabs" to listOf("Wide-screen layout", "Playlists as list"),
+            "Home and tabs" to listOf("Wide-screen layout"),
             "What's hidden" to listOf("Hide explicit content", "Hidden songs and artists"),
         ),
     ),

@@ -27,13 +27,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.grayguava.legato.settings.AppSettings
 import androidx.compose.foundation.lazy.LazyColumn
@@ -62,7 +62,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,6 +70,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +91,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -299,33 +301,45 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         item {
-            PageHeader("Library", inlineTitle = true, actions = {
-                // The account in one glass pill, sized from the same constants as
-                // the bare button the other tabs use.
+            // The account sits alone in the top row; "Library" follows below
+            // it, the way BitChord draws its title, with a hairline after.
+            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp)) {
                 Row(
-                    Modifier
-                        .height(com.grayguava.legato.ui.components.AccountButtonSize)
-                        .glass(androidx.compose.foundation.shape.CircleShape)
-                        .padding(horizontal = com.grayguava.legato.ui.components.AccountButtonInset),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true, badge = updateWaiting)
-                }
-            })
-        }
-        item {
-            // Replay alone up here now: Cached songs and On this phone
-            // live with the playlists below, as cards of their own.
-            Column {
-                Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                        CollectionCell(SfIcons.ThinRepeat, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
+                    Box(Modifier.weight(1f))
+                    Row(
+                        Modifier
+                            .height(com.grayguava.legato.ui.components.AccountButtonSize)
+                            .glass(androidx.compose.foundation.shape.CircleShape)
+                            .padding(horizontal = com.grayguava.legato.ui.components.AccountButtonInset),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true, badge = updateWaiting)
                     }
                 }
-                // A separate hairline under the grid, evenly spaced from it and from the title below.
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(thickness = 0.5.dp)
+                Text(
+                    "Library",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                )
+                InsetHairline()
             }
+        }
+        item {
+            // The page's own destinations, as plain icon rows: no covers,
+            // no album art, just the glyph and the name.
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                DestinationRow(SfIcons.ThinRepeat, "Replay", "Your top songs", nav.replay)
+                DestinationRow(SfIcons.ThinFolder, "On this phone", if (localCount == 0) "Local files" else "Local files · $localCount songs", nav.local)
+                if (library.showCachedSongs) {
+                    DestinationRow(SfIcons.Storage, "Cached songs", if (cachedSongsCount == 0) "On this phone" else "On this phone · $cachedSongsCount songs", nav.cached)
+                }
+                DestinationRow(SfIcons.Download, "Downloaded songs", if (downloadedCount == 0) "On this phone" else "On this phone · $downloadedCount songs", nav.downloads)
+            }
+            InsetHairline()
         }
         item(key = "playlist-header") {
             Row(
@@ -342,6 +356,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
                     }
                 }
+                PlaylistLayoutToggle(library.playlistsAsList)
             }
         }
         // New and Liked lead the grid; then the top playlists, three to a row.
@@ -369,32 +384,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     ) {
                         LikedCover(Modifier.fillMaxSize())
                     }
-                    PlaylistRowShell(
-                        "Downloaded songs",
-                        if (downloadedCount == 0) "On this phone" else "On this phone · $downloadedCount songs",
-                        { nav.downloads() },
-                        null,
-                    ) {
-                        DownloadedCover()
-                    }
-                    if (library.showCachedSongs) {
-                        PlaylistRowShell(
-                            "Cached songs",
-                            if (cachedSongsCount == 0) "On this phone" else "On this phone · $cachedSongsCount songs",
-                            { nav.cached() },
-                            null,
-                        ) {
-                            CachedCover()
-                        }
-                    }
-                    PlaylistRowShell(
-                        "On this phone",
-                        if (localCount == 0) "Local files" else "Local files · $localCount songs",
-                        { nav.local() },
-                        null,
-                    ) {
-                        OnThisPhoneCover()
-                    }
                     top.forEach { row -> PlaylistListRow(row) }
                     if (showAll) {
                         PlaylistRowShell("All playlists", "${others.size} playlists", { nav.allPlaylists() }, null) {
@@ -411,16 +400,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                 }
             } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // New, Liked and Downloaded lead the grid at card size, like
-                // every other card; Cached and On this phone follow as cards
-                // of their own, then five playlists, three to a row, and past
-                // five the sixth card is the way to all of them.
+                // New and Liked lead the grid at card size, like every other
+                // card; then five playlists, three to a row, and past five
+                // the sixth card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { NewPlaylistCard(signedIn) { naming = true } }
                     add { LikedCard(liked.size, nav.liked) }
-                    add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
-                    if (library.showCachedSongs) add { CachedSongsCard(cachedSongsCount) { nav.cached() } }
-                    add { OnThisPhoneCard(localCount) { nav.local() } }
                     top.forEach { row -> add { PlaylistCard(row) } }
                     if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
                 }
@@ -811,34 +796,75 @@ private fun PlaylistRowShell(
     }
 }
 
-/** One centred cell of the collections grid: icon over its name and line. No fill. */
+/** A hairline stopped short of both edges, under a heading or a run of rows. */
 @Composable
-private fun CollectionCell(icon: ImageVector, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.fillMaxHeight().pressable(onClick = onClick).padding(horizontal = 12.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+private fun InsetHairline() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+    )
+}
+
+/** One of the page's own destinations: SF glyph, name, line, chevron. No cover. */
+@Composable
+private fun DestinationRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(
-            title,
-            Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(SfIcons.ChevronForward, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
+
+/** Cards or rows, chosen here instead of in Settings: two glyphs in one pill. */
+@Composable
+private fun PlaylistLayoutToggle(asList: Boolean) {
+    val options = listOf(false to SfIcons.Grid, true to SfIcons.DragHandle)
+    Row(
+        Modifier
+            .padding(start = 8.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(4.dp)
+            .selectableGroup(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEach { (value, icon) ->
+            val selected = value == asList
+            Box(
+                Modifier
+                    .size(width = 40.dp, height = 32.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (selected) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent)
+                    .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                        AppSettings.updateLibrary { it.copy(playlistsAsList = value) }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    if (value) "Playlists as list" else "Playlists as cards",
+                    Modifier.size(18.dp),
+                    tint = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 
 /** [content] with a long press that offers to pin playlist [pin] to the top of Library, or unpin it. */
 @Composable

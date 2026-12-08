@@ -951,15 +951,6 @@ private fun settingsSections(
                         icon = SfIcons.Tablet,
                     )
                 },
-                Entry("Playlists as list", "playlists layout list rows cards grid library view") {
-                    ToggleRow(
-                        "Playlists as list",
-                        lib.playlistsAsList,
-                        { v -> AppSettings.updateLibrary { it.copy(playlistsAsList = v) } },
-                        summary = "Show playlists as rows instead of cover cards, on Library and in All playlists",
-                        icon = SfIcons.Library,
-                    )
-                },
             ),
         ),
         Section(
