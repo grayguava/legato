@@ -239,11 +239,12 @@ private fun Typing(
         if (query.isBlank()) {
             if (recent.isEmpty()) {
                 item {
-                    MessageState(
-                        Icons.Filled.Search,
-                        "Find something to play",
-                        message = "Search for a song, artist, album or playlist.",
-                        modifier = Modifier.padding(top = 48.dp),
+                    Text(
+                        "Search from millions of songs on YouTube",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 48.dp, start = 24.dp, end = 24.dp),
                     )
                 }
             } else {
