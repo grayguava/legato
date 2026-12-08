@@ -237,6 +237,8 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val liked by LibraryStore.liked.collectAsState()
     val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
     val downloadedCount = downloadEntries.values.count { it.state == com.grayguava.legato.download.DownloadState.DONE }
+    val historyRecords by History.records.collectAsState()
+    val recentsCount = remember(historyRecords) { historyRecords.map { it.videoId }.distinct().size }
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
@@ -304,23 +306,15 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             })
         }
         item {
-            // The collections as a centred 2x2 grid, inset from the edges: hairlines inside only.
+            // The collections as one centred row, inset from the edges: a
+            // hairline down the middle. Recents and Cached songs live with
+            // the playlists below, as cards of their own.
             Column {
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                         CollectionCell(SfIcons.ThinRepeat, "Replay", "Your top songs", Modifier.weight(1f)) { nav.replay() }
                         VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
-                        CollectionCell(SfIcons.ThinHistory, "Recents", "Recently played", Modifier.weight(1f)) { nav.history() }
-                    }
-                    HorizontalDivider(thickness = 0.5.dp)
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                         CollectionCell(SfIcons.ThinFolder, "On this phone", "Local files", Modifier.weight(1f)) { nav.local() }
-                        if (library.showCachedSongs) {
-                            VerticalDivider(Modifier.fillMaxHeight(), thickness = 0.5.dp)
-                            CollectionCell(SfIcons.ThinExternalDrive, "Cached songs", if (cachedSongsCount == 0) "Nothing kept yet" else "$cachedSongsCount songs kept", Modifier.weight(1f)) { nav.cached() }
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                        }
                     }
                 }
                 // A separate hairline under the grid, evenly spaced from it and from the title below.
@@ -378,6 +372,24 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     ) {
                         DownloadedCover()
                     }
+                    if (library.showCachedSongs) {
+                        PlaylistRowShell(
+                            "Cached songs",
+                            if (cachedSongsCount == 0) "On this phone" else "On this phone · $cachedSongsCount songs",
+                            { nav.cached() },
+                            null,
+                        ) {
+                            CachedCover()
+                        }
+                    }
+                    PlaylistRowShell(
+                        "Recents",
+                        if (recentsCount == 0) "Recently played" else "Recently played · $recentsCount songs",
+                        { nav.history() },
+                        null,
+                    ) {
+                        RecentsCover()
+                    }
                     top.forEach { row -> PlaylistListRow(row) }
                     if (showAll) {
                         PlaylistRowShell("All playlists", "${others.size} playlists", { nav.allPlaylists() }, null) {
@@ -395,12 +407,15 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // New, Liked and Downloaded lead the grid at card size, like
-                // every other card; then five playlists, three to a row, and
-                // past five the sixth card is the way to all of them.
+                // every other card; Cached and Recents follow as cards of
+                // their own, then five playlists, three to a row, and past
+                // five the sixth card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { NewPlaylistCard(signedIn) { naming = true } }
                     add { LikedCard(liked.size, nav.liked) }
                     add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
+                    if (library.showCachedSongs) add { CachedSongsCard(cachedSongsCount) { nav.cached() } }
+                    add { RecentsCard(recentsCount) { nav.history() } }
                     top.forEach { row -> add { PlaylistCard(row) } }
                     if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
                 }
@@ -607,6 +622,30 @@ private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
         onClick,
     ) {
         DownloadedCover()
+    }
+}
+
+/** Cached songs as a card, wearing its teal stacked bars. */
+@Composable
+private fun CachedSongsCard(count: Int, onClick: () -> Unit) {
+    LibraryCard(
+        "Cached songs",
+        if (count == 0) "On this phone" else "On this phone · $count songs",
+        onClick,
+    ) {
+        CachedCover()
+    }
+}
+
+/** Recents as a card, wearing its sepia vinyl. */
+@Composable
+private fun RecentsCard(count: Int, onClick: () -> Unit) {
+    LibraryCard(
+        "Recents",
+        if (count == 0) "Recently played" else "Recently played · $count songs",
+        onClick,
+    ) {
+        RecentsCover()
     }
 }
 
