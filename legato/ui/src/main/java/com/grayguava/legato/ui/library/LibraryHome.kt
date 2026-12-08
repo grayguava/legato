@@ -196,8 +196,8 @@ internal object LibraryPins {
 
 private const val YT_PLAYLISTS = "library:ytPlaylists"
 
-/** Covers and the icon tiles all sit on this square, ten percent up from 48. */
-private val CARD_SHAPE = RoundedCornerShape(14.dp)
+/** Covers and the icon tiles all sit on this square, matching Home's small shelf corners. */
+private val CARD_SHAPE = RoundedCornerShape(8.dp)
 
 /**
  * Every playlist in Library, the pinned ones first in the order they were pinned,
@@ -333,7 +333,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         item {
             // The page's own destinations, as plain icon rows: no covers,
             // no album art, just the glyph and the name.
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DestinationRow(SfIcons.ThinRepeat, "Replay", "Your top songs", nav.replay)
                 DestinationRow(SfIcons.ThinFolder, "On this phone", if (localCount == 0) "Local files" else "Local files · $localCount songs", nav.local)
                 if (library.showCachedSongs) {
@@ -605,100 +605,6 @@ private fun LikedCard(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** Downloaded songs as a card, in its own orange-pink, the way Liked wears pink. */
-@Composable
-private fun DownloadedSongsCard(count: Int, onClick: () -> Unit) {
-    LibraryCard(
-        "Downloaded songs",
-        if (count == 0) "On this phone" else "On this phone · $count songs",
-        onClick,
-    ) {
-        DownloadedCover()
-    }
-}
-
-/** Cached songs as a card, wearing its teal stacked bars. */
-@Composable
-private fun CachedSongsCard(count: Int, onClick: () -> Unit) {
-    LibraryCard(
-        "Cached songs",
-        if (count == 0) "On this phone" else "On this phone · $count songs",
-        onClick,
-    ) {
-        CachedCover()
-    }
-}
-
-/** On this phone as a card, wearing its folder on blue. */
-@Composable
-private fun OnThisPhoneCard(count: Int, onClick: () -> Unit) {
-    LibraryCard(
-        "On this phone",
-        if (count == 0) "Local files" else "Local files · $count songs",
-        onClick,
-    ) {
-        OnThisPhoneCover()
-    }
-}
-
-/**
- * The Downloaded songs cover, on the card and on its page alike: a white
- * arrow dropping onto a single bar, the pair centred, on an orange-pink
- * wash. Drawn in a 400-unit space, like the other covers here.
- */
-@Composable
-internal fun DownloadedCover() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.minDimension / 400f
-        drawRect(
-            Brush.linearGradient(
-                listOf(Color(0xFFF74D7E), Color(0xFFFF7A59), Color(0xFFFFB25E)),
-                start = Offset(size.width, 0f), end = Offset(0f, size.height),
-            ),
-        )
-        val arrow = Path().apply {
-            moveTo(200f * u, 111f * u); lineTo(200f * u, 215f * u)
-            moveTo(146f * u, 169f * u); lineTo(200f * u, 223f * u); lineTo(254f * u, 169f * u)
-        }
-        drawPath(arrow, Color.White, style = Stroke(width = 18f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawRoundRect(Color.White.copy(alpha = 0.75f), topLeft = Offset(100f * u, 260f * u), size = Size(200f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
-    }
-}
-
-/** The Cached songs cover: three stacked bars fading in, on a teal wash. */
-@Composable
-internal fun CachedCover() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.minDimension / 400f
-        drawRect(
-            Brush.linearGradient(
-                listOf(Color(0xFF2DD4BF), Color(0xFF0D9488), Color(0xFF04332E)),
-                start = Offset.Zero, end = Offset(size.width, size.height),
-            ),
-        )
-        listOf(140f to 0.4f, 186f to 0.65f, 232f to 1f).forEach { (y, alpha) ->
-            drawRoundRect(
-                Color.White.copy(alpha = alpha),
-                topLeft = Offset(104f * u, y * u), size = Size(192f * u, 30f * u),
-                cornerRadius = CornerRadius(15f * u),
-            )
-        }
-    }
-}
-
-/** The On this phone cover: its folder icon, centred big on a blue wash. */
-@Composable
-internal fun OnThisPhoneCover() {
-    BoxWithConstraints(
-        Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(Color(0xFF38BDF8), Color(0xFF2563EB), Color(0xFF1E3A8A))))
-            .background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(SfIcons.ThinFolder, null, Modifier.size(maxWidth * 0.55f), tint = Color.White)
-    }
-}
-
 /** Every playlist past the ones on Library, as the grid's last card. */
 @Composable
 private fun SeeAllPlaylistsCard(onClick: () -> Unit) {
@@ -736,10 +642,10 @@ private fun PlaylistCard(row: LibraryPlaylistRow, modifier: Modifier = Modifier)
             if (row.local != null && row.url == null) {
                 com.grayguava.legato.ui.components.PlaylistCover(
                     row.title, row.local.songs.map { it.thumbnailUrl },
-                    Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false,
+                    Modifier.fillMaxSize(), CARD_SHAPE, nameOnCover = false,
                 )
             } else {
-                Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
+                Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), CARD_SHAPE)
             }
         }
     }
@@ -758,10 +664,10 @@ private fun PlaylistListRow(row: LibraryPlaylistRow) {
             if (row.local != null && row.url == null) {
                 com.grayguava.legato.ui.components.PlaylistCover(
                     row.title, row.local.songs.map { it.thumbnailUrl },
-                    Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false,
+                    Modifier.fillMaxSize(), CARD_SHAPE, nameOnCover = false,
                 )
             } else {
-                Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
+                Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), CARD_SHAPE)
             }
         }
     }

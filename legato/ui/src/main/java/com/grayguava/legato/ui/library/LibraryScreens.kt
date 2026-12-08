@@ -72,11 +72,16 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.platform.LocalView
+import com.grayguava.legato.base.model.CARD_ART_PX
+import com.grayguava.legato.base.model.HEADER_ART_PX
+import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.browse.CollapsingBar
+import com.grayguava.legato.ui.browse.HeaderBackdrop
 import com.grayguava.legato.ui.browse.ListPlayRow
 import com.grayguava.legato.ui.browse.PlaylistHeading
 import com.grayguava.legato.ui.browse.coverWash
 import com.grayguava.legato.ui.browse.dismissPlaylistSearch
+import com.grayguava.legato.ui.browse.rememberCoverTint
 import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassPage
@@ -100,6 +105,8 @@ import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.GlassIconButton
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.PageHeader
+import com.grayguava.legato.ui.components.PlaylistCover
+import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.ui.components.SectionHeader
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.SongRowPlaceholder
@@ -149,14 +156,11 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
         if (q.isEmpty()) list else list.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar("On this phone", listState, onBack, forceCollapsed = searching, artworkBehind = false)
+        CollapsingBar("On this phone", listState, onBack, forceCollapsed = searching,
+            artworkBehind = list.any { it.thumbnailUrl != null })
     }) {
-        // The cover is drawn, so the wash tints from its own blue.
-        val background = MaterialTheme.colorScheme.background
-        val tint by androidx.compose.animation.animateColorAsState(
-            androidx.compose.ui.graphics.lerp(background, androidx.compose.ui.graphics.Color(0xFF2563EB), 0.24f),
-            androidx.compose.animation.core.tween(800), label = "localAccent",
-        )
+        // Like any other playlist: the cover and wash come from its songs.
+        val tint = rememberCoverTint(list.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
         val band = rememberRubberBand()
         GlassBackground(
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
@@ -164,9 +168,11 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
             LazyColumn(state = listState, contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
+                    Box {
+                    HeaderBackdrop(list.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("On this phone", "Local files", null, list, cover = {
-                            OnThisPhoneCover()
+                            PlaylistCover("On this phone", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
                         })
                         ListPlayRow(
                             enabled = granted && shown.isNotEmpty(), saved = false,
@@ -179,6 +185,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
                     }
                 }
                 when {
@@ -246,14 +253,11 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
         if (q.isEmpty()) list else list.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar("Cached songs", listState, onBack, forceCollapsed = searching, artworkBehind = false)
+        CollapsingBar("Cached songs", listState, onBack, forceCollapsed = searching,
+            artworkBehind = list.any { it.thumbnailUrl != null })
     }) {
-        // The cover is drawn, so the wash tints from its own teal.
-        val background = MaterialTheme.colorScheme.background
-        val tint by androidx.compose.animation.animateColorAsState(
-            androidx.compose.ui.graphics.lerp(background, androidx.compose.ui.graphics.Color(0xFF0D9488), 0.24f),
-            androidx.compose.animation.core.tween(800), label = "cachedAccent",
-        )
+        // Like any other playlist: the cover and wash come from its songs.
+        val tint = rememberCoverTint(list.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
         val band = rememberRubberBand()
         GlassBackground(
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
@@ -261,9 +265,11 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
             LazyColumn(state = listState, contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
+                    Box {
+                    HeaderBackdrop(list.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("Cached songs", "On this phone", null, list, cover = {
-                            CachedCover()
+                            PlaylistCover("Cached songs", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
                         })
                         ListPlayRow(
                             enabled = shown.isNotEmpty(), saved = false,
@@ -276,6 +282,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
                     }
                 }
                 if (list.isEmpty()) {
@@ -388,7 +395,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         CollapsingBar("Downloaded songs", listState, onBack, forceCollapsed = searching,
-            artworkBehind = false) {
+            artworkBehind = songs.any { it.thumbnailUrl != null }) {
             Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
@@ -399,13 +406,8 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
             }
         }
     }) {
-        // The cover is drawn, not a photo, so the wash tints from its own
-        // pink the way other pages tint from their cover art.
-        val background = MaterialTheme.colorScheme.background
-        val tint by androidx.compose.animation.animateColorAsState(
-            androidx.compose.ui.graphics.lerp(background, androidx.compose.ui.graphics.Color(0xFFF74D7E), 0.24f),
-            androidx.compose.animation.core.tween(800), label = "downloadedAccent",
-        )
+        // Like any other playlist: the cover and wash come from its songs.
+        val tint = rememberCoverTint(songs.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
         val band = rememberRubberBand()
         GlassBackground(
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
@@ -414,9 +416,10 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
                     Box {
+                        HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
-                                DownloadedCover()
+                                PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
                             })
                             ListPlayRow(
                                 enabled = shown.isNotEmpty(), saved = false,
