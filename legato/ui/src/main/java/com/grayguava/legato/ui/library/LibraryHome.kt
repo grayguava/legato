@@ -156,7 +156,6 @@ public class LibraryNav(
     public val playlist: (String) -> Unit,
     public val browse: (String) -> Unit,
     public val wrapped: () -> Unit = {},
-    public val history: () -> Unit = {},
     /** Every playlist, from Show all. */
     public val allPlaylists: () -> Unit = {},
     /** An album or playlist downloaded as a whole, by its id. */
@@ -241,8 +240,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     val liked by LibraryStore.liked.collectAsState()
     val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
     val downloadedCount = downloadEntries.values.count { it.state == com.grayguava.legato.download.DownloadState.DONE }
-    val historyRecords by History.records.collectAsState()
-    val recentsCount = remember(historyRecords) { historyRecords.map { it.videoId }.distinct().size }
     val signedIn by AccountStore.signedIn.collectAsState()
     val account by AccountStore.account.collectAsState()
     val libraryUi by AppSettings.ui.collectAsState()
@@ -317,8 +314,8 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             })
         }
         item {
-            // Replay alone up here now: Recents, Cached songs and On this
-            // phone all live with the playlists below, as cards of their own.
+            // Replay alone up here now: Cached songs and On this phone
+            // live with the playlists below, as cards of their own.
             Column {
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
@@ -363,14 +360,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         ) {
                             Icon(SfIcons.ThinPlus, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                    }
-                    PlaylistRowShell(
-                        "Recents",
-                        if (recentsCount == 0) "Recently played" else "Recently played · $recentsCount songs",
-                        { nav.history() },
-                        null,
-                    ) {
-                        RecentsCover()
                     }
                     PlaylistRowShell(
                         "Liked Music",
@@ -422,13 +411,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                 }
             } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // New, Recents and Liked on the first row at card size, like
-                // every other card; Downloaded, Cached and On this phone on
-                // the next, then five playlists, three to a row, and past
+                // New, Liked and Downloaded lead the grid at card size, like
+                // every other card; Cached and On this phone follow as cards
+                // of their own, then five playlists, three to a row, and past
                 // five the sixth card is the way to all of them.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { NewPlaylistCard(signedIn) { naming = true } }
-                    add { RecentsCard(recentsCount) { nav.history() } }
                     add { LikedCard(liked.size, nav.liked) }
                     add { DownloadedSongsCard(downloadedCount) { nav.downloads() } }
                     if (library.showCachedSongs) add { CachedSongsCard(cachedSongsCount) { nav.cached() } }
@@ -654,18 +642,6 @@ private fun CachedSongsCard(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** Recents as a card, wearing its sepia vinyl. */
-@Composable
-private fun RecentsCard(count: Int, onClick: () -> Unit) {
-    LibraryCard(
-        "Recents",
-        if (count == 0) "Recently played" else "Recently played · $count songs",
-        onClick,
-    ) {
-        RecentsCover()
-    }
-}
-
 /** On this phone as a card, wearing its folder on blue. */
 @Composable
 private fun OnThisPhoneCard(count: Int, onClick: () -> Unit) {
@@ -699,32 +675,6 @@ internal fun DownloadedCover() {
         }
         drawPath(arrow, Color.White, style = Stroke(width = 18f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawRoundRect(Color.White.copy(alpha = 0.75f), topLeft = Offset(100f * u, 260f * u), size = Size(200f * u, 38f * u), cornerRadius = CornerRadius(19f * u))
-    }
-}
-
-/** The Recents cover: a vinyl with an amber arrow coming back over the top. */
-@Composable
-internal fun RecentsCover() {
-    Canvas(Modifier.fillMaxSize()) {
-        val u = size.minDimension / 400f
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF57402A), Color(0xFF2C1F12))))
-        val centre = Offset(200f * u, 212f * u)
-        drawCircle(Color(0xFF17100A), radius = 132f * u, center = centre)
-        listOf(112f, 92f, 72f).forEach { r ->
-            drawCircle(Color.White.copy(alpha = 0.14f), radius = r * u, center = centre, style = Stroke(width = 4f * u))
-        }
-        drawCircle(Color(0xFFF59E0B), radius = 44f * u, center = centre)
-        drawCircle(Color(0xFF2C1F12), radius = 8f * u, center = centre)
-        val amber = Color(0xFFFDE68A)
-        drawArc(
-            color = amber, startAngle = -147.4f, sweepAngle = 114.8f, useCenter = false,
-            topLeft = Offset(62f * u, 74f * u), size = Size(276f * u, 276f * u),
-            style = Stroke(width = 12f * u, cap = StrokeCap.Round),
-        )
-        val head = Path().apply {
-            moveTo(316f * u, 104f * u); lineTo(316f * u, 144f * u); lineTo(276f * u, 144f * u)
-        }
-        drawPath(head, amber, style = Stroke(width = 12f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
