@@ -17,17 +17,63 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
  * How many fetches run at once, across every worker: a playlist's worth of
- * per-song workers must not all pull ranges at the same moment.
+ * per-song workers must not all pull ranges at the same moment. The width
+ * follows the setting for the network in use, read as each worker waits, so
+ * changing it mid-download only moves the queue, never a running fetch.
  */
-internal val fetchGate: Semaphore = Semaphore(2)
+internal class FetchGate(private val limit: () -> Int) {
+    private val mutex = kotlinx.coroutines.sync.Mutex()
+    private val changed = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private var running = 0
+    private var observed = -1
+
+    suspend fun <T> withPermit(block: suspend () -> T): T {
+        mutex.lock()
+        try {
+            while (true) {
+                val want = limit()
+                if (want != observed) {
+                    observed = want
+                    changed.value++
+                }
+                if (running < want) {
+                    running++
+                    break
+                }
+                val seen = changed.value
+                mutex.unlock()
+                try {
+                    changed.first { it != seen }
+                } finally {
+                    mutex.lock()
+                }
+            }
+        } finally {
+            mutex.unlock()
+        }
+        try {
+            return block()
+        } finally {
+            mutex.lock()
+            try {
+                running--
+                changed.value++
+            } finally {
+                mutex.unlock()
+            }
+        }
+    }
+}
+
+internal val fetchGate = FetchGate { com.grayguava.legato.settings.AppSettings.effectiveParallelDownloads }
 
 /** Where a download is between "asked for" and "on this phone". */
 @Serializable
