@@ -303,7 +303,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         item {
             // The account sits alone in the top row; "Library" follows below
             // it, the way BitChord draws its title, with a hairline after.
-            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp)) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 12.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -319,19 +319,21 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true, badge = updateWaiting)
                     }
                 }
+                Spacer(Modifier.height(16.dp))
                 Text(
                     "Library",
-                    style = MaterialTheme.typography.displayLarge,
+                    style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 )
+                Spacer(Modifier.height(16.dp))
                 InsetHairline()
             }
         }
         item {
             // The page's own destinations, as plain icon rows: no covers,
             // no album art, just the glyph and the name.
-            Column(Modifier.padding(horizontal = 20.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 DestinationRow(SfIcons.ThinRepeat, "Replay", "Your top songs", nav.replay)
                 DestinationRow(SfIcons.ThinFolder, "On this phone", if (localCount == 0) "Local files" else "Local files · $localCount songs", nav.local)
                 if (library.showCachedSongs) {
@@ -343,7 +345,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         }
         item(key = "playlist-header") {
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
