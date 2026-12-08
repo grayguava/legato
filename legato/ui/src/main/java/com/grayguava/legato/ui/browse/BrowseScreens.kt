@@ -99,6 +99,7 @@ import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.PillSegmented
+import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
@@ -253,7 +254,7 @@ internal fun ShuffleButton(onShuffle: () -> Unit, onSmartShuffle: (() -> Unit)?,
     )
     if (compact) {
         Box(modifier.size(44.dp).glass(androidx.compose.foundation.shape.CircleShape).then(press), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Shuffle, "Shuffle", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+            Icon(SfIcons.Shuffle, "Shuffle", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
         }
     } else {
         // Drawn like a FilledTonalButton, which has no long press of its own.
@@ -265,7 +266,7 @@ internal fun ShuffleButton(onShuffle: () -> Unit, onSmartShuffle: (() -> Unit)?,
             modifier = modifier.height(52.dp).then(press),
         ) {
             Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Shuffle, null)
+                Icon(SfIcons.Shuffle, null)
                 Spacer(Modifier.width(8.dp))
                 Text("Shuffle", style = MaterialTheme.typography.labelLarge)
             }
@@ -479,7 +480,7 @@ internal fun ListPlayRow(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onShare),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Share, "Share", tint = colors.onSurface)
+            Icon(SfIcons.Share, "Share", tint = colors.onSurface)
         }
         if (onDownloadAll != null) Box(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onDownloadAll),
@@ -503,7 +504,7 @@ internal fun ListPlayRow(
                 }
             }
             Icon(
-                if (downloadFraction >= 1f) Icons.Filled.DownloadDone else Icons.Filled.Download,
+                SfIcons.Download,
                 if (downloadFraction >= 1f) "Remove downloaded songs" else "Download all",
                 tint = colors.onSurface,
                 modifier = Modifier.size(22.dp),
@@ -518,7 +519,7 @@ internal fun ListPlayRow(
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.PlayArrow, null, tint = colors.onSurface)
+                Icon(SfIcons.PlayFill, null, tint = colors.onSurface)
                 Spacer(Modifier.width(8.dp))
                 Text("Play", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             }
@@ -529,20 +530,20 @@ internal fun ListPlayRow(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onAddSongs),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add songs", tint = colors.onSurface)
+            Icon(SfIcons.Plus, "Add songs", tint = colors.onSurface)
         }
         if (onSave != null) Box(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(enabled = enabled, onClick = onSave),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (saved) Icons.Filled.Check else Icons.Filled.Add, actionLabel ?: if (saved) "Remove from library" else "Save to library", tint = colors.onSurface)
+            Icon(if (saved) Icons.Filled.Check else SfIcons.Plus, actionLabel ?: if (saved) "Remove from library" else "Save to library", tint = colors.onSurface)
         }
         if (onSearch != null) Box(
             Modifier.size(56.dp).glass(androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onSearch),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (searching == true) Icons.Filled.Close else Icons.Filled.Search,
+                if (searching == true) Icons.Filled.Close else SfIcons.Search,
                 if (searching == true) "Stop searching" else "Search this list",
                 tint = colors.onSurface,
             )
@@ -579,7 +580,7 @@ internal fun ListSearchField(
             .onGloballyPositioned { if (!placed) placed = true },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant)
+        Icon(SfIcons.Search, null, tint = colors.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)

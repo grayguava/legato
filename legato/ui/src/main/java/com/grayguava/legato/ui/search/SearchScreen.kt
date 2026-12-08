@@ -183,8 +183,11 @@ public fun SearchScreen(
             enter = androidx.compose.animation.fadeIn(tween(180)) + androidx.compose.animation.expandVertically(spring(dampingRatio = 1f, stiffness = 600f)),
             exit = androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.shrinkVertically(spring(dampingRatio = 1f, stiffness = 600f)),
         ) {
-            SourceBar(source, vm::setSource, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-                .onFocusChanged { sourcesFocused = it.hasFocus })
+            PillSegmented(
+                SearchSource.entries, source, { it.label }, vm::setSource,
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                    .onFocusChanged { sourcesFocused = it.hasFocus },
+            )
         }
 
         when {
@@ -485,35 +488,6 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit) {
 
 /** How many suggestions stay above the live results. */
 private const val LIVE_SUGGESTIONS = 3
-
-/** YouTube, Library or Add-ons: one rounded track, the chosen one lit on a pill that slides to it. */
-@Composable
-internal fun SourceBar(selected: SearchSource, onSelect: (SearchSource) -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainerHigh).padding(4.dp),
-    ) {
-        val segment = maxWidth / SearchSource.entries.size
-        val at by androidx.compose.animation.core.animateDpAsState(segment * selected.ordinal, spring(dampingRatio = 0.85f, stiffness = 500f), label = "sourcePill")
-        // Moved in the layout step: read here, it redrew the whole bar every frame of the slide.
-        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(at.roundToPx(), 0) }.width(segment).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(colors.onSurface))
-        Row(Modifier.fillMaxSize()) {
-            SearchSource.entries.forEach { s ->
-                val on = s == selected
-                val text by androidx.compose.animation.animateColorAsState(if (on) colors.surface else colors.onSurfaceVariant, label = "sourceText")
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
-                        // Not focusable, so tapping a tab leaves the keyboard and the bar as they are.
-                        .then(Modifier.pointerInput(s) { detectTapGestures { onSelect(s) } })
-                        .semantics { role = Role.Tab; this.selected = on; contentDescription = s.label },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(s.label, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = text)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun SourceHint(text: String) {

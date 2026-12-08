@@ -80,6 +80,7 @@ import com.composables.sfsymbols.monochrome.SFPauseFill
 import com.composables.sfsymbols.monochrome.SFPlayFill
 import com.composables.sfsymbols.monochrome.SFRadio
 import com.composables.sfsymbols.monochrome.SFRepeat
+import com.composables.sfsymbols.monochrome.SFShuffle
 import com.composables.sfsymbols.monochrome.SFServerRack
 import com.composables.sfsymbols.monochrome.SFSquareAndArrowUp
 import com.composables.sfsymbols.monochrome.SFSparkles
@@ -182,6 +183,7 @@ public object SfIcons {
     val Safari: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSafari) }
     val SafariFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSafariFill) }
     val Search: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMagnifyingglass) }
+    val Shuffle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFShuffle) }
     val Server: ImageVector by lazy { bold(SfSymbols.Monochrome.SFServerRack) }
     val ServiceCheck: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowTriangleheadBottomleftCapsulepathClockwise) }
     val SignOut: ImageVector by lazy { bold(SfSymbols.Monochrome.SFRectanglePortraitAndArrowForward) }
