@@ -10,6 +10,7 @@ import com.composables.sfsymbols.SfSymbols
 import com.composables.sfsymbols.monochrome.SFAirpods
 import com.composables.sfsymbols.monochrome.SFAppConnectedToAppBelowFill
 import com.composables.sfsymbols.monochrome.SFPersonCropCircleFill
+import com.composables.sfsymbols.monochrome.SFPersonCircle
 import com.composables.sfsymbols.monochrome.SFHeartFill
 import com.composables.sfsymbols.monochrome.SFHeart
 import com.composables.sfsymbols.monochrome.SFHandThumbsupFill
@@ -116,6 +117,7 @@ import com.composables.sfsymbols.monochrome.SFWifi
 public object SfIcons {
     // ---- The symbols, named for what they are ----
     val Account: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPersonCropCircleFill) }
+    val AccountCircle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPersonCircle) }
     val Airpods: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAirpods) }
     val Album: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSquareStack) }
     val Back: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowLeft) }

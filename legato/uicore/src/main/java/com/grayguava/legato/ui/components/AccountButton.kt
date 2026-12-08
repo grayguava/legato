@@ -17,15 +17,15 @@ import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.ui.icons.SfIcons
 
-/** The account circle, the photo in it, the cog in its place, and the ring a pill gives it. */
-public val AccountButtonSize: Dp = 53.2.dp
-public val AccountButtonPhoto: Dp = 41.8.dp
-public val AccountButtonGlyph: Dp = 24.7.dp
-public val AccountButtonInset: Dp = 5.7.dp
+/** The account circle, the photo in it, the person in its place, and the ring a pill gives it. */
+public val AccountButtonSize: Dp = 42.56.dp
+public val AccountButtonPhoto: Dp = 33.44.dp
+public val AccountButtonGlyph: Dp = 19.76.dp
+public val AccountButtonInset: Dp = 4.56.dp
 
 /**
  * The button at the top of a tab's page that opens Settings: the account's
- * photo when signed in, a grey filled person-in-circle otherwise.
+ * photo when signed in, a grey person-circle otherwise.
  */
 @Composable
 public fun AccountButton(
@@ -42,16 +42,16 @@ public fun AccountButton(
             ) {
                 val photo = account?.thumbnailUrl
                 if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-                else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.8f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                else Icon(SfIcons.AccountCircle, "Settings", Modifier.size(AccountButtonSize * 0.9f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return
     }
     Box(Modifier.size(AccountButtonSize)) {
-        GlassIconButton(SfIcons.Account, "Settings", onClick, size = AccountButtonSize) {
+        GlassIconButton(SfIcons.AccountCircle, "Settings", onClick, size = AccountButtonSize) {
             val photo = account?.thumbnailUrl
             if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-            else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.8f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Icon(SfIcons.AccountCircle, "Settings", Modifier.size(AccountButtonSize * 0.9f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
