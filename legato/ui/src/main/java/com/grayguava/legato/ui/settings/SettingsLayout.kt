@@ -34,7 +34,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         "quality", "Audio quality", "How much data streaming spends, on which network", SfIcons.Wifi,
         listOf(
             "Streaming" to listOf("On Wi-Fi", "On mobile data", "Upgrade quality while playing"),
-            "Downloading" to listOf("Downloads on Wi-Fi", "Downloads on mobile data", "Parallel downloads on Wi-Fi", "Parallel downloads on mobile data"),
+            "Downloading" to listOf("Downloads on Wi-Fi", "Downloads on mobile data", "Parallel downloads"),
         ),
     ),
     SettingsCategory(

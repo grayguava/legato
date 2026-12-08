@@ -688,23 +688,13 @@ private fun settingsSections(
                         },
                     )
                 },
-                Entry("Parallel downloads on Wi-Fi", "parallel downloads at once concurrent multiple songs fetch together wifi") {
+                Entry("Parallel downloads", "parallel downloads at once concurrent multiple songs fetch together") {
                     SettingRow(
-                        "Parallel downloads on Wi-Fi",
-                        summary = listOfNotNull(if (!metered) "In use now" else null, "${pb.parallelWifi.count} at once").joinToString(" · "),
+                        "Parallel downloads",
+                        summary = "${pb.parallelDownloads.count} at once",
                         icon = SfIcons.Download,
                         below = {
-                            PillSegmented(ParallelDownloads.entries, pb.parallelWifi, { it.label }, { p -> AppSettings.updatePlayback { it.copy(parallelWifi = p) } })
-                        },
-                    )
-                },
-                Entry("Parallel downloads on mobile data", "parallel downloads at once concurrent multiple songs fetch together cellular") {
-                    SettingRow(
-                        "Parallel downloads on mobile data",
-                        summary = listOfNotNull(if (metered) "In use now" else null, "${pb.parallelMobile.count} at once").joinToString(" · "),
-                        icon = SfIcons.Cellular,
-                        below = {
-                            PillSegmented(ParallelDownloads.entries, pb.parallelMobile, { it.label }, { p -> AppSettings.updatePlayback { it.copy(parallelMobile = p) } })
+                            PillSegmented(ParallelDownloads.entries, pb.parallelDownloads, { it.label }, { p -> AppSettings.updatePlayback { it.copy(parallelDownloads = p) } })
                         },
                     )
                 },

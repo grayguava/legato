@@ -27,12 +27,17 @@ public enum class AudioQuality(public val label: String, public val summary: Str
     MAX("Best", "The best YouTube gives you, AAC 256 with Premium", 256),
 }
 
-/** How many song fetches may run at once, per network: the download gate's width. */
+/** How many song fetches may run at once: the download gate's width. */
 @Serializable
 public enum class ParallelDownloads(public val label: String, public val count: Int) {
+    ZERO("0", 0),
+    ONE("1", 1),
     TWO("2", 2),
+    THREE("3", 3),
     FOUR("4", 4),
+    FIVE("5", 5),
     SIX("6", 6),
+    SEVEN("7", 7),
     EIGHT("8", 8),
 }
 
@@ -208,10 +213,8 @@ public data class PlaybackSettings(
     val downloadWifiQuality: AudioQuality = AudioQuality.MAX,
     /** Quality ceiling for a download started on mobile data: smaller, not refused. */
     val downloadMobileQuality: AudioQuality = AudioQuality.NORMAL,
-    /** How many songs may fetch at once on Wi-Fi: a playlist's worth of workers, throttled here. */
-    val parallelWifi: ParallelDownloads = ParallelDownloads.TWO,
-    /** The same, on mobile data: fewer, so playback keeps its share of the link. */
-    val parallelMobile: ParallelDownloads = ParallelDownloads.TWO,
+    /** How many songs may fetch at once: a playlist's worth of workers, throttled here. */
+    val parallelDownloads: ParallelDownloads = ParallelDownloads.TWO,
     /**
      * Carry the signal to the output as 32-bit float. With float output on, the
      * decoder is asked for high-res PCM rather than 16-bit (Android 12+ FLAC
@@ -584,9 +587,9 @@ public object AppSettings {
     public val effectiveDownloadQuality: AudioQuality
         get() = _playback.value.let { if (onMeteredNetwork()) it.downloadMobileQuality else it.downloadWifiQuality }
 
-    /** Read by the download gate: how many fetches may run at once on the network in use. */
+    /** Read by the download gate: how many fetches may run at once. */
     public val effectiveParallelDownloads: Int
-        get() = _playback.value.let { if (onMeteredNetwork()) it.parallelMobile.count else it.parallelWifi.count }
+        get() = _playback.value.parallelDownloads.count.coerceAtLeast(1)
 
     /** Whether the phone has a working internet connection right now. */
     public fun isOnline(): Boolean {
