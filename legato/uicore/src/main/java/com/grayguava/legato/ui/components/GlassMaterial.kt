@@ -76,27 +76,37 @@ public fun backdropBlurOn(): Boolean = backdropBlurSupported && blurOn()
 public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == GlassMode.LIQUID
 
 /**
- * The Liquid Glass figures, settled by hand on device and baked in: heavy
- * frost, strong colour lift, a deep lens with its fringe and depth shading.
+ * BitChord's Liquid Glass figures, baked in: Apple-matched defaults. The
+ * saturation the effects apply is [VIBRANCY] lifted from neutral the way
+ * theirs is — 1 plus half of it — so 1.5 here reads as theirs does.
  */
 public object LiquidGlass {
     /** Frost on what's behind, in dp. */
-    public const val BLUR: Float = 15f
+    public const val BLUR: Float = 8f
 
-    /** Colour lift; 1 leaves it alone. */
-    public const val VIBRANCY: Float = 2.5f
+    /** Colour lift toward saturation; the applied saturation is 1 + half of this. */
+    public const val VIBRANCY: Float = 1f
 
-    /** How far in from the edge the lens bends, as a share of the short side. */
-    public const val LENS: Float = 0.6f
+    /** How far in from the edge the lens bends, in dp before the cap below. */
+    public const val LENS_HEIGHT: Float = 24f
 
-    /** How hard the rim pulls, as a multiple of [LENS]. */
-    public const val REFRACTION: Float = 2f
+    /** How far the rim pulls, in dp. */
+    public const val LENS_AMOUNT: Float = 24f
+
+    /** The most either lens figure may take, in dp. */
+    public const val LENS_MAX: Float = 48f
+
+    /** The colour laid over the glass, as a share of the theme tint. */
+    public const val SURFACE_OPACITY: Float = 0.4f
 
     /** Split the light at the bend into a colour fringe. */
     public const val CHROMATIC_ABERRATION: Boolean = true
 
     /** Shade the bent band as if the glass were thicker. */
     public const val DEPTH_EFFECT: Boolean = true
+
+    /** Frost instead of a lens, in performance mode: a wider blur, no bend. */
+    public const val FROST_BLUR: Float = 16f
 }
 
 /**
@@ -136,25 +146,25 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     // A caller's own see-through tint wins; otherwise the look colours the glass.
     val colour = if (tint.alpha < 1f) tint else if (liquid) tint else smokeTint(tint, dark)
     if (backdrop != null && liquidGlassOn()) {
-        // Apple's material: what's behind is softly frosted, so colours read
-        // as glowing fields rather than detail; a deep lens at the edges that
-        // bends it and splits the light into a colour fringe; vibrancy so the
-        // colours glow through; and a bright specular rim that gives the glass
-        // its edge. Blur, lift, lens and the two toggles are baked in ([LiquidGlass]).
-        val film = liquidFilm ?: if (tint.alpha < 1f) tint else (if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.2f))
+        // BitChord's material: what's behind is frosted at 8dp, lifted to 1.5
+        // saturation, bent by a flat 24dp lens with its fringe and depth
+        // shading, under a 0.4-alpha theme tint. Performance mode drops the
+        // lens for a wider 16dp frost; tint, rim and shadow are the same.
+        val performance = AppSettings.ui.collectAsState().value.glassPerformance
+        val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFFFAFAFA) else Color(0xFF121212)
+        val film = liquidFilm ?: if (tint.alpha < 1f) tint else themeTint.copy(alpha = LiquidGlass.SURFACE_OPACITY)
         return this.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                colorControls(saturation = LiquidGlass.VIBRANCY)
-                blur(LiquidGlass.BLUR.dp.toPx())
-                // A deep lens: content bends in at the edges and the light
-                // splits into a fringe there, which is the refraction that
-                // makes it read as glass rather than frosted plastic. It bends
-                // the page's still wash, never scrolling content.
-                val depth = minOf(LiquidGlass.LENS * size.minDimension, 30.dp.toPx())
-                if (depth > 0f && LiquidGlass.REFRACTION > 0f) {
-                    lens(depth, depth * LiquidGlass.REFRACTION, depthEffect = LiquidGlass.DEPTH_EFFECT, chromaticAberration = LiquidGlass.CHROMATIC_ABERRATION)
+                colorControls(saturation = 1f + 0.5f * LiquidGlass.VIBRANCY)
+                blur((if (performance) LiquidGlass.FROST_BLUR else LiquidGlass.BLUR).dp.toPx())
+                if (!performance && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val height = minOf(LiquidGlass.LENS_HEIGHT.dp.toPx(), LiquidGlass.LENS_MAX.dp.toPx())
+                    val amount = minOf(LiquidGlass.LENS_AMOUNT.dp.toPx(), LiquidGlass.LENS_MAX.dp.toPx())
+                    if (height > 0f && amount > 0f) {
+                        lens(height, amount, depthEffect = LiquidGlass.DEPTH_EFFECT, chromaticAberration = LiquidGlass.CHROMATIC_ABERRATION)
+                    }
                 }
             },
             highlight = { Highlight.Default },
@@ -166,16 +176,6 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
             // colour, whatever the backdrop is.
             innerShadow = { InnerShadow(alpha = 0f) },
             onDrawSurface = { drawRect(film) },
-        ).border(
-            1.1.dp,
-            // A lit rim, brightest where light would catch it (top left and bottom
-            // right). Strong, like the bright bevel on BitChord's Liquid Glass.
-            Brush.linearGradient(
-                0f to Color.White.copy(alpha = if (dark) 0.6f else 0.85f),
-                0.45f to Color.White.copy(alpha = if (dark) 0.14f else 0.3f),
-                1f to Color.White.copy(alpha = if (dark) 0.44f else 0.65f),
-            ),
-            shape,
         )
     }
     if (backdrop != null && backdropBlurOn()) {

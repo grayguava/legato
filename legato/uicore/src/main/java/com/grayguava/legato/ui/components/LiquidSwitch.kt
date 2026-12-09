@@ -186,14 +186,15 @@ public fun LiquidSwitch(
                         shape = { shape },
                         effects = {
                             val progress = damped.pressProgress
-                            colorControls(saturation = LiquidGlass.VIBRANCY)
+                            colorControls(saturation = 1f + 0.5f * LiquidGlass.VIBRANCY)
                             blur(LiquidGlass.BLUR.dp.toPx() * (1f - 0.5f * progress))
                             // A little bend at rest, so the knob reads as glass before it is held.
-                            val depth = minOf(LiquidGlass.LENS * size.minDimension, 6.dp.toPx()) * (0.4f + 0.6f * progress)
-                            if (depth > 0f && LiquidGlass.REFRACTION > 0f) {
+                            val depth = minOf(LiquidGlass.LENS_HEIGHT.dp.toPx(), 6.dp.toPx()) * (0.4f + 0.6f * progress)
+                            val amount = minOf(LiquidGlass.LENS_AMOUNT.dp.toPx(), 6.dp.toPx()) * (0.4f + 0.6f * progress)
+                            if (depth > 0f && amount > 0f) {
                                 lens(
                                     depth,
-                                    depth * LiquidGlass.REFRACTION,
+                                    amount,
                                     depthEffect = LiquidGlass.DEPTH_EFFECT,
                                     chromaticAberration = LiquidGlass.CHROMATIC_ABERRATION,
                                 )

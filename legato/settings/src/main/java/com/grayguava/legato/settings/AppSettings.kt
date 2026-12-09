@@ -304,6 +304,10 @@ public data class InterfaceSettings(
     val liquidGlass: Boolean = false,
     /** The chosen glass layer; null in saves made before the three-way choice, where the old flags decide. */
     val glassModeChoice: GlassMode? = null,
+    /** Liquid Glass without the lens bend: a wider frost instead, for phones that can't spare the shader. */
+    val glassPerformance: Boolean = false,
+    /** Solid fills instead of any blur, whatever layer is chosen; the segmented choice is kept. */
+    val reduceDynamicBlur: Boolean = false,
     /** While the seek bar is dragged, the lyric line at that point shows above the finger. */
     val lyricScrubPreview: Boolean = true,
     /** Sharp album covers from Apple Music, Deezer or the Cover Art Archive in the player. */
@@ -326,7 +330,7 @@ public data class InterfaceSettings(
      * [reduceBlur] / [liquidGlass] pair for saves made before it existed.
      */
     public val glassMode: GlassMode
-        get() = glassModeChoice ?: when {
+        get() = if (reduceDynamicBlur) GlassMode.STATIC else glassModeChoice ?: when {
             reduceBlur -> GlassMode.STATIC
             liquidGlass -> GlassMode.LIQUID
             else -> GlassMode.DEFAULT

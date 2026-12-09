@@ -855,7 +855,7 @@ private fun settingsSections(
         ),
         Section(
             "Appearance",
-            listOf(
+            listOfNotNull(
                 Entry("Player beside the page", "tablet foldable large screen side pane docked player split landscape") {
                     ToggleRow(
                         "Player beside the page",
@@ -904,6 +904,26 @@ private fun settingsSections(
                                 { AppSettings.setGlassMode(it) },
                             )
                         },
+                    )
+                },
+                if (ui.glassMode == GlassMode.LIQUID && liquidGlassSupported) {
+                    Entry("Glass performance mode", "glass performance refraction frosted lens lag") {
+                        ToggleRow(
+                            "Glass performance mode",
+                            ui.glassPerformance,
+                            { v -> AppSettings.updateUi { it.copy(glassPerformance = v) } },
+                            summary = "Drops the lens bend for a wider frost; lighter on the GPU, same tint and rim",
+                            icon = SfIcons.Sparkles,
+                        )
+                    }
+                } else null,
+                Entry("Reduce dynamic blur", "blur performance solid fills no blur static") {
+                    ToggleRow(
+                        "Reduce dynamic blur",
+                        ui.reduceDynamicBlur,
+                        { v -> AppSettings.updateUi { it.copy(reduceDynamicBlur = v) } },
+                        summary = "Solid fills instead of frosted glass, whichever glass style is chosen",
+                        icon = SfIcons.DropHalf,
                     )
                 },
                 Entry("Frosted top edge", "status bar blur fade top scroll glass") {
