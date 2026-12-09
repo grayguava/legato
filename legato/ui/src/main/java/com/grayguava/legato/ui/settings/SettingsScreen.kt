@@ -195,11 +195,9 @@ public fun SettingsScreen(
     ) { openKey = it }
     val placed = remember(sections) { place(sections) }
     val open = SETTINGS_CATEGORIES.firstOrNull { it.key == openKey }
-    // Updates is a page under About, so leaving it goes back there, and
-    // downloads is a page under Music and storage.
+    // Updates is a page under About, so leaving it goes back there.
     val parentKey = when (openKey) {
         "updates" -> "about"
-        "downloads" -> "data"
         else -> null
     }
     androidx.activity.compose.BackHandler(enabled = open != null) { openKey = parentKey }
@@ -254,8 +252,6 @@ public fun SettingsScreen(
                         item(key = "sources") { LyricsSourcesPage() }
                     } else if (page.key == "covers") {
                         item(key = "covers") { CoverSourcesPage() }
-                    } else if (page.key == "downloads") {
-                        item(key = "downloads") { DownloadsPage() }
                     } else if (page.key == "updates") {
                         item(key = "updates") { UpdatesPage() }
                     } else if (page.key == "about") {
@@ -536,7 +532,6 @@ private fun settingsSections(
 ): List<Section> {
     val signedIn by AccountStore.signedIn.collectAsState()
     val accounts by AccountStore.accounts.collectAsState()
-    val downloads by com.grayguava.legato.download.Downloads.entries.collectAsState()
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) AccountStore.setLocalPhoto(uri)
     }
@@ -1047,15 +1042,6 @@ private fun settingsSections(
                         { v -> AppSettings.updateLibrary { it.copy(showCachedSongs = v) } },
                         summary = "Adds a Cached songs folder to Library: the YouTube Music tracks kept on this phone, playable without a connection",
                         icon = SfIcons.Storage,
-                    )
-                },
-                Entry("Downloaded songs", "downloads offline kept storage space files") {
-                    val kept = downloads.values.filter { it.state == com.grayguava.legato.download.DownloadState.DONE }
-                    NavRow(
-                        "Downloaded songs",
-                        { onOpenPage("downloads") },
-                        summary = if (kept.isEmpty()) "Nothing downloaded yet" else "${kept.size} songs · ${Formatter.formatShortFileSize(context, kept.sumOf { it.bytes })}",
-                        icon = SfIcons.Download,
                     )
                 },
                 Entry("Clear song cache", "free space") {

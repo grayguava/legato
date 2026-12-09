@@ -92,11 +92,6 @@ internal val SETTINGS_CATEGORIES = listOf(
         "covers", "Cover sources", "Where album covers come from, in the order they're tried", SfIcons.Album,
         emptyList(),
     ),
-    // Reached from Music and storage: the songs kept on this phone, one row each.
-    SettingsCategory(
-        "downloads", "Downloaded songs", "Songs kept on this phone", SfIcons.Download,
-        emptyList(),
-    ),
     SettingsCategory(
         "network", "Network", "Connection, DNS and what the app can reach", SfIcons.Network,
         listOf(
