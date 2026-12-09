@@ -452,30 +452,30 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
                     if (swipeToRemove) {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.EndToStart) {
-                                    Downloads.remove(context, song.videoId)
-                                    true
-                                } else {
-                                    false
-                                }
-                            },
-                        )
+                        // Left-to-right only. Nothing is removed while dragging:
+                        // currentValue changes only once the finger has lifted and
+                        // the box has settled, and a release short of the threshold
+                        // springs back with the download kept.
+                        val dismissState = rememberSwipeToDismissBoxState()
+                        LaunchedEffect(dismissState.currentValue) {
+                            if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
+                                Downloads.remove(context, song.videoId)
+                            }
+                        }
                         SwipeToDismissBox(
                             state = dismissState,
-                            enableDismissFromStartToEnd = false,
-                            enableDismissFromEndToStart = true,
+                            enableDismissFromStartToEnd = true,
+                            enableDismissFromEndToStart = false,
                             backgroundContent = {
                                 Box(
                                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.CenterEnd,
+                                    contentAlignment = Alignment.CenterStart,
                                 ) {
                                     Icon(
                                         SfIcons.Trash,
                                         "Remove download",
                                         tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.padding(end = 20.dp).size(24.dp),
+                                        modifier = Modifier.padding(start = 20.dp).size(24.dp),
                                     )
                                 }
                             },
