@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Sharing an album or playlist: a link for YouTube Music's own, the songs themselves for one made in the app. */
+/** Sharing an album or playlist on YouTube Music, by its link. */
 public object ListShare {
     /**
      * Where [browseId] opens on YouTube Music, and in Legato for anyone who
@@ -28,25 +28,6 @@ public object ListShare {
     /** A playlist on YouTube Music, by its id: anyone it's shared with can open it there and save it. */
     public fun sharePlaylist(context: Context, title: String, playlistId: String, covers: List<String?> = emptyList(), subtitle: String? = null): Unit =
         send(context, "$title\n${playlistLink(playlistId)}", title, covers, subtitle)
-
-
-    /**
-     * A playlist made in the app has no address of its own, so it goes as
-     * its songs, each with its link, up to [MAX_SONGS] of them.
-     */
-    public fun localText(name: String, songs: List<Song>): String = buildString {
-        append(name).append(" · ").append(songs.size).append(if (songs.size == 1) " song" else " songs").append('\n')
-        songs.take(MAX_SONGS).forEachIndexed { i, s ->
-            append('\n').append(i + 1).append(". ").append(s.title)
-            if (s.artist.isNotBlank()) append(" – ").append(s.artist)
-            append("\nhttps://music.youtube.com/watch?v=").append(s.videoId)
-        }
-        if (songs.size > MAX_SONGS) append("\n\n…and ").append(songs.size - MAX_SONGS).append(" more")
-        append("\n\nShared from Legato")
-    }
-
-    public fun shareLocal(context: Context, name: String, songs: List<Song>): Unit =
-        send(context, localText(name, songs), name, songs.map { it.thumbnailUrl }, countLine(songs.size))
 
     /**
      * The pictures for a list's card: for a playlist, up to four of its songs'
@@ -86,6 +67,4 @@ public object ListShare {
             ShareCard.sendImage(context, card, "playlist-${title.hashCode().toUInt()}.png", text, title)
         }
     }
-
-    private const val MAX_SONGS = 50
 }

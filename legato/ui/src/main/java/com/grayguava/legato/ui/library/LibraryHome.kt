@@ -939,11 +939,12 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         },
         onDismiss = { privateShare = false },
     )
-    // On YouTube Music, that link; otherwise (or signed out, or not made there yet) the songs themselves.
+    // Only a playlist on YouTube Music can be shared, by its link. A local-only
+    // one has no share entry anywhere on its page.
+    val canShare = signedIn && remoteId != null
     val share: () -> Unit = {
         when {
-            !signedIn || remoteId == null -> com.grayguava.legato.ui.share.ListShare.shareLocal(context, playlist.name, songs)
-            playlist.privacy?.linkWorks == true -> com.grayguava.legato.ui.share.ListShare.sharePlaylist(context, playlist.name, remoteId, com.grayguava.legato.ui.share.ListShare.coversFor(null, songs), com.grayguava.legato.ui.share.ListShare.countLine(songs.size))
+            playlist.privacy?.linkWorks == true -> com.grayguava.legato.ui.share.ListShare.sharePlaylist(context, playlist.name, remoteId!!, com.grayguava.legato.ui.share.ListShare.coversFor(null, songs), com.grayguava.legato.ui.share.ListShare.countLine(songs.size))
             else -> privateShare = true
         }
     }
@@ -969,16 +970,16 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     }
     // The list's own menu, as a YouTube Music playlist's has it.
     AnchoredMenu(moreOpen, moreAnchor, onClosed = { moreOpen = false }) { close ->
-        listOf(
-            MenuItem.Row(Icons.Rounded.Refresh, "Refresh") { close(); if (signedIn && remoteId != null) PlaylistSync.refresh(id) },
-            MenuItem.Row(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { close(); songs.asReversed().forEach { actions.playNext(it) } },
-            MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach { actions.addToQueue(it) } },
-            MenuItem.Separator,
-            MenuItem.Row(Icons.Rounded.Edit, "Rename") { close(); renaming = true },
-            MenuItem.Row(Icons.Rounded.Share, "Share") { close(); share() },
-            MenuItem.Row(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) },
-            MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete") { close(); deleting = true },
-        )
+        buildList {
+            add(MenuItem.Row(Icons.Rounded.Refresh, "Refresh") { close(); if (signedIn && remoteId != null) PlaylistSync.refresh(id) })
+            add(MenuItem.Row(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { close(); songs.asReversed().forEach { actions.playNext(it) } })
+            add(MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach { actions.addToQueue(it) } })
+            add(MenuItem.Separator)
+            add(MenuItem.Row(Icons.Rounded.Edit, "Rename") { close(); renaming = true })
+            if (canShare) add(MenuItem.Row(Icons.Rounded.Share, "Share") { close(); share() })
+            add(MenuItem.Row(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) })
+            add(MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete") { close(); deleting = true })
+        }
     }
     // Where the playlist stands with YouTube Music, under its cover.
     val status: (@Composable () -> Unit)? = when {
@@ -1056,7 +1057,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         onShuffle = { actions.playAll(shown, 0, true, playlist.name) },
                         onSmartShuffle = { actions.smartShuffle(shown, playlist.name) },
                         onSave = null,
-                        onShare = share,
+                        onShare = if (canShare) share else null,
                         downloadFraction = downloadFraction,
                         downloadsActive = downloadingIds.isNotEmpty(),
                         downloadsPaused = pausedIds.isNotEmpty(),
