@@ -285,7 +285,12 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         }
     }
     var naming by remember { mutableStateOf(false) }
-    if (naming) NewPlaylistDialog(signedIn, onDismiss = { naming = false }) { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) }
+    if (naming) NewPlaylistDialog(
+        signedIn,
+        onDismiss = { naming = false },
+        onCreate = { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) },
+        onImport = { browseId -> naming = false; nav.browse(browseId) },
+    )
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
     // The pinned ones, then the most played, past the account's own Liked Music:
@@ -366,7 +371,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     listOf(false, true), library.playlistsAsList,
                     { if (it) "List" else "Grid" },
                     { v -> AppSettings.updateLibrary { it.copy(playlistsAsList = v) } },
-                    Modifier.width(168.dp).padding(start = 8.dp),
+                    Modifier.width(151.2.dp).padding(start = 8.dp),
                 )
             }
         }
@@ -775,26 +780,86 @@ internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, o
     )
 }
 
+/** A playlist id taken from a YouTube Music link, or null when the text holds none. */
+internal fun playlistIdFromLink(raw: String): String? {
+    val text = raw.trim()
+    val query = text.substringAfter("?", "")
+    val list = query.split('&').firstOrNull { it.startsWith("list=") }?.removePrefix("list=")
+        ?.trim()?.takeIf { it.isNotBlank() }
+    val id = list ?: text.takeIf { it.isNotBlank() && !it.contains("://") && !it.contains('/') && !it.contains(' ') }
+    return id?.let { if (it.startsWith("VL")) it else "VL$it" }
+}
+
 /**
- * Names a new playlist. Signed in, it can go on YouTube Music too (on unless
- * turned off), with a choice of who can see it there; [onCreate] gets that
- * privacy, or null for a playlist on this phone only.
+ * Create a playlist, or import one from YouTube Music by link. Creating asks
+ * for a name (and, signed in, whether it also goes on the account); importing
+ * asks for the link and opens that playlist, from where the plus saves it.
  */
 @Composable
-internal fun NewPlaylistDialog(signedIn: Boolean, onDismiss: () -> Unit, onCreate: (String, PlaylistPrivacy?) -> Unit) {
+internal fun NewPlaylistDialog(
+    signedIn: Boolean,
+    onDismiss: () -> Unit,
+    onCreate: (String, PlaylistPrivacy?) -> Unit,
+    onImport: (browseId: String) -> Unit,
+) {
+    var importing by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
     var online by remember { mutableStateOf(true) }
     var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
+    val importId = remember(link) { playlistIdFromLink(link) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = { Text("New playlist") },
         text = {
             Column {
-                com.grayguava.legato.ui.components.AppTextField(name, { name = it }, placeholder = "Name", autoFocus = true)
-                if (signedIn) AccountCopyOptions(online, { online = it }, privacy, { privacy = it }, Modifier.padding(top = 12.dp))
+                com.grayguava.legato.ui.components.PillSegmented(
+                    listOf(false, true), importing,
+                    { if (it) "Import" else "Create" },
+                    { importing = it },
+                    Modifier.padding(bottom = 16.dp),
+                )
+                if (importing) {
+                    com.grayguava.legato.ui.components.AppTextField(link, { link = it }, placeholder = "YouTube Music playlist link", autoFocus = true)
+                    Text(
+                        "Paste a playlist link from YouTube Music. It opens here, and the plus by Play saves it to your library.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                } else {
+                    com.grayguava.legato.ui.components.AppTextField(name, { name = it }, placeholder = "Name", autoFocus = true)
+                    if (signedIn) AccountCopyOptions(online, { online = it }, privacy, { privacy = it }, Modifier.padding(top = 12.dp))
+                }
             }
         },
-        confirmButton = { SheetButton("Save", onClick = { onCreate(name, privacy.takeIf { signedIn && online }) }) },
+        confirmButton = {
+            if (importing) {
+                SheetButton(
+                    "Import",
+                    enabled = importId != null,
+                    onClick = {
+                        val id = importId ?: return@SheetButton
+                        scope.launch {
+                            try {
+                                val collection = withContext(Dispatchers.IO) { MusicRepository.collection(id) }
+                                if (collection.songs.isEmpty()) {
+                                    com.grayguava.legato.base.Pills.error("No songs found at that link", context)
+                                } else {
+                                    onImport(id)
+                                }
+                            } catch (e: Exception) {
+                                com.grayguava.legato.base.Pills.error("Couldn't open that playlist", context)
+                            }
+                        }
+                    },
+                )
+            } else {
+                SheetButton("Save", onClick = { onCreate(name, privacy.takeIf { signedIn && online }) })
+            }
+        },
         dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
     )
 }
