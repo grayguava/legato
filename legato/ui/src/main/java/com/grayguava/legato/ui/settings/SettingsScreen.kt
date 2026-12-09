@@ -85,8 +85,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -179,8 +177,6 @@ public fun SettingsScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var openKey by rememberSaveable { mutableStateOf(initialPage) }
-    // Search waits behind its icon in the header; opened with a tap, left with Cancel or back.
-    var searching by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val signedIn by AccountStore.signedIn.collectAsState()
     val accounts by AccountStore.accounts.collectAsState()
@@ -201,9 +197,8 @@ public fun SettingsScreen(
         else -> null
     }
     androidx.activity.compose.BackHandler(enabled = open != null) { openKey = parentKey }
-    androidx.activity.compose.BackHandler(enabled = open == null && searching) {
-        searching = false
-        query = ""
+    // Back while searching just drops the keyboard; the query stays put.
+    androidx.activity.compose.BackHandler(enabled = open == null && query.isNotEmpty()) {
         keyboard?.hide()
     }
     val q = query.trim()
@@ -279,13 +274,6 @@ public fun SettingsScreen(
                             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val focus = androidx.compose.ui.focus.FocusRequester()
-                            LaunchedEffect(Unit) {
-                                if (searching) {
-                                    focus.requestFocus()
-                                    keyboard?.show()
-                                }
-                            }
                             TextField(
                                 value = query,
                                 onValueChange = { query = it },
@@ -300,21 +288,8 @@ public fun SettingsScreen(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 ),
-                                modifier = Modifier.weight(1f).height(50.dp).focusRequester(focus)
-                                    .onFocusChanged { state -> if (state.isFocused && !searching) searching = true },
+                                modifier = Modifier.weight(1f).height(50.dp),
                             )
-                            if (searching) {
-                                Text(
-                                    "Cancel",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.padding(start = 12.dp).clickable {
-                                        searching = false
-                                        query = ""
-                                        keyboard?.hide()
-                                    },
-                                )
-                            }
                         }
                     }
                     if (q.isNotEmpty()) {
