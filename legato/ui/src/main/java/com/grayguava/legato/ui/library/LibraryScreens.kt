@@ -38,7 +38,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -318,6 +321,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
 @Composable
 public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
     val context = LocalContext.current
+    val swipeToRemove = AppSettings.library.collectAsState().value.swipeToRemoveDownloads
     val entries by Downloads.entries.collectAsState()
     val doneIds = entries.values.filter { it.state == DownloadState.DONE }.map { it.videoId }
     val danger = MaterialTheme.colorScheme.error
@@ -447,14 +451,55 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     }
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
-                    SongListItem(
-                        song = song,
-                        onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                        isCurrent = song.videoId == actions.currentVideoId,
-                        isPlaying = actions.isPlaying,
-                        onPlayNext = { actions.playNext(song) },
-                        onAddToQueue = { actions.addToQueue(song) },
-                    )
+                    if (swipeToRemove) {
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.EndToStart) {
+                                    Downloads.remove(context, song.videoId)
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = false,
+                            enableDismissFromEndToStart = true,
+                            backgroundContent = {
+                                Box(
+                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
+                                    contentAlignment = Alignment.CenterEnd,
+                                ) {
+                                    Icon(
+                                        SfIcons.Trash,
+                                        "Remove download",
+                                        tint = MaterialTheme.colorScheme.onError,
+                                        modifier = Modifier.padding(end = 20.dp).size(24.dp),
+                                    )
+                                }
+                            },
+                            modifier = Modifier.animateItem(),
+                        ) {
+                            SongListItem(
+                                song = song,
+                                onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                                isCurrent = song.videoId == actions.currentVideoId,
+                                isPlaying = actions.isPlaying,
+                                onPlayNext = { actions.playNext(song) },
+                                onAddToQueue = { actions.addToQueue(song) },
+                            )
+                        }
+                    } else {
+                        SongListItem(
+                            song = song,
+                            onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                            isCurrent = song.videoId == actions.currentVideoId,
+                            isPlaying = actions.isPlaying,
+                            onPlayNext = { actions.playNext(song) },
+                            onAddToQueue = { actions.addToQueue(song) },
+                        )
+                    }
                 }
             }
         }

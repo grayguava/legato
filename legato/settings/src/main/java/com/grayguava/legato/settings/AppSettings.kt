@@ -386,6 +386,8 @@ public data class LibrarySettings(
     val syncLikes: Boolean = false,
     /** Playlists as rows instead of cover cards, on Library and in All playlists. */
     val playlistsAsList: Boolean = false,
+    /** Swipe a downloaded song sideways on its page to take it off the phone. */
+    val swipeToRemoveDownloads: Boolean = false,
 )
 
 /**
