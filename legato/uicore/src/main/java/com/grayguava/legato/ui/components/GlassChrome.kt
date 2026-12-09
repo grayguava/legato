@@ -93,18 +93,17 @@ public fun GlassIconButton(
     }
 }
 
-/** The back button: chevron.left in a glass oval, a little wider than tall. */
+/** The back button: chevron.left in a perfect glass circle, like the other glass buttons. */
 @Composable
 public fun GlassBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(50)
     Surface(
         onClick = onClick,
-        shape = shape,
+        shape = CircleShape,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
-            .size(width = 52.dp, height = 44.dp)
-            .glass(shape),
+            .size(48.dp)
+            .glass(CircleShape),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(SfIcons.ChevronLeft, "Back", Modifier.size(22.dp))
