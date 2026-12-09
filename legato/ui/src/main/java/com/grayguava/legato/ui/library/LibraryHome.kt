@@ -343,29 +343,30 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             InsetHairline()
         }
         item(key = "playlist-header") {
-            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val baseStyle = MaterialTheme.typography.displaySmall
-                    Text(
-                        "Playlists", Modifier.weight(1f),
-                        style = baseStyle.copy(
-                            fontSize = (baseStyle.fontSize.value * 0.8f).sp,
-                            lineHeight = (baseStyle.lineHeight.value * 0.8f).sp,
-                        ),
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    if (signedIn) {
-                        Box(Modifier.size(40.dp).pressable({ if (!refreshing) { pulled = false; refresh() } }, 0.9f), Alignment.Center) {
-                            if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
-                        }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val baseStyle = MaterialTheme.typography.displaySmall
+                Text(
+                    "Playlists", Modifier.weight(1f),
+                    style = baseStyle.copy(
+                        fontSize = (baseStyle.fontSize.value * 0.8f).sp,
+                        lineHeight = (baseStyle.lineHeight.value * 0.8f).sp,
+                    ),
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                if (signedIn) {
+                    Box(Modifier.size(40.dp).pressable({ if (!refreshing) { pulled = false; refresh() } }, 0.9f), Alignment.Center) {
+                        if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
                     }
                 }
                 PillSegmented(
                     listOf(false, true), library.playlistsAsList,
                     { if (it) "List" else "Grid" },
                     { v -> AppSettings.updateLibrary { it.copy(playlistsAsList = v) } },
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    Modifier.width(168.dp).padding(start = 8.dp),
                 )
             }
         }
