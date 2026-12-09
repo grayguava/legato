@@ -452,16 +452,21 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
                     if (swipeToRemove) {
-                        // Left-to-right only. Nothing is removed while dragging:
-                        // currentValue changes only once the finger has lifted and
-                        // the box has settled, and a release short of the threshold
-                        // springs back with the download kept.
-                        val dismissState = rememberSwipeToDismissBoxState()
-                        LaunchedEffect(dismissState.currentValue) {
-                            if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
-                                Downloads.remove(context, song.videoId)
-                            }
-                        }
+                        // Left-to-right only. The removal is confirmed by the
+                        // settle itself: confirmValueChange fires on the target
+                        // value the box is settling to, and once settled the
+                        // entry leaves the store and the row goes with it. A
+                        // short release springs back with the download kept.
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.StartToEnd) {
+                                    Downloads.remove(context, song.videoId)
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                        )
                         SwipeToDismissBox(
                             state = dismissState,
                             enableDismissFromStartToEnd = true,
@@ -481,9 +486,10 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            // The row paints its own page-coloured ground, so swiping
-                            // never shows the red backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                            // The row paints its own ground, in the page wash's
+                            // own colours, so swiping never shows the red
+                            // backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().coverWash(tint)) {
                                 SongListItem(
                                     song = song,
                                     onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
