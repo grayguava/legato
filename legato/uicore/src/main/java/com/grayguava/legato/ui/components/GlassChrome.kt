@@ -93,7 +93,7 @@ public fun GlassIconButton(
     }
 }
 
-/** The back button: a glass oval, a little wider than tall, with a long-ish arrow. */
+/** The back button: chevron.left in a glass oval, a little wider than tall. */
 @Composable
 public fun GlassBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
@@ -103,10 +103,11 @@ public fun GlassBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
-            .size(width = 52.dp, height = 44.dp),
+            .size(width = 52.dp, height = 44.dp)
+            .glass(shape),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(SfIcons.Back, "Back", Modifier.size(22.dp))
+            Icon(SfIcons.ChevronLeft, "Back", Modifier.size(22.dp))
         }
     }
 }

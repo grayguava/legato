@@ -34,6 +34,7 @@ import com.composables.sfsymbols.monochrome.SFCheckmarkApp
 import com.composables.sfsymbols.monochrome.SFCheckmarkIcloud
 import com.composables.sfsymbols.monochrome.SFChevronDown
 import com.composables.sfsymbols.monochrome.SFChevronForward
+import com.composables.sfsymbols.monochrome.SFChevronLeft
 import com.composables.sfsymbols.monochrome.SFXmark
 import com.composables.sfsymbols.monochrome.SFChevronLeftForwardslashChevronRight
 import com.composables.sfsymbols.monochrome.SFCompassDrawing
@@ -132,6 +133,7 @@ public object SfIcons {
     val CheckmarkApp: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmarkApp) }
     val ChevronDown: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronDown) }
     val ChevronForward: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronForward) }
+    val ChevronLeft: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronLeft) }
     val Close: ImageVector by lazy { bold(SfSymbols.Monochrome.SFXmark) }
     val Code: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronLeftForwardslashChevronRight) }
     val Compass: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCompassDrawing) }

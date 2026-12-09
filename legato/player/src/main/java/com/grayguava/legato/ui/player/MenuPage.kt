@@ -46,7 +46,7 @@ internal fun MenuPageHeader(title: String, onBack: () -> Unit) {
                 .background(if (pressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
-        ) { Icon(SfIcons.Back, "Back", tint = PanelInk, modifier = Modifier.size(26.dp)) }
+        ) { Icon(SfIcons.ChevronLeft, "Back", tint = PanelInk, modifier = Modifier.size(26.dp)) }
     }
     Text(
         title,
