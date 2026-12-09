@@ -355,7 +355,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                     .background(Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0f)))),
             )
             // The name reads from the photo's fade, the counts just under it as
-            // they were at the bottom of the page: one plain line.
+            // they were at the bottom of the page: icons on one plain line.
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -375,18 +375,21 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val counts = listOfNotNull(
-                        page.subscriberCountText,
-                        page.monthlyListenerCount,
+                        page.subscriberCountText?.let { Icons.Rounded.Person to it },
+                        page.monthlyListenerCount?.let { Icons.Rounded.GraphicEq to it },
                     )
                     if (counts.isNotEmpty()) {
-                        Text(
-                            counts.joinToString(" | "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            counts.forEachIndexed { i, (icon, text) ->
+                                if (i > 0) Text("|", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
             }
