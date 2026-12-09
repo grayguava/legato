@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
@@ -96,6 +95,7 @@ import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassIconButton
+import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.components.GlassPage
 import com.grayguava.legato.ui.components.HorizontalShelfLine
 import com.grayguava.legato.ui.components.ItemCard
@@ -193,7 +193,7 @@ internal fun ArtistPageView(
             overlay = {
                 CollapsingBar(page?.name.orEmpty(), listState, onBack) {
                     GlassIconButton(
-                        Icons.Rounded.Share,
+                        SfIcons.Share,
                         "Share",
                         onClick = { ListShare.shareList(context, page?.name ?: "Artist", browseId) },
                         size = 48.dp,
