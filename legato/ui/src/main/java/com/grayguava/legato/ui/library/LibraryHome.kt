@@ -343,21 +343,30 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
             InsetHairline()
         }
         item(key = "playlist-header") {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Playlists", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                if (signedIn) {
-                    Box(Modifier.size(40.dp).pressable({ if (!refreshing) { pulled = false; refresh() } }, 0.9f), Alignment.Center) {
-                        if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
+            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val baseStyle = MaterialTheme.typography.displaySmall
+                    Text(
+                        "Playlists", Modifier.weight(1f),
+                        style = baseStyle.copy(
+                            fontSize = (baseStyle.fontSize.value * 0.8f).sp,
+                            lineHeight = (baseStyle.lineHeight.value * 0.8f).sp,
+                        ),
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (signedIn) {
+                        Box(Modifier.size(40.dp).pressable({ if (!refreshing) { pulled = false; refresh() } }, 0.9f), Alignment.Center) {
+                            if (refreshing) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Icon(SfIcons.ThinRestart, "Refresh YouTube Music playlists", Modifier.size(24.dp))
+                        }
                     }
                 }
-                PlaylistLayoutToggle(library.playlistsAsList)
+                PillSegmented(
+                    listOf(false, true), library.playlistsAsList,
+                    { if (it) "List" else "Grid" },
+                    { v -> AppSettings.updateLibrary { it.copy(playlistsAsList = v) } },
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
             }
         }
         // New and Liked lead the grid; then the top playlists, three to a row.
@@ -735,43 +744,6 @@ private fun DestinationRow(icon: ImageVector, title: String, subtitle: String, o
         Icon(SfIcons.ChevronForward, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
-
-/** Cards or rows, chosen here instead of in Settings: two glyphs in one pill. */
-@Composable
-private fun PlaylistLayoutToggle(asList: Boolean) {
-    val options = listOf(false to SfIcons.Grid, true to SfIcons.DragHandle)
-    Row(
-        Modifier
-            .padding(start = 8.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(4.dp)
-            .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        options.forEach { (value, icon) ->
-            val selected = value == asList
-            Box(
-                Modifier
-                    .size(width = 40.dp, height = 32.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(if (selected) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent)
-                    .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton) {
-                        AppSettings.updateLibrary { it.copy(playlistsAsList = value) }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    icon,
-                    if (value) "Playlists as list" else "Playlists as cards",
-                    Modifier.size(18.dp),
-                    tint = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
 
 /** [content] with a long press that offers to pin playlist [pin] to the top of Library, or unpin it. */
 @Composable
