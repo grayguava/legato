@@ -86,6 +86,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -276,38 +277,37 @@ public fun SettingsScreen(
                         }
                     }
                 } else {
-                    item { PageHeader("Settings", onBack = onBack, actions = {
-                        if (!searching) {
-                            GlassIconButton(SfIcons.Search, "Search settings", { searching = true })
-                        }
-                    }) }
-                    if (searching) {
-                        item(key = "search") {
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 15.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                val focus = androidx.compose.ui.focus.FocusRequester()
-                                LaunchedEffect(Unit) {
+                    item { PageHeader("Settings", onBack = onBack) }
+                    item(key = "search") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val focus = androidx.compose.ui.focus.FocusRequester()
+                            LaunchedEffect(Unit) {
+                                if (searching) {
                                     focus.requestFocus()
                                     keyboard?.show()
                                 }
-                                TextField(
-                                    value = query,
-                                    onValueChange = { query = it },
-                                    singleLine = true,
-                                    placeholder = { Text("Search settings") },
-                                    leadingIcon = { Icon(SfIcons.Search, null) },
-                                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(SfIcons.Close, "Clear") } },
-                                    shape = RoundedCornerShape(7.5.dp),
-                                    colors = TextFieldDefaults.colors(
-                                        focusedIndicatorColor = Color.Transparent,
-                                        unfocusedIndicatorColor = Color.Transparent,
-                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    ),
-                                    modifier = Modifier.weight(1f).focusRequester(focus),
-                                )
+                            }
+                            TextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                placeholder = { Text("Search") },
+                                leadingIcon = { Icon(SfIcons.Search, null) },
+                                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(SfIcons.Close, "Clear") } },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = TextFieldDefaults.colors(
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                ),
+                                modifier = Modifier.weight(1f).focusRequester(focus)
+                                    .onFocusChanged { state -> if (state.isFocused && !searching) searching = true },
+                            )
+                            if (searching) {
                                 Text(
                                     "Cancel",
                                     color = MaterialTheme.colorScheme.primary,
@@ -345,7 +345,7 @@ public fun SettingsScreen(
                         // Accounts, Playback, Player and Lyrics, Look and feel unfold
                         // their pages below them instead of taking rows of their own.
                         item(key = "homecard") {
-                            GroupCard(Modifier.padding(top = 16.dp)) {
+                            GroupCard(Modifier.padding(top = 8.dp)) {
                                 SETTINGS_HOME.flatMap { (_, ks) -> ks }.let { keys ->
                                     var started = false
                                     keys.forEach { key ->

@@ -138,10 +138,10 @@ class SettingsScreenshotTest {
     }
 
     @Test fun searchFindsAcrossPages() {
-        compose.onNodeWithContentDescription("Search settings").performClick()
+        compose.onNodeWithText("Search").performClick()
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
-        compose.onNodeWithText("Search settings").performTextInput("equalizer")
+        compose.onNodeWithText("Search").performTextInput("equalizer")
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithText("Equalizer").fetchSemanticsNodes().isNotEmpty())
         // Each setting lives on one page only.
@@ -232,7 +232,7 @@ class SettingsScreenshotTest {
         compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
         // Back on the list of categories, not on the page it opened.
-        compose.onNodeWithContentDescription("Search settings").assertIsDisplayed()
+        compose.onNodeWithText("Search").assertIsDisplayed()
         compose.onNodeWithText("Check for updates").assertIsNotDisplayed()
     }
 
