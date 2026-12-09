@@ -355,7 +355,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                     .background(Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0f)))),
             )
             // The name reads from the photo's fade, the counts just under it as
-            // they were at the bottom of the page: icons in bordered pills.
+            // they were at the bottom of the page: one plain line.
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -375,17 +375,18 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val counts = listOfNotNull(
-                        page.subscriberCountText?.let { Icons.Rounded.Person to it },
-                        page.monthlyListenerCount?.let { Icons.Rounded.GraphicEq to it },
+                        page.subscriberCountText,
+                        page.monthlyListenerCount,
                     )
                     if (counts.isNotEmpty()) {
-                        FlowRow(
-                            Modifier.fillMaxWidth().padding(top = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            counts.forEach { (icon, text) -> CountPill(icon, text) }
-                        }
+                        Text(
+                            counts.joinToString(" | "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        )
                     }
                 }
             }
@@ -399,22 +400,6 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
             onSave = null,
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
         )
-    }
-}
-
-/** A count with its icon, in a hairline pill: subscribers, monthly listeners. */
-@Composable
-private fun CountPill(icon: ImageVector, text: String) {
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), CircleShape)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 
