@@ -481,14 +481,18 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            SongListItem(
-                                song = song,
-                                onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                                isCurrent = song.videoId == actions.currentVideoId,
-                                isPlaying = actions.isPlaying,
-                                onPlayNext = { actions.playNext(song) },
-                                onAddToQueue = { actions.addToQueue(song) },
-                            )
+                            // The row paints its own page-coloured ground, so swiping
+                            // never shows the red backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                                SongListItem(
+                                    song = song,
+                                    onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                                    isCurrent = song.videoId == actions.currentVideoId,
+                                    isPlaying = actions.isPlaying,
+                                    onPlayNext = { actions.playNext(song) },
+                                    onAddToQueue = { actions.addToQueue(song) },
+                                )
+                            }
                         }
                     } else {
                         SongListItem(
