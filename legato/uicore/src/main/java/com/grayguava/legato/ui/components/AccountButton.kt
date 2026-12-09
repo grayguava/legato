@@ -42,7 +42,7 @@ public fun AccountButton(
             ) {
                 val photo = account?.thumbnailUrl
                 if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-                else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonSize * 0.9f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonSize * 0.7f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return
@@ -51,7 +51,7 @@ public fun AccountButton(
         GlassIconButton(SfIcons.Settings, "Settings", onClick, size = AccountButtonSize) {
             val photo = account?.thumbnailUrl
             if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-            else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonSize * 0.9f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonSize * 0.7f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
