@@ -194,7 +194,7 @@ public fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boo
 
 /**
  * A segmented choice in iOS's clothes: a grey track, a light raised pill, hairline
- * separators between the rest, and no bounce as the choice moves. 48dp stays the
+ * separators between the rest, and no bounce as the choice moves. 40dp stays the
  * touch target; iOS's 32pt control would be too short to tap here.
  */
 @Composable
@@ -203,7 +203,7 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(40.dp)
             // A pill: the corners take half the height, so the track and the
             // chosen segment read as one capsule.
             .clip(CircleShape)
