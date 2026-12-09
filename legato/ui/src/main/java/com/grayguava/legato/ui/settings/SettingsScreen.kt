@@ -304,7 +304,7 @@ public fun SettingsScreen(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 ),
-                                modifier = Modifier.weight(1f).focusRequester(focus)
+                                modifier = Modifier.weight(1f).height(50.4.dp).focusRequester(focus)
                                     .onFocusChanged { state -> if (state.isFocused && !searching) searching = true },
                             )
                             if (searching) {
