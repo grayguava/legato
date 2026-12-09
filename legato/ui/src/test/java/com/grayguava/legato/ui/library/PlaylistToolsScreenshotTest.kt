@@ -59,7 +59,7 @@ class PlaylistToolsScreenshotTest {
     }
 
     @Test fun newPlaylistDialog() = shoot("playlist/new") {
-        NewPlaylistDialog(signedIn = true, onDismiss = {}, onCreate = { _, _ -> }, onImport = {})
+        NewPlaylistDialog(signedIn = true, onDismiss = {}, onCreate = { _, _ -> }, onImported = {})
     }
 
     private fun shoot(name: String, openSearch: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {

@@ -289,7 +289,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         signedIn,
         onDismiss = { naming = false },
         onCreate = { name, privacy -> naming = false; nav.playlist(LibraryStore.createPlaylist(name, privacy = privacy)) },
-        onImport = { browseId -> naming = false; nav.browse(browseId) },
+        onImported = { localId -> naming = false; nav.playlist(localId) },
     )
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
@@ -793,20 +793,23 @@ internal fun playlistIdFromLink(raw: String): String? {
 /**
  * Create a playlist, or import one from YouTube Music by link. Creating asks
  * for a name (and, signed in, whether it also goes on the account); importing
- * asks for the link and opens that playlist, from where the plus saves it.
+ * fetches the whole source playlist — every page of it — and makes an
+ * independent local copy under its title, in its order, then opens that copy.
  */
 @Composable
 internal fun NewPlaylistDialog(
     signedIn: Boolean,
     onDismiss: () -> Unit,
     onCreate: (String, PlaylistPrivacy?) -> Unit,
-    onImport: (browseId: String) -> Unit,
+    onImported: (localPlaylistId: String) -> Unit,
 ) {
     var importing by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var link by remember { mutableStateOf("") }
     var online by remember { mutableStateOf(true) }
     var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
+    var importingNow by remember { mutableStateOf(false) }
+    var fetched by remember { mutableStateOf<Int?>(null) }
     val importId = remember(link) { playlistIdFromLink(link) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -818,17 +821,26 @@ internal fun NewPlaylistDialog(
                 com.grayguava.legato.ui.components.PillSegmented(
                     listOf(false, true), importing,
                     { if (it) "Import" else "Create" },
-                    { importing = it },
+                    { if (!importingNow) importing = it },
                     Modifier.padding(bottom = 16.dp),
                 )
                 if (importing) {
-                    com.grayguava.legato.ui.components.AppTextField(link, { link = it }, placeholder = "YouTube Music playlist link", autoFocus = true)
+                    com.grayguava.legato.ui.components.AppTextField(link, { if (!importingNow) link = it }, placeholder = "YouTube Music playlist link", autoFocus = true)
                     Text(
-                        "Paste a playlist link from YouTube Music. It opens here, and the plus by Play saves it to your library.",
+                        when {
+                            importingNow && fetched != null -> "Fetching… ${fetched} songs so far"
+                            importingNow -> "Fetching the playlist…"
+                            else -> "Paste a playlist link from YouTube Music. A copy is made on this phone, songs in order; the original stays where it is."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 12.dp),
                     )
+                    if (importingNow) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        )
+                    }
                 } else {
                     com.grayguava.legato.ui.components.AppTextField(name, { name = it }, placeholder = "Name", autoFocus = true)
                     if (signedIn) AccountCopyOptions(online, { online = it }, privacy, { privacy = it }, Modifier.padding(top = 12.dp))
@@ -839,19 +851,37 @@ internal fun NewPlaylistDialog(
             if (importing) {
                 SheetButton(
                     "Import",
-                    enabled = importId != null,
+                    enabled = importId != null && !importingNow,
+                    loading = importingNow,
                     onClick = {
                         val id = importId ?: return@SheetButton
+                        importingNow = true
+                        fetched = null
                         scope.launch {
                             try {
-                                val collection = withContext(Dispatchers.IO) { MusicRepository.collection(id) }
+                                val collection = withContext(Dispatchers.IO) {
+                                    MusicRepository.collection(id) { page -> fetched = page.songs.size }
+                                }
                                 if (collection.songs.isEmpty()) {
+                                    importingNow = false
                                     com.grayguava.legato.base.Pills.error("No songs found at that link", context)
                                 } else {
-                                    onImport(id)
+                                    val sourceTitle = collection.title.trim().ifEmpty { "Imported playlist" }
+                                    val existing = LibraryStore.playlists.value.map { it.name }
+                                    var title = sourceTitle
+                                    var n = 2
+                                    while (existing.any { it.equals(title, ignoreCase = true) }) {
+                                        title = "$sourceTitle ($n)"
+                                        n++
+                                    }
+                                    val localId = LibraryStore.createPlaylist(title)
+                                    LibraryStore.addAllToPlaylist(localId, collection.songs)
+                                    com.grayguava.legato.base.Pills.done("Imported \"$title\" · ${collection.songs.size} songs", context)
+                                    onImported(localId)
                                 }
                             } catch (e: Exception) {
-                                com.grayguava.legato.base.Pills.error("Couldn't open that playlist", context)
+                                importingNow = false
+                                com.grayguava.legato.base.Pills.error("Couldn't import that playlist", context)
                             }
                         }
                     },
