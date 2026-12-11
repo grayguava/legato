@@ -304,7 +304,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     if (swipeToRemove) {
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.EndToStart) {
+                                if (value == SwipeToDismissBoxValue.StartToEnd) {
                                     AudioCache.remove(context, song.videoId)
                                     true
                                 } else {
@@ -314,26 +314,27 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                         )
                         SwipeToDismissBox(
                             state = dismissState,
-                            enableDismissFromStartToEnd = false,
-                            enableDismissFromEndToStart = true,
+                            enableDismissFromStartToEnd = true,
+                            enableDismissFromEndToStart = false,
                             backgroundContent = {
                                 Box(
                                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.CenterEnd,
+                                    contentAlignment = Alignment.CenterStart,
                                 ) {
                                     Icon(
                                         SfIcons.Trash,
                                         "Remove from cache",
                                         tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.padding(end = 20.dp).size(24.dp),
+                                        modifier = Modifier.padding(start = 20.dp).size(24.dp),
                                     )
                                 }
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            // The row paints its own page-coloured ground, so swiping
-                            // never shows the red backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                            // The row paints its own ground, in the page wash's
+                            // own colours, so swiping never shows the red
+                            // backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().coverWash(tint)) {
                                 SongListItem(
                                     song = song,
                                     onClick = { actions.playAll(shown, i, false, "Cached songs") },
@@ -500,7 +501,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     if (swipeToRemove) {
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.EndToStart) {
+                                if (value == SwipeToDismissBoxValue.StartToEnd) {
                                     Downloads.remove(context, song.videoId)
                                     true
                                 } else {
@@ -510,26 +511,27 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                         )
                         SwipeToDismissBox(
                             state = dismissState,
-                            enableDismissFromStartToEnd = false,
-                            enableDismissFromEndToStart = true,
+                            enableDismissFromStartToEnd = true,
+                            enableDismissFromEndToStart = false,
                             backgroundContent = {
                                 Box(
                                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.CenterEnd,
+                                    contentAlignment = Alignment.CenterStart,
                                 ) {
                                     Icon(
                                         SfIcons.Trash,
                                         "Remove download",
                                         tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.padding(end = 20.dp).size(24.dp),
+                                        modifier = Modifier.padding(start = 20.dp).size(24.dp),
                                     )
                                 }
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            // The row paints its own page-coloured ground, so swiping
-                            // never shows the red backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                            // The row paints its own ground, in the page wash's
+                            // own colours, so swiping never shows the red
+                            // backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().coverWash(tint)) {
                                 SongListItem(
                                     song = song,
                                     onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
