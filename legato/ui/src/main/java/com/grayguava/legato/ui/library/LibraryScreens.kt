@@ -240,6 +240,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
 @Composable
 public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
     val context = LocalContext.current
+    val swipeToRemove = AppSettings.library.collectAsState().value.swipeToRemoveDownloads
     var tracks by remember { mutableStateOf<List<CachedTrack>?>(null) }
     val changes by AudioCache.changes.collectAsState()
     LaunchedEffect(changes) {
@@ -300,14 +301,59 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     }
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
-                    SongListItem(
-                        song = song,
-                        onClick = { actions.playAll(shown, i, false, "Cached songs") },
-                        isCurrent = song.videoId == actions.currentVideoId,
-                        isPlaying = actions.isPlaying,
-                        onPlayNext = { actions.playNext(song) },
-                        onAddToQueue = { actions.addToQueue(song) },
-                    )
+                    if (swipeToRemove) {
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.EndToStart) {
+                                    AudioCache.remove(context, song.videoId)
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = false,
+                            enableDismissFromEndToStart = true,
+                            backgroundContent = {
+                                Box(
+                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
+                                    contentAlignment = Alignment.CenterEnd,
+                                ) {
+                                    Icon(
+                                        SfIcons.Trash,
+                                        "Remove from cache",
+                                        tint = MaterialTheme.colorScheme.onError,
+                                        modifier = Modifier.padding(end = 20.dp).size(24.dp),
+                                    )
+                                }
+                            },
+                            modifier = Modifier.animateItem(),
+                        ) {
+                            // The row paints its own page-coloured ground, so swiping
+                            // never shows the red backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                                SongListItem(
+                                    song = song,
+                                    onClick = { actions.playAll(shown, i, false, "Cached songs") },
+                                    isCurrent = song.videoId == actions.currentVideoId,
+                                    isPlaying = actions.isPlaying,
+                                    onPlayNext = { actions.playNext(song) },
+                                    onAddToQueue = { actions.addToQueue(song) },
+                                )
+                            }
+                        }
+                    } else {
+                        SongListItem(
+                            song = song,
+                            onClick = { actions.playAll(shown, i, false, "Cached songs") },
+                            isCurrent = song.videoId == actions.currentVideoId,
+                            isPlaying = actions.isPlaying,
+                            onPlayNext = { actions.playNext(song) },
+                            onAddToQueue = { actions.addToQueue(song) },
+                        )
+                    }
                 }
             }
         }
