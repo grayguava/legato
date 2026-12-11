@@ -331,10 +331,10 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            // The row paints its own ground, in the page wash's
-                            // own colours, so swiping never shows the red
-                            // backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().coverWash(tint)) {
+                            // The row paints its own ground, sampling the same
+                            // wash the page background paints, so swiping never
+                            // shows the red backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().coverWash(tint, listState)) {
                                 SongListItem(
                                     song = song,
                                     onClick = { actions.playAll(shown, i, false, "Cached songs") },
@@ -528,10 +528,10 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            // The row paints its own ground, in the page wash's
-                            // own colours, so swiping never shows the red
-                            // backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().coverWash(tint)) {
+                            // The row paints its own ground, sampling the same
+                            // wash the page background paints, so swiping never
+                            // shows the red backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().coverWash(tint, listState)) {
                                 SongListItem(
                                     song = song,
                                     onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
