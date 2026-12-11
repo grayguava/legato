@@ -941,15 +941,6 @@ private fun settingsSections(
                         icon = SfIcons.Tablet,
                     )
                 },
-                Entry("Swipe to remove", "swipe remove delete sideways gesture downloaded songs cached library") {
-                    ToggleRow(
-                        "Swipe to remove",
-                        lib.swipeToRemoveDownloads,
-                        { v -> AppSettings.updateLibrary { it.copy(swipeToRemoveDownloads = v) } },
-                        summary = "On Downloaded songs and Cached songs, swipe a song sideways to take it off this phone. It stays in your playlists.",
-                        icon = SfIcons.Trash,
-                    )
-                },
             ),
         ),
         Section(

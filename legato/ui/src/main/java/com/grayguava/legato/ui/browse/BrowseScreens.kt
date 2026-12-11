@@ -390,35 +390,6 @@ internal fun Modifier.coverWash(tint: Color): Modifier {
     return this.background(Brush.verticalGradient(0f to tint, 0.5f to tint, 1f to androidx.compose.ui.graphics.lerp(tint, background, 0.3f)))
 }
 
-/**
- * The same wash, sampled at this row's place in a scrolling list: the gradient
- * is laid out over the whole list height (header plus every row), so each row
- * paints the slice the page background would show there instead of a fresh
- * gradient starting at its own top — which read as a dark strip per row.
- */
-@Composable
-internal fun Modifier.coverWash(tint: Color, listState: androidx.compose.foundation.lazy.LazyListState): Modifier {
-    val background = MaterialTheme.colorScheme.background
-    // The draw reads the list state; re-drawing is driven by the list's own
-    // scroll invalidation, and the gradient itself depends only on [tint].
-    return this.drawWithContent {
-        val info = listState.layoutInfo
-        val viewport = size.height.coerceAtLeast(1f)
-        val rowTop = info.visibleItemsInfo.firstOrNull { it.offset + it.size > 0 }?.offset?.toFloat() ?: 0f
-        val start = (info.viewportStartOffset + rowTop) / viewport
-        drawRect(
-            Brush.verticalGradient(
-                0f to tint,
-                (0.5f - start).coerceIn(0f, 1f) to tint,
-                1f to androidx.compose.ui.graphics.lerp(tint, background, 0.3f),
-                startY = -start * size.height,
-                endY = (1f - start) * size.height,
-            ),
-        )
-        drawContent()
-    }
-}
-
 /** The orders a list's songs can be shown in. */
 internal enum class ListOrder(val label: String) {
     DEFAULT("Default order"),

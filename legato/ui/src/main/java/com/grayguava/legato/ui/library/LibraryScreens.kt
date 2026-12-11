@@ -38,10 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -240,7 +237,6 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
 @Composable
 public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
     val context = LocalContext.current
-    val swipeToRemove = AppSettings.library.collectAsState().value.swipeToRemoveDownloads
     var tracks by remember { mutableStateOf<List<CachedTrack>?>(null) }
     val changes by AudioCache.changes.collectAsState()
     LaunchedEffect(changes) {
@@ -301,60 +297,14 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     }
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
-                    if (swipeToRemove) {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.StartToEnd) {
-                                    AudioCache.remove(context, song.videoId)
-                                    true
-                                } else {
-                                    false
-                                }
-                            },
-                        )
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            enableDismissFromStartToEnd = true,
-                            enableDismissFromEndToStart = false,
-                            backgroundContent = {
-                                Box(
-                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Icon(
-                                        SfIcons.Trash,
-                                        "Remove from cache",
-                                        tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.padding(start = 20.dp).size(24.dp),
-                                    )
-                                }
-                            },
-                            modifier = Modifier.animateItem(),
-                        ) {
-                            // The row paints its own ground, sampling the same
-                            // wash the page background paints, so swiping never
-                            // shows the red backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().coverWash(tint, listState)) {
-                                SongListItem(
-                                    song = song,
-                                    onClick = { actions.playAll(shown, i, false, "Cached songs") },
-                                    isCurrent = song.videoId == actions.currentVideoId,
-                                    isPlaying = actions.isPlaying,
-                                    onPlayNext = { actions.playNext(song) },
-                                    onAddToQueue = { actions.addToQueue(song) },
-                                )
-                            }
-                        }
-                    } else {
-                        SongListItem(
-                            song = song,
-                            onClick = { actions.playAll(shown, i, false, "Cached songs") },
-                            isCurrent = song.videoId == actions.currentVideoId,
-                            isPlaying = actions.isPlaying,
-                            onPlayNext = { actions.playNext(song) },
-                            onAddToQueue = { actions.addToQueue(song) },
-                        )
-                    }
+                    SongListItem(
+                        song = song,
+                        onClick = { actions.playAll(shown, i, false, "Cached songs") },
+                        isCurrent = song.videoId == actions.currentVideoId,
+                        isPlaying = actions.isPlaying,
+                        onPlayNext = { actions.playNext(song) },
+                        onAddToQueue = { actions.addToQueue(song) },
+                    )
                 }
             }
         }
@@ -368,7 +318,6 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
 @Composable
 public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit) {
     val context = LocalContext.current
-    val swipeToRemove = AppSettings.library.collectAsState().value.swipeToRemoveDownloads
     val entries by Downloads.entries.collectAsState()
     val doneIds = entries.values.filter { it.state == DownloadState.DONE }.map { it.videoId }
     val danger = MaterialTheme.colorScheme.error
@@ -498,60 +447,14 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     }
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
-                    if (swipeToRemove) {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.StartToEnd) {
-                                    Downloads.remove(context, song.videoId)
-                                    true
-                                } else {
-                                    false
-                                }
-                            },
-                        )
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            enableDismissFromStartToEnd = true,
-                            enableDismissFromEndToStart = false,
-                            backgroundContent = {
-                                Box(
-                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Icon(
-                                        SfIcons.Trash,
-                                        "Remove download",
-                                        tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.padding(start = 20.dp).size(24.dp),
-                                    )
-                                }
-                            },
-                            modifier = Modifier.animateItem(),
-                        ) {
-                            // The row paints its own ground, sampling the same
-                            // wash the page background paints, so swiping never
-                            // shows the red backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().coverWash(tint, listState)) {
-                                SongListItem(
-                                    song = song,
-                                    onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                                    isCurrent = song.videoId == actions.currentVideoId,
-                                    isPlaying = actions.isPlaying,
-                                    onPlayNext = { actions.playNext(song) },
-                                    onAddToQueue = { actions.addToQueue(song) },
-                                )
-                            }
-                        }
-                    } else {
-                        SongListItem(
-                            song = song,
-                            onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                            isCurrent = song.videoId == actions.currentVideoId,
-                            isPlaying = actions.isPlaying,
-                            onPlayNext = { actions.playNext(song) },
-                            onAddToQueue = { actions.addToQueue(song) },
-                        )
-                    }
+                    SongListItem(
+                        song = song,
+                        onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                        isCurrent = song.videoId == actions.currentVideoId,
+                        isPlaying = actions.isPlaying,
+                        onPlayNext = { actions.playNext(song) },
+                        onAddToQueue = { actions.addToQueue(song) },
+                    )
                 }
             }
         }
