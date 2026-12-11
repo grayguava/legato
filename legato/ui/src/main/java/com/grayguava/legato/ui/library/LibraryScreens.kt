@@ -452,14 +452,9 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 }
                 itemsIndexed(shown, key = { _, s -> s.videoId }) { i, song ->
                     if (swipeToRemove) {
-                        // Left-to-right only. The removal is confirmed by the
-                        // settle itself: confirmValueChange fires on the target
-                        // value the box is settling to, and once settled the
-                        // entry leaves the store and the row goes with it. A
-                        // short release springs back with the download kept.
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
-                                if (value == SwipeToDismissBoxValue.StartToEnd) {
+                                if (value == SwipeToDismissBoxValue.EndToStart) {
                                     Downloads.remove(context, song.videoId)
                                     true
                                 } else {
@@ -469,27 +464,26 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                         )
                         SwipeToDismissBox(
                             state = dismissState,
-                            enableDismissFromStartToEnd = true,
-                            enableDismissFromEndToStart = false,
+                            enableDismissFromStartToEnd = false,
+                            enableDismissFromEndToStart = true,
                             backgroundContent = {
                                 Box(
                                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error),
-                                    contentAlignment = Alignment.CenterStart,
+                                    contentAlignment = Alignment.CenterEnd,
                                 ) {
                                     Icon(
                                         SfIcons.Trash,
                                         "Remove download",
                                         tint = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.padding(start = 20.dp).size(24.dp),
+                                        modifier = Modifier.padding(end = 20.dp).size(24.dp),
                                     )
                                 }
                             },
                             modifier = Modifier.animateItem(),
                         ) {
-                            // The row paints its own ground, in the page wash's
-                            // own colours, so swiping never shows the red
-                            // backdrop through a resting row.
-                            Box(Modifier.fillMaxWidth().coverWash(tint)) {
+                            // The row paints its own page-coloured ground, so swiping
+                            // never shows the red backdrop through a resting row.
+                            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
                                 SongListItem(
                                     song = song,
                                     onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
