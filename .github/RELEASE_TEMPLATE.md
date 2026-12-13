@@ -5,7 +5,7 @@
 - Downloads: keep a song — or a whole playlist — on this phone and play it with no connection, at a quality set per network. A playlist's download button pauses and resumes the lot, and how many songs fetch at once is yours to set (0, 2, 4, 6 or 8).
 - Library, quieter: the title sits lower under the account button with hairlines around plain icon rows for Replay, On this phone, Cached songs and Downloaded songs; playlists follow in cards or rows, switched by a Grid/List control right there on the page.
 - Import a playlist by link: paste a YouTube Music playlist link in New playlist and a copy lands in your library, songs in order, opened for you.
-- Liquid Glass, turned up: heavier frost, richer colour and a deeper bend at the rim, with visible depth shading.
+- Liquid Glass, retuned to the lighter material: a soft 8dp frost, gentler colour lift and a shallow lens under a flat tint — with a performance mode and a reduce-blur switch in Appearance for phones that feel it.
 - Artist pages now match playlists: the name sits in the photo's fade, subscribers and monthly audience read on one line with their icons, and Play and Shuffle are the same glass, one colour from rest through scrolling.
 
 ### Features
@@ -34,8 +34,9 @@
 - Playlist buttons wear SF symbols (shuffle, share, download, search, play), and search's source row is the app-wide segmented pill; the segmented controls themselves are a touch shorter now.
 - Playlists are added from a song's own menu only — the in-playlist browsing used to add them is gone — and a playlist that lives only on this phone has no share entry until it's on YouTube Music.
 - Empty playlist pages are one plain line now, like search's hint: what to do next, nothing around it.
-- On this phone, Cached songs and Downloaded songs open like ordinary playlists, their covers collaged from their songs' artwork.
+- On this phone, Cached songs and Downloaded songs open like ordinary playlists, their covers collaged from their songs' artwork; managing downloads moved out of Settings, since Library already has the page.
 - The account button is smaller, one grey gear at its centre on Home and Library alike, and no longer carries an update dot.
+- The bottom dock is icons only now — Home and Library without their captions.
 - The artist page's name and counts are centred under the photo, and the buttons bend the page's still layer rather than the scrolling content.
 - About is three rows: Star on GitHub with the mark, Updates, and Export diagnostics. Nothing else on the page.
 
