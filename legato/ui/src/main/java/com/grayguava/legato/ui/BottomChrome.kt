@@ -66,6 +66,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -419,7 +420,11 @@ internal fun DockItem(tab: ChromeTab, selected: Boolean, modifier: Modifier, col
         modifier
             .clip(LENS_SHAPE)
             .clickable(interactionSource = interaction, indication = com.grayguava.legato.ui.components.FocusRing(LENS_SHAPE), onClick = onClick)
-            .semantics { role = Role.Tab; this.selected = selected },
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+                this.contentDescription = tab.label
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -430,33 +435,12 @@ internal fun DockItem(tab: ChromeTab, selected: Boolean, modifier: Modifier, col
                 tint = fg,
                 // With fewer tabs each has more room, and uses it.
                 modifier = Modifier.size(if (roomy) 21.75.dp else 18.75.dp).graphicsLayer {
-                    // Folding into a button, the icon drops to the middle as the name goes.
-                    val c = collapse()
-                    val s = scale * (1f + 0.04f * c)
+                    val s = scale * (1f + 0.04f * collapse())
                     scaleX = s
                     scaleY = s
-                    translationY = 9.dp.toPx() * c
                 },
             )
         }
-        Text(
-            tab.label,
-            // A size down from labelMedium/labelSmall (12/11sp): the names sit under the
-            // icon, not beside it, and read as a caption rather than a control.
-            style = (if (roomy) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall).let {
-                val named = it.copy(fontSize = if (roomy) 8.4.sp else 7.7.sp)
-                if (ink.shade != null) named.copy(shadow = ink.shade) else named
-            },
-            // One weight either way, so the name doesn't change width as it's picked.
-            fontWeight = FontWeight.SemiBold,
-            color = fg,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp).graphicsLayer {
-                val c = collapse()
-                alpha = (1f - c * 2.5f).coerceIn(0f, 1f)
-                translationY = 6.dp.toPx() * c
-            },
-        )
     }
 }
 
