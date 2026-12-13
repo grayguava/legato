@@ -43,6 +43,7 @@
 ### Docs
 
 - The README's download count badge is larger and read from shields.io, so it no longer needs a custom SVG, and the badge row now carries a Discord link.
+- The wiki now covers the Library redesign, the glass retune and toggles, and downloads.
 
 ### Internal
 
