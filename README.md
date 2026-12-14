@@ -5,10 +5,10 @@
 ### A music player for the YouTube Music catalogue
 
 <p align="center">
-  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/badge/Android-8.0+.svg?variant=outline&logo=ri%3ABsAndroid&logoColor=22c55e" alt="Android 8.0+" height="28"></a>
-  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/release.svg?variant=outline" alt="Latest release" height="28"></a>
-  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/downloads.svg?variant=outline" alt="Downloads" height="28"></a>
-  <a href="https://discord.gg/nHzRAXxNZ"><img src="https://shieldcn.dev/badge/Join%20us%20on-Discord.svg?variant=outline&logo=discord" alt="Join us on Discord" height="28"></a>
+  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/badge/Android-8.0+.svg?variant=outline&size=default&logo=ri%3ABsAndroid&logoColor=22c55e&valueColor=6E7781&labelTextColor=848D97" alt="Android 8.0+" height="28"></a>
+  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/release.svg?variant=outline&logo=lu%3ATag&logoColor=848D97&valueColor=6E7781&labelTextColor=848D97" alt="Latest release" height="28"></a>
+  <a href="https://github.com/grayguava/legato/releases/latest"><img src="https://shieldcn.dev/github/grayguava/legato/downloads.svg?variant=outline&logoColor=848D97&valueColor=6E7781&labelTextColor=848D97" alt="Downloads" height="28"></a>
+  <a href="https://discord.gg/nHzRAXxNZ"><img src="https://shieldcn.dev/badge/Join%20us%20on-Discord.svg?variant=outline&logo=discord&logoColor=5865F2&valueColor=6E7781&labelTextColor=848D97" alt="Join us on Discord" height="28"></a>
 </p>
 
 <p align="center">
