@@ -64,7 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.grayguava.legato.lyrics.Lyrics
+import com.grayguava.sourcegato.api.lyrics.Lyrics
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.icons.SfIcons

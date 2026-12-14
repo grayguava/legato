@@ -24,8 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.lyrics.Lyrics
-import com.grayguava.legato.lyrics.LyricsRepository
+import com.grayguava.sourcegato.api.lyrics.Lyrics
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.LyricsSource
@@ -42,7 +41,12 @@ internal fun LyricsSourceDialog(song: Song, durationMs: Long, onDismiss: () -> U
     val chosen = settings.chosen[song.videoId]
     val answers = remember(song.videoId) { mutableStateMapOf<LyricsSource, Result<Lyrics?>>() }
     LaunchedEffect(song.videoId, durationMs) {
-        LyricsRepository.everySource(song.videoId, song.title, song.artist, durationMs).collect { (source, result) -> answers[source] = result }
+        val service = lyricsServiceFor(settings)
+        if (service != null) {
+            service.everySource(song.videoId, song.title, song.artist, durationMs).collect { (sourceId, result) ->
+                com.grayguava.legato.settings.lyricsSourceForId(sourceId)?.let { answers[it] = result }
+            }
+        }
     }
     FloatingDialog(
         onDismissRequest = onDismiss,
@@ -85,7 +89,7 @@ private fun describe(answer: Result<Lyrics?>?, durationMs: Long): String {
         }
     }
     // Why the automatic choice passes it over, so picking it is an informed choice.
-    val problem = LyricsRepository.problemWith(l, durationMs) ?: return kind
+    val problem = lyricsServiceFor(AppSettings.lyrics.value)?.problemWith(l, durationMs) ?: return kind
     return "$kind · Not used: ${problem.replaceFirstChar { it.lowercase() }}"
 }
 

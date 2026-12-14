@@ -3,9 +3,8 @@ package com.grayguava.legato.ui.player
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.grayguava.legato.lyrics.Lyrics
-import com.grayguava.legato.lyrics.LyricsJson
-import com.grayguava.legato.lyrics.LyricsRepository
+import com.grayguava.sourcegato.api.lyrics.Lyrics
+import com.grayguava.sourcegato.api.lyrics.LyricsJson
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.durationMillis
 import com.grayguava.legato.audio.playback.AudioCache
@@ -26,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.settings.sourcegatoId
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
@@ -170,9 +170,14 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
                 if (exact != null) emit(exact)
             }.flatMapLatest { duration ->
                 // Plain text often means a synced source was busy just then;
-                // the repository asks again a little later and sends better
+                // the service asks again a little later and sends better
                 // lyrics on.
-                LyricsRepository.lyricsUpdates(song.videoId, song.title, song.artist, duration)
+                val lyricsSettings = AppSettings.lyrics.value
+                val service = lyricsServiceFor(lyricsSettings)
+                service?.lyricsUpdates(
+                    song.videoId, song.title, song.artist, duration,
+                    chosenSourceId = lyricsSettings.chosen[song.videoId]?.sourcegatoId,
+                ) ?: kotlinx.coroutines.flow.flowOf(null)
             }.collect { found ->
                 if (found != null) {
                     _lyrics.value = LyricsState.Found(found)

@@ -453,6 +453,27 @@ public enum class LyricsSource(public val label: String, public val summary: Str
     YOUTUBE_MUSIC("YouTube Music", "YouTube Music's own lyrics, as plain text"),
 }
 
+/** The sourcegato id [LyricsSource] is asked under, or null when Legato supplies it itself. */
+public val LyricsSource.sourcegatoId: String?
+    get() = when (this) {
+        LyricsSource.LRC_RED -> "lrc_red"
+        LyricsSource.PAXSENIX -> "paxsenix"
+        LyricsSource.LRCLIB -> "lrclib"
+        LyricsSource.LYRICSPLUS -> "lyricsplus"
+        LyricsSource.BETTERLYRICS -> "betterlyrics"
+        LyricsSource.SIMPMUSIC -> "simpmusic"
+        LyricsSource.KUGOU -> "kugou"
+        LyricsSource.NETEASE -> "netease"
+        LyricsSource.UNISON -> "unison"
+        LyricsSource.YOUTUBE_CAPTIONS -> "youtube_captions"
+        LyricsSource.YOUTUBE_MUSIC -> null
+    }
+
+/** The [LyricsSource] asked under sourcegato [id], or null when the text holds none. */
+public fun lyricsSourceForId(id: String): LyricsSource? =
+    LyricsSource.entries.firstOrNull { it.sourcegatoId == id }
+        ?: if (id == "youtube_music") LyricsSource.YOUTUBE_MUSIC else null
+
 @Serializable
 public data class LyricsSourceEntry(val source: LyricsSource, val enabled: Boolean = true)
 

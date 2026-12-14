@@ -82,21 +82,22 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.lyrics.LyricGap
-import com.grayguava.legato.lyrics.LyricLine
-import com.grayguava.legato.lyrics.LyricWord
-import com.grayguava.legato.lyrics.Romanizer
-import com.grayguava.legato.lyrics.instrumentalGaps
-import com.grayguava.legato.lyrics.VOICE_SECOND
-import com.grayguava.legato.lyrics.VOICE_TOGETHER
+import com.grayguava.sourcegato.api.lyrics.LyricGap
+import com.grayguava.sourcegato.api.lyrics.LyricLine
+import com.grayguava.sourcegato.api.lyrics.LyricWord
+import com.grayguava.sourcegato.lyrics.Romanizer
+import com.grayguava.sourcegato.api.lyrics.instrumentalGaps
+import com.grayguava.sourcegato.api.lyrics.VOICE_SECOND
+import com.grayguava.sourcegato.api.lyrics.VOICE_TOGETHER
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import com.grayguava.legato.lyrics.Lyrics
+import com.grayguava.sourcegato.api.lyrics.Lyrics
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.Placeholder
 import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.theme.LyricsTextStyle
+import com.grayguava.sourcegato.lyrics.JapaneseReadings
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -280,8 +281,8 @@ private fun PlainLyrics(
         if (!romanize) { value = emptyList(); return@produceState }
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Romanizer.lines(lines) }
         // Japanese with kanji: the offline reading first, then the full one when it arrives.
-        if (com.grayguava.legato.lyrics.JapaneseReadings.wanted(lines)) {
-            com.grayguava.legato.lyrics.JapaneseReadings.lines(lines)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
+        if (JapaneseReadings.wanted(lines)) {
+            JapaneseReadings(legatoHttp).lines(lines)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
         }
     }
     val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
@@ -398,8 +399,8 @@ private fun SyncedLyrics(
         val texts = lines.map { it.text }
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Romanizer.lines(texts) }
         // Japanese with kanji: the offline reading first, then the full one when it arrives.
-        if (com.grayguava.legato.lyrics.JapaneseReadings.wanted(texts)) {
-            com.grayguava.legato.lyrics.JapaneseReadings.lines(texts)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
+        if (JapaneseReadings.wanted(texts)) {
+            JapaneseReadings(legatoHttp).lines(texts)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
         }
     }
     // Two singers trade lines: the second voice's sit on the other side.
@@ -839,7 +840,7 @@ internal fun LyricLineView(
         else -> TextAlign.Start
     }
     // A right-to-left line starts at the right: Start and End swap sides, and it sweeps leftwards.
-    val rtl = remember(line) { com.grayguava.legato.lyrics.readsRightToLeft(line) }
+    val rtl = remember(line) { com.grayguava.sourcegato.api.lyrics.readsRightToLeft(line) }
     val origin = when (align) { TextAlign.Center -> 0.5f; TextAlign.End -> if (rtl) 0f else 1f; else -> if (rtl) 1f else 0f }
     val base = lyricsStyle().copy(textAlign = align, textDirection = if (rtl) TextDirection.Rtl else TextDirection.Ltr)
     val lineStyle = if (isActive) base.copy(shadow = Shadow(bright.copy(alpha = 0.55f), blurRadius = 24f)) else base
@@ -963,7 +964,7 @@ internal fun wordBoxesOf(layout: TextLayoutResult?, line: LyricLine, text: Strin
     // between them (where a j's hook or a slanted letter's foot reaches) is lit with the
     // word that follows, not left lit from the start.
     val previousEdge = HashMap<Int, Float>()
-    val rtl = com.grayguava.legato.lyrics.readsRightToLeft(line)
+    val rtl = com.grayguava.sourcegato.api.lyrics.readsRightToLeft(line)
     return line.words.map { w ->
         val end = (start + w.text.length).coerceAtMost(text.length)
         var visibleEnd = end
@@ -1013,7 +1014,7 @@ internal fun SungLine(line: LyricLine, position: () -> Long, style: androidx.com
     val bright = MaterialTheme.colorScheme.onSurface
     val text = remember(line) { if (line.words.isEmpty()) line.text else line.words.joinToString("") { it.text } }
     val layout = remember(text) { mutableStateOf<TextLayoutResult?>(null) }
-    val rtl = remember(line) { com.grayguava.legato.lyrics.readsRightToLeft(line) }
+    val rtl = remember(line) { com.grayguava.sourcegato.api.lyrics.readsRightToLeft(line) }
     Text(
         text,
         style = style,

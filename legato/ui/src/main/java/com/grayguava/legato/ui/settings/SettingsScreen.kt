@@ -964,7 +964,7 @@ private fun settingsSections(
                         icon = SfIcons.Lyrics,
                     )
                 },
-                if (com.grayguava.legato.lyrics.Romanizer.available) Entry("Romanized lyrics", "latin letters transliteration hindi korean japanese script") {
+                if (com.grayguava.sourcegato.lyrics.Romanizer.available) Entry("Romanized lyrics", "latin letters transliteration hindi korean japanese script") {
                     ToggleRow(
                         "Romanized lyrics",
                         lyricsSettings.romanize,

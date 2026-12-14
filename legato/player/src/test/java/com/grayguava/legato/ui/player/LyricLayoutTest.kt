@@ -10,8 +10,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
-import com.grayguava.legato.lyrics.LyricLine
-import com.grayguava.legato.lyrics.LyricWord
+import com.grayguava.sourcegato.api.lyrics.LyricLine
+import com.grayguava.sourcegato.api.lyrics.LyricWord
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test

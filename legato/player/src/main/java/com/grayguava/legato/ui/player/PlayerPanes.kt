@@ -70,7 +70,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
-import com.grayguava.legato.lyrics.sungUntilMs
+import com.grayguava.sourcegato.api.lyrics.sungUntilMs
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -85,7 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.zIndex
 import androidx.media3.common.Player
-import com.grayguava.legato.lyrics.Lyrics
+import com.grayguava.sourcegato.api.lyrics.Lyrics
 import com.grayguava.legato.base.model.ROW_ART_PX
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.artworkAt

@@ -97,7 +97,6 @@ dependencies {
     api(project(":legato:base"))
     api(project(":legato:settings"))
     api(project(":legato:source"))
-    api(project(":legato:lyrics"))
     api(project(":legato:library"))
     api(project(":legato:audio"))
     api(project(":legato:download"))

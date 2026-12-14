@@ -14,8 +14,8 @@ import coil3.SingletonImageLoader
 import coil3.asImage
 import coil3.test.FakeImageLoaderEngine
 import com.grayguava.legato.library.LibraryStore
-import com.grayguava.legato.lyrics.LyricLine
-import com.grayguava.legato.lyrics.Lyrics
+import com.grayguava.sourcegato.api.lyrics.LyricLine
+import com.grayguava.sourcegato.api.lyrics.Lyrics
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.InterfaceSettings

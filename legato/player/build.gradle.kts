@@ -66,9 +66,11 @@ dependencies {
     api(project(":legato:base"))
     api(project(":legato:settings"))
     api(project(":legato:source"))
-    api(project(":legato:lyrics"))
     api(project(":legato:library"))
     api(project(":legato:audio"))
+    // Lyrics come from sourcegato (published via JitPack); Legato supplies only
+    // the two sources that need its own Innertube layer, in LyricsSources below.
+    api("com.github.grayguava.sourcegato:lyrics:0.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

@@ -317,8 +317,8 @@ public fun PlayerLayout(
     // Lyrics run on their own clock, shifted by this song's offset, or the
     // one found by comparing lyrics sources when none is set.
     val lyricsSettings by AppSettings.lyrics.collectAsState()
-    val autoOffsetMs = ((state.lyrics as? LyricsState.Found)?.lyrics as? com.grayguava.legato.lyrics.Lyrics.Synced)?.autoOffsetMs ?: 0L
-    val offsetMs = com.grayguava.legato.lyrics.lyricsOffset(lyricsSettings.offsets[current.videoId], (state.lyrics as? LyricsState.Found)?.lyrics)
+    val autoOffsetMs = ((state.lyrics as? LyricsState.Found)?.lyrics as? com.grayguava.sourcegato.api.lyrics.Lyrics.Synced)?.autoOffsetMs ?: 0L
+    val offsetMs = com.grayguava.sourcegato.api.lyrics.lyricsOffset(lyricsSettings.offsets[current.videoId], (state.lyrics as? LyricsState.Found)?.lyrics)
     val lyricsPosition: () -> Long = { position() + offsetMs }
     // For the lyrics clock: the intent to play (true through a buffer stall, so the
     // words coast rather than snapping back), and [seeks], which rises on each seek so
@@ -337,7 +337,7 @@ public fun PlayerLayout(
     var controlsAway by remember { mutableStateOf(false) }
     var seenTouch by remember { mutableLongStateOf(touchedAt) }
     val focusable = state.ui.lyricsFocus && pane == Pane.LYRICS && state.isPlaying &&
-        ((state.lyrics as? LyricsState.Found)?.lyrics is com.grayguava.legato.lyrics.Lyrics.Synced)
+        ((state.lyrics as? LyricsState.Found)?.lyrics is com.grayguava.sourcegato.api.lyrics.Lyrics.Synced)
     val sheetOpen = showMenu || sleepPage || offsetPage || showLyricsSource || showDetails || showAddToPlaylist
     LaunchedEffect(touchedAt, focusable, sheetOpen) {
         // A sheet opening or closing leaves the controls as they are, the tap that opened
@@ -1073,7 +1073,7 @@ public fun PlayerLayout(
                     }
                 }
 
-                val synced = (state.lyrics as? LyricsState.Found)?.lyrics as? com.grayguava.legato.lyrics.Lyrics.Synced
+                val synced = (state.lyrics as? LyricsState.Found)?.lyrics as? com.grayguava.sourcegato.api.lyrics.Lyrics.Synced
                 // Lyrics are timed against the song shifted by the offset; the bar is the song's own time.
                 // Lyrics with nothing in the way: a few seconds untouched while they
                 // play, and the controls slide down out of sight.
