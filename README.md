@@ -5,17 +5,10 @@
 ### A music player for the YouTube Music catalogue
 
 <p align="center">
-  <a href="https://github.com/grayguava/legato/actions/workflows/release.yml"><img src="https://github.com/grayguava/legato/actions/workflows/release.yml/badge.svg" alt="CI" height="22"></a>
-  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" height="22">
-  <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose" height="22">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--3.0-DA2C43" alt="GPL-3.0" height="22"></a>
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/grayguava/legato/badges/downloads.json" alt="Downloads" height="22">
-  <a href="https://discord.gg/nHzRAXxNZ"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white" alt="Join us on Discord" height="22"></a>
-</p>
-
-<p align="center">
-  <!-- Rewritten by .github/workflows/download-link.yml when a release is published. -->
-  <a href="https://github.com/grayguava/legato/releases/download/v1.3.0/legato_1.3.0_arm64-v8a.apk" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="72"/></a>
+  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/badge/Android-8.0+.svg?variant=outline&logo=ri%3ABsAndroid&logoColor=22c55e" alt="Android 8.0+" height="28"></a>
+  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/release.svg?variant=outline" alt="Latest release" height="28"></a>
+  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/downloads.svg?variant=outline" alt="Downloads" height="28"></a>
+  <a href="https://discord.gg/nHzRAXxNZ"><img src="https://shieldcn.dev/badge/Join%20us%20on-Discord.svg?variant=outline&logo=discord" alt="Join us on Discord" height="28"></a>
 </p>
 
 <p align="center">
