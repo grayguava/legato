@@ -7,10 +7,8 @@ import com.grayguava.legato.source.covers.CoverAnswer
 import com.grayguava.legato.source.covers.CoverRequest
 import com.grayguava.legato.source.covers.CoverResolver
 import com.grayguava.legato.source.covers.normalizeForMatch
+import com.grayguava.legato.source.sourcegatoHttp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,20 +30,10 @@ import okhttp3.Request
  * albums, singles and EPs lead, and the archive is then asked whether it
  * actually holds an image before its URL is taken.
  *
- * It asks for at most one request a second and a User-Agent naming the app;
- * both are MusicBrainz's rules, not preferences.
+ * The search goes through the shared sourcegato Http, whose per-host spacing
+ * keeps MusicBrainz's one-request-a-second rule across the whole app, and it
+ * names the app in its User-Agent, as MusicBrainz asks.
  */
-/** One shared gate for cover lookup. Network failures are never cached. */
-internal object MusicBrainzRequests {
-    private val gate = Mutex()
-    private var last = 0L
-    suspend fun <T> politely(block: suspend () -> T): T = gate.withLock {
-        val wait = 1_100L - (System.nanoTime() - last) / 1_000_000
-        if (wait > 0) delay(wait)
-        try { block() } finally { last = System.nanoTime() }
-    }
-}
-
 internal object CoverArtArchiveCover : CoverResolver {
     override val name: String = "MusicBrainz"
 
@@ -63,10 +51,9 @@ internal object CoverArtArchiveCover : CoverResolver {
             .addQueryParameter("fmt", "json")
             .addQueryParameter("limit", "5")
             .build()
-        val body = politely { Http.client.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).execute() }
-            // "Busy" (503) and the like are no answer at all, so they throw and aren't cached.
-            .use { r -> if (r.isSuccessful) r.body?.string() else throw java.io.IOException("MusicBrainz answered ${r.code}") }
-            ?: return@withContext CoverAnswer.None
+        // "Busy" (503) and the like are no answer at all, so they throw and aren't cached.
+        val body = sourcegatoHttp.text(url.toString(), headers = mapOf("User-Agent" to USER_AGENT))
+        if (body.isBlank()) return@withContext CoverAnswer.None
         val groups = releaseGroups(json.parseToJsonElement(body).jsonObject, request.artist, request.album, request.durationMs)
         for (group in groups.take(3)) {
             // The archive answers 404 for an album it has no front cover for; older covers may lack the 1200px copy.
@@ -123,9 +110,6 @@ internal object CoverArtArchiveCover : CoverResolver {
             }
         return ranked.sortedBy { it.first }.map { it.second }.distinct()
     }
-
-    /** MusicBrainz's one-request-a-second rule, across the app. */
-    private suspend fun <T> politely(block: () -> T): T = MusicBrainzRequests.politely { block() }
 
     /** Lucene's special characters, escaped for a quoted phrase. */
     private fun escape(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")

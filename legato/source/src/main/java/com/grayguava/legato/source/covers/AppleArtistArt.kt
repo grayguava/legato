@@ -2,6 +2,7 @@ package com.grayguava.legato.source.covers
 
 import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.base.Http
+import com.grayguava.legato.source.sourcegatoHttp
 import java.net.URLEncoder
 import java.text.Normalizer
 import java.util.Locale
@@ -64,8 +65,15 @@ public object AppleArtistArtRepository {
         return entry.art
     }
 
-    private fun lookup(artistName: String, key: String): Entry? {
-        val search = get("https://itunes.apple.com/search?term=${URLEncoder.encode(artistName, "UTF-8")}&entity=musicArtist&limit=5") ?: return null
+    private suspend fun lookup(artistName: String, key: String): Entry? {
+        // Via the shared sourcegato Http, so this search shares iTunes' one timer
+        // with the song-info sheet and the Apple cover lookup.
+        val search = runCatching {
+            sourcegatoHttp.text(
+                "https://itunes.apple.com/search?term=${URLEncoder.encode(artistName, "UTF-8")}&entity=musicArtist&limit=5",
+                headers = mapOf("User-Agent" to USER_AGENT),
+            )
+        }.getOrNull() ?: return null
         val results = JSONObject(search).optJSONArray("results") ?: JSONArray()
         var page: String? = null
         for (i in 0 until results.length()) {
