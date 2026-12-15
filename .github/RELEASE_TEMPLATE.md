@@ -23,6 +23,7 @@
 - The player's menu now has Add to playlist, opening the same picker as every other song menu.
 - Updating in the app works on Android 12 and older again: the install confirmation read an API 33-only call and crashed the app on sight.
 - Back buttons are chevron.left in a glass circle everywhere — one rim, no oval — and the account button on Home no longer stacks a second ring inside its glass.
+- Song info no longer asks for a retry over catalogue rate limits: the sheet and the cover lookups now share one polite timer for Apple Music and MusicBrainz, so they can't knock too fast together.
 
 ### Security
 
@@ -39,17 +40,21 @@
 - The bottom dock is icons only now — Home and Library without their captions.
 - The artist page's name and counts are centred under the photo, and the buttons bend the page's still layer rather than the scrolling content.
 - About is three rows: Star on GitHub with the mark, Updates, and Export diagnostics. Nothing else on the page.
+- The song-info sheet's details are centred now.
 
 ### Docs
 
-- The README's download count badge is larger and read from shields.io, so it no longer needs a custom SVG, and the badge row now carries a Discord link.
+- The README badge row is four outline badges from shieldcn — Android 8.0+, the latest release, the download count and Discord — replacing the old shields.io endpoint badge.
 - The wiki now covers the Library redesign, the glass retune and toggles, and downloads.
 
 ### Internal
 
+Lyrics and song info are now supplied by sourcegato; Legato's own lyrics module and its Apple/MusicBrainz song-info providers are gone. The YouTube-side pieces stay in Legato and feed it — captions, YouTube Music's lyrics text, and the watch page's plays, release date and credits.
+
 The following dependencies have been updated:
 
-<!-- one line per dependency, with both versions -->
+- `com.github.grayguava.sourcegato:lyrics` — added at 0.1.2
+- `com.github.grayguava.sourcegato:songinfo` — added at 0.1.2
 
 **Commit**:
 ```
