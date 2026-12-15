@@ -2,12 +2,15 @@ package com.grayguava.legato.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.source.songinfo.SongInfoRepository
@@ -44,7 +47,8 @@ public fun SongInfoDialog(song: Song, durationMs: Long, onDismiss: () -> Unit) {
         title = { Text("Song info") },
         text = {
             Column(
-                Modifier.verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val data = info
@@ -67,8 +71,8 @@ public fun SongInfoDialog(song: Song, durationMs: Long, onDismiss: () -> Unit) {
 }
 
 @Composable private fun Detail(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }
 }
