@@ -10,11 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.model.Song
-import com.grayguava.legato.source.songinfo.SONG_INFO_ROLES
-import com.grayguava.legato.source.songinfo.SongInfo
 import com.grayguava.legato.source.songinfo.SongInfoRepository
-import com.grayguava.legato.source.songinfo.SongInfoSource
-import com.grayguava.legato.source.songinfo.compactCount
+import com.grayguava.sourcegato.api.metadata.SONG_INFO_ROLES
+import com.grayguava.sourcegato.api.metadata.SongInfo
+import com.grayguava.sourcegato.api.metadata.SongInfoSources
+import com.grayguava.sourcegato.api.metadata.compactCount
 import com.grayguava.legato.ui.formatTime
 import kotlinx.coroutines.CancellationException
 
@@ -35,7 +35,7 @@ public fun SongInfoDialog(song: Song, durationMs: Long, onDismiss: () -> Unit) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            SongInfo(failed = SongInfoSource.entries.toSet())
+            SongInfo(failed = SongInfoSources.DEFAULT_ORDER.toSet())
         }
         loading = false
     }

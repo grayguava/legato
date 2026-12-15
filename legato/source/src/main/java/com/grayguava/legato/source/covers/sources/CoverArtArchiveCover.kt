@@ -7,8 +7,10 @@ import com.grayguava.legato.source.covers.CoverAnswer
 import com.grayguava.legato.source.covers.CoverRequest
 import com.grayguava.legato.source.covers.CoverResolver
 import com.grayguava.legato.source.covers.normalizeForMatch
-import com.grayguava.legato.source.songinfo.MusicBrainzRequests
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -33,6 +35,17 @@ import okhttp3.Request
  * It asks for at most one request a second and a User-Agent naming the app;
  * both are MusicBrainz's rules, not preferences.
  */
+/** One shared gate for cover lookup. Network failures are never cached. */
+internal object MusicBrainzRequests {
+    private val gate = Mutex()
+    private var last = 0L
+    suspend fun <T> politely(block: suspend () -> T): T = gate.withLock {
+        val wait = 1_100L - (System.nanoTime() - last) / 1_000_000
+        if (wait > 0) delay(wait)
+        try { block() } finally { last = System.nanoTime() }
+    }
+}
+
 internal object CoverArtArchiveCover : CoverResolver {
     override val name: String = "MusicBrainz"
 

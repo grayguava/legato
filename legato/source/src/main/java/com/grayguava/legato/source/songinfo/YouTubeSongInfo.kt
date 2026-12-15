@@ -1,19 +1,26 @@
 package com.grayguava.legato.source.songinfo
 
 import com.grayguava.legato.base.Http
-import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.source.innertube.Innertube
 import com.grayguava.legato.source.innertube.InnertubeParser
+import com.grayguava.sourcegato.api.metadata.SongCredit
+import com.grayguava.sourcegato.api.metadata.SongInfo
+import com.grayguava.sourcegato.api.metadata.SongInfoProvider
+import com.grayguava.sourcegato.api.metadata.SongInfoQuery
+import com.grayguava.sourcegato.api.metadata.SongInfoSources
 import java.time.LocalDate
 import kotlinx.serialization.json.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
- * YouTube Music's own account of an upload: plays, the release date it states,
- * and the credits page. Counts belong to this exact video, never a search
- * match, so nothing here is inferred from another row.
+ * YouTube Music's own account of an upload, wired into sourcegato's song-info
+ * service as its YouTube provider: plays, the release date it states, and the
+ * credits page. Counts belong to this exact video, never a search match, so
+ * nothing here is inferred from another row.
  */
-public object YouTubeSongInfo {
+public object YouTubeSongInfo : SongInfoProvider {
+
+    public override val id: String = SongInfoSources.YOUTUBE
 
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -21,42 +28,33 @@ public object YouTubeSongInfo {
     /** The page's inline scripts, whose contents are raw JSON. */
     private val SCRIPT = Regex("""<script[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
 
-    /**
-     * What the song's own page says, and whether that page could be read at
-     * all: the credits can arrive while the page's own fields don't, and the
-     * caller has to be able to tell the two apart to offer a retry.
-     */
-    public data class Loaded(val info: SongInfo, val watchFailed: Boolean)
-
-    public suspend fun load(song: Song): Loaded {
-        val watch = runCatching { watch(song) }
+    /** This provider's partial info for [query]: only the fields YouTube states. */
+    public override suspend fun info(query: SongInfoQuery): SongInfo? {
+        val watch = runCatching { watch(query.videoId) }
         // The credits page is separate and often absent; a miss there is not a
         // failure of the watch page's own fields, and vice versa.
-        val credits = runCatching { credits(song.videoId) }.getOrDefault(emptyList())
+        val credits = runCatching { credits(query.videoId) }.getOrDefault(emptyList())
         // A song reached from somewhere that carried no album still has one on
         // YouTube Music, linked from the video's own page.
-        val album = runCatching { album(song) }.getOrNull()
+        val album = runCatching { album(query) }.getOrNull()
         val found = watch.getOrNull()
         if (found == null && credits.isEmpty() && album == null) {
             throw watch.exceptionOrNull() ?: IllegalStateException("YouTube Music returned nothing")
         }
-        return Loaded(
-            info = SongInfo(
-                album = album,
-                lengthMs = found?.lengthMs ?: 0,
-                releaseDate = found?.releaseDate,
-                plays = found?.plays,
-                credits = credits,
-            ),
-            watchFailed = watch.isFailure,
+        return SongInfo(
+            album = album,
+            lengthMs = found?.lengthMs ?: 0,
+            releaseDate = found?.releaseDate,
+            plays = found?.plays,
+            credits = credits,
         )
     }
 
     internal data class Watch(val lengthMs: Long, val releaseDate: String?, val plays: String?)
 
-    private suspend fun watch(song: Song): Watch {
+    private suspend fun watch(videoId: String): Watch {
         val url = "https://www.youtube.com/watch".toHttpUrl().newBuilder()
-            .addQueryParameter("v", song.videoId)
+            .addQueryParameter("v", videoId)
             .addQueryParameter("hl", Innertube.currentLanguage)
             .build()
         // Without a consent answer an EU request is redirected to
@@ -70,7 +68,7 @@ public object YouTubeSongInfo {
             // the release date and views with it.
             limit = 16_000_000,
         )
-        return parse(html, song.videoId)
+        return parse(html, videoId)
     }
 
     internal fun parse(html: String, videoId: String): Watch {
@@ -100,9 +98,9 @@ public object YouTubeSongInfo {
      * YouTube Music's `next` response links the release page (`MPRE…`), whose
      * header carries the name. One request pair, and only when it's needed.
      */
-    private suspend fun album(song: Song): String? {
-        if (!song.albumName.isNullOrBlank()) return null
-        val id = objectsNamed(Innertube.next(song.videoId), "browseEndpoint")
+    private suspend fun album(query: SongInfoQuery): String? {
+        if (!query.albumName.isNullOrBlank()) return null
+        val id = objectsNamed(Innertube.next(query.videoId), "browseEndpoint")
             .mapNotNull { it.str("browseId") }
             .firstOrNull { it.startsWith("MPRE") }
             ?: return null

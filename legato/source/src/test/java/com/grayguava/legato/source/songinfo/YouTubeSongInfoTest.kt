@@ -1,5 +1,6 @@
 package com.grayguava.legato.source.songinfo
 
+import com.grayguava.sourcegato.api.metadata.compactCount
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
