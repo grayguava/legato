@@ -103,6 +103,15 @@ where a section says so.
   Apache-2.0
 - JSON, and the background work the app does off the main thread.
 
+### Sourcegato
+
+- Source: [grayguava/sourcegato](https://github.com/grayguava/sourcegato), GPL-3.0,
+  pulled in from JitPack as `com.github.grayguava.sourcegato` modules (`lyrics`
+  and `songinfo`, with `api` and `net` under them)
+- The lyrics providers, LRC parser and quality checks, and the song-info
+  service: its Apple Music and MusicBrainz lookups, their merge, and the HTTP
+  client its catalogue spacing lives in, shared with the app's own lookups.
+
 ### AndroidX
 
 - Source: [androidx/androidx](https://github.com/androidx/androidx), Apache-2.0
@@ -165,13 +174,15 @@ where a section says so.
 - Source: [metabrainz/musicbrainz-server](https://github.com/metabrainz/musicbrainz-server)
   and [coverartarchive.org](https://coverartarchive.org), run by the MetaBrainz
   Foundation
-- Album covers and recording metadata, matched under MusicBrainz's own rules.
+- Album covers and recording metadata, matched under MusicBrainz's own rules;
+  the recording metadata for the song-info sheet is through sourcegato.
 
 ### Apple Music and iTunes
 
 - Source: [music.apple.com](https://music.apple.com) and the
   [iTunes Search API](https://performance-partners.apple.com/search-api)
-- Animated cover art, artist photographs and track metadata.
+- Animated cover art, artist photographs, and track metadata — the last
+  through sourcegato.
 
 ### Deezer
 
@@ -213,9 +224,10 @@ where a section says so.
   [lyrics.kugou.com](http://lyrics.kugou.com) for KuGou,
   [lyrics-api.boidu.dev](https://lyrics-api.boidu.dev/getLyrics) for Better
   Lyrics, [lyrics.paxsenix.org](https://lyrics.paxsenix.org) for Apple Music,
-  and YouTube's own captions through Better Lyrics' unison endpoint
+  and YouTube's own caption tracks, read through Legato's Innertube layer
+  and supplied to sourcegato as a provider
 - Word-by-word and line-synced lyrics, each read from the service that has
-  them.
+  them, through sourcegato.
 
 ### Google Translate
 
