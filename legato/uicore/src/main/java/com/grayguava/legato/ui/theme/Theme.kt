@@ -35,27 +35,6 @@ import com.materialkolor.rememberDynamicColorScheme
 /** The colour read from the playing song's cover, or null with nothing playing; set whatever the theme follows. */
 public val LocalArtworkSeed: ProvidableCompositionLocal<Color?> = compositionLocalOf<Color?> { null }
 
-/**
- * The playing song's own accent pair (primary, tertiary) from a scheme seeded
- * by its cover, for small touches that follow the music even when the app's
- * theme doesn't; the theme's own when nothing is playing. Eases between songs.
- */
-@Composable
-public fun songAccents(): Pair<Color, Color> {
-    val seed = LocalArtworkSeed.current
-    val theme = MaterialTheme.colorScheme
-    if (seed == null) return theme.primary to theme.tertiary
-    val scheme = rememberDynamicColorScheme(
-        seedColor = seed,
-        isDark = theme.background.red + theme.background.green + theme.background.blue < 1.5f,
-        isAmoled = false,
-        style = PaletteStyle.Vibrant,
-    )
-    val primary by animateColorAsState(scheme.primary, tween(600), label = "songPrimary")
-    val tertiary by animateColorAsState(scheme.tertiary, tween(600), label = "songTertiary")
-    return primary to tertiary
-}
-
 @Composable
 public fun LegatoTheme(
     artworkSeed: Color? = null,
@@ -217,5 +196,3 @@ public val AppShapes: Shapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-@Composable
-public fun rememberSeedSwatches(colors: List<Int>): List<Color> = remember(colors) { colors.map { Color(it) } }

@@ -24,10 +24,3 @@ public data class PlayerDimens(
 }
 
 public val LocalPlayerDimens: CompositionLocal<PlayerDimens> = staticCompositionLocalOf { PlayerDimens() }
-
-/** Scales the rhythm from the screen: a unit of 18% of the page height, clamped, font-scaled. */
-public fun playerDimens(density: androidx.compose.ui.unit.Density, fontScale: Float, pageHeightPx: Float): PlayerDimens {
-    fun dpOf(px: Float): Dp = Dp(((px * fontScale) / density.density).toInt().toFloat())
-    val unit = (pageHeightPx * 0.018f * fontScale).coerceIn(12f, 22f)
-    return PlayerDimens(gap = dpOf(unit), tight = dpOf(unit * 0.9f), seekLift = dpOf(unit), statsInset = dpOf(unit * 0.4f), coverInset = dpOf(unit * 0.6f))
-}
