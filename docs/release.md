@@ -55,11 +55,8 @@ or by hand from the Actions tab.
    the signatures, and collects the assets.
 4. It creates a **draft** release with the apks attached.
 
-Publishing that draft runs `.github/workflows/download-link.yml`, which points
-the README's download button at this release's arm64 apk and commits the change
-on `main`. The link names its tag, so it keeps working while the next version is
-only a draft, and it is rewritten when that one is published. The commit is
-ordinary, so pull before pushing by hand.
+Nothing rewrites the README on publish. Its badges point at the releases pages,
+and shieldcn reads the latest version and the download count from GitHub itself.
 
 Nothing is published automatically. `/releases/latest` only moves when a person
 publishes the draft, and that endpoint is the feed the in-app updater reads. So
@@ -80,11 +77,14 @@ beats clever — "stacked stones for Chill, a bolt for Energize" says more than
 Write each line the way you would say it out loud: what changed on screen,
 not the class that changed. The commit and the diff hold the detail.
 
-**Internal** is the exception, and comes last: dependency bumps, build changes
-and refactors that never show on screen get a line there too, so a release
-records the machinery it shipped with. Keep user-facing changes out of it.
-Introduce the list — "The following dependencies have been updated:" — then
-give every dependency its own line, with both versions: `Ktor 3.5.2 → 3.6.2`.
+**Internal** is the exception, and comes last: dependency bumps, build changes,
+refactors and migrations that never show on screen get a line there too, so a
+release records the machinery it shipped with. Keep user-facing changes out of
+it. A bump to a dependency already in the app gets the list — "The following
+dependencies have been updated:", then one line per dependency with both
+versions: `Ktor 3.5.2 → 3.6.2`. A new dependency is not an update: give it a
+prose line of its own naming it and its version, and say what in Legato it
+replaces when it replaces any.
 
 ## Assets
 
