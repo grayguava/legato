@@ -106,11 +106,13 @@ where a section says so.
 ### Sourcegato
 
 - Source: [grayguava/sourcegato](https://github.com/grayguava/sourcegato), GPL-3.0,
-  pulled in from JitPack as `com.github.grayguava.sourcegato` modules (`lyrics`
-  and `songinfo`, with `api` and `net` under them)
-- The lyrics providers, LRC parser and quality checks, and the song-info
-  service: its Apple Music and MusicBrainz lookups, their merge, and the HTTP
-  client its catalogue spacing lives in, shared with the app's own lookups.
+  pulled in from JitPack as `com.github.grayguava.sourcegato` modules (`lyrics`,
+  `songinfo` and `artwork`, with `api` and `net` under them)
+- The lyrics providers, LRC parser and quality checks, the song-info service
+  (its Apple Music and MusicBrainz lookups and their merge), and the cover
+  service: album covers from Apple Music, Deezer and the Cover Art Archive,
+  artist photos and playback art. All of it speaks through the one HTTP client
+  its catalogue spacing lives in, shared across the app's own lookups.
 
 ### AndroidX
 
@@ -174,21 +176,21 @@ where a section says so.
 - Source: [metabrainz/musicbrainz-server](https://github.com/metabrainz/musicbrainz-server)
   and [coverartarchive.org](https://coverartarchive.org), run by the MetaBrainz
   Foundation
-- Album covers and recording metadata, matched under MusicBrainz's own rules;
-  the recording metadata for the song-info sheet is through sourcegato.
+- Album covers and recording metadata, matched under MusicBrainz's own rules,
+  both through sourcegato.
 
 ### Apple Music and iTunes
 
 - Source: [music.apple.com](https://music.apple.com) and the
   [iTunes Search API](https://performance-partners.apple.com/search-api)
-- Animated cover art, artist photographs, and track metadata — the last
-  through sourcegato.
+- Animated cover art, artist photographs and track metadata, all through
+  sourcegato.
 
 ### Deezer
 
 - Source: [deezer.com](https://www.deezer.com) and its public API
-- Cover art, track metadata, and the lookup that reads a song link from
-  another service.
+- Cover art (through sourcegato), track metadata, and the lookup that reads a
+  song link from another service.
 
 ### UniTune
 

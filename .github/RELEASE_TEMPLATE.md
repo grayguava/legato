@@ -49,7 +49,7 @@
 
 ### Internal
 
-- Lyrics and song info now come from sourcegato 0.1.2, one master version for its lyrics, songinfo, api and net modules. Legato's own lyrics module and Apple/MusicBrainz song-info providers are gone; the YouTube-side pieces (captions, YouTube Music lyrics text, watch-page plays, release date and credits) stay in Legato and feed it.
+- Lyrics, song info and artwork now come from sourcegato 0.3.0, one master version for its lyrics, songinfo, artwork, api and net modules. Legato's own lyrics module, Apple/MusicBrainz song-info providers and cover catalogues are gone; the YouTube-side pieces (captions, YouTube Music lyrics text, watch-page plays, release date and credits) stay in Legato and feed it.
 
 **Commit**:
 ```
