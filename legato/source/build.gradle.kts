@@ -87,7 +87,8 @@ dependencies {
     // Ktor and serialization above are held at its versions.
     // Song info (credits, album, release date) comes from sourcegato (JitPack),
     // as lyrics do in :legato:player. Legato supplies only the YouTube provider.
-    api("com.github.grayguava.sourcegato:songinfo:0.1.2")
+    api("com.github.grayguava.sourcegato:songinfo:0.3.0")
+    api("com.github.grayguava.sourcegato:artwork:0.3.0")
 
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.13.2")
 

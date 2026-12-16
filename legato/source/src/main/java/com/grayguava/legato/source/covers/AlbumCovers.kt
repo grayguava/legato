@@ -3,18 +3,20 @@ package com.grayguava.legato.source.covers
 import android.content.ContentResolver
 import android.content.Context
 import androidx.core.net.toUri
-import com.grayguava.legato.base.DebugLog as Log
+import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.base.model.Song
-import com.grayguava.legato.base.model.TrackNameCleaner
 import com.grayguava.legato.settings.AppSettings
-import com.grayguava.legato.settings.CoverSourceEntry
+import com.grayguava.legato.settings.CoverSource
+import com.grayguava.legato.settings.sourcegatoId
+import com.grayguava.legato.source.BuildConfig
+import com.grayguava.legato.source.sourcegatoHttp
+import com.grayguava.sourcegato.api.SourceLogger
+import com.grayguava.sourcegato.api.artwork.ArtistArt
+import com.grayguava.sourcegato.api.artwork.ArtworkConfig
+import com.grayguava.sourcegato.api.artwork.SourceToggle
+import com.grayguava.sourcegato.artwork.CoverService
 import java.io.File
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -25,33 +27,36 @@ import kotlinx.serialization.json.Json
  * has switched on and in their order (Apple's masters up to 3000px, Deezer's
  * and the Cover Art Archive's up to 1200px, YouTube Music's own).
  *
- * The order is the whole rule: the first source with an answer wins, and
- * YouTube Music answers "keep what the song came with". So a catalogue placed
- * above it may replace the cover, and one placed below it never will, which
- * is what keeps a 1200px re-encode from displacing a sharper master.
- *
- * The matching rules belong to the sources, not here: this only decides what
- * to ask, in what order, and what to remember. Answers, including "no cover"
- * and "nothing better", are kept on disk per source, so re-ordering the list
- * asks only the sources that haven't answered yet. A source that couldn't be
- * reached isn't an answer and is asked again next time.
+ * The matching, ordering and per-source disk cache are sourcegato's
+ * [CoverService]; this object is Legato's side of it — the settings order
+ * mapped onto sourcegato ids (rebuilt when it changes), the on-disk cache
+ * file with its keys carried over from the in-app implementation, and the
+ * local-file guard a catalogue service cannot know about.
  */
 public object AlbumCovers {
-    private const val TAG = "AlbumCovers"
-    private const val MAX_ENTRIES = 3_000
-    /** A source's answer, stored per song: no match. */
-    private const val NONE = ""
-    /** A source's answer, stored per song: the art the song already has. */
-    private const val THERE = "~"
-    private const val SEP = "\u0001"
     private const val LOCAL_ART = "content://media/external/audio/albumart"
+    private const val SEP = "\u0001"
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val cache = ConcurrentHashMap<String, String>()
     private var file: File? = null
     /** Only for opening local files' album art; a resolver rather than a Context. */
     private var resolver: ContentResolver? = null
+
+    private val logger = object : SourceLogger {
+        override fun d(tag: String, message: String) = DebugLog.d(tag, message)
+        override fun w(tag: String, message: String, throwable: Throwable?) {
+            if (throwable != null) DebugLog.w(tag, message, throwable)
+            else DebugLog.w(tag, message)
+        }
+        override fun e(tag: String, message: String, throwable: Throwable?) {
+            if (throwable != null) DebugLog.e(tag, message, throwable)
+            else DebugLog.e(tag, message)
+        }
+    }
+
+    @Volatile private var service: CoverService? = null
+    @Volatile private var serviceToggles: List<SourceToggle>? = null
+    private val serviceLock = Any()
 
     public fun init(context: Context) {
         resolver = context.applicationContext.contentResolver
@@ -62,9 +67,45 @@ public object AlbumCovers {
         File(context.filesDir, "album-covers-v3.json").delete()
         val f = File(context.filesDir, "cover-cache-v1.json")
         file = f
-        scope.launch {
-            runCatching { json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), f.readText()) }
-                .getOrNull()?.let(cache::putAll)
+        rewriteCacheKeys(f)
+    }
+
+    /**
+     * Saved answers were keyed by [CoverSource] enum name; sourcegato keys by
+     * stable id. Rename the suffixes in place so existing answers survive.
+     */
+    private fun rewriteCacheKeys(f: File) {
+        if (!f.exists()) return
+        runCatching {
+            val old = json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), f.readText())
+            val renamed = old.entries.associate { (key, value) ->
+                val cut = key.lastIndexOf(SEP)
+                if (cut < 0) key to value
+                else key.substring(0, cut + 1) + runCatching {
+                    CoverSource.valueOf(key.substring(cut + 1)).sourcegatoId
+                }.getOrDefault(key.substring(cut + 1)) to value
+            }
+            if (renamed != old) {
+                f.writeText(json.encodeToString(MapSerializer(String.serializer(), String.serializer()), renamed))
+            }
+        }
+    }
+
+    /** The service for the current cover order, rebuilt when the order changes. */
+    private fun service(): CoverService {
+        val toggles = AppSettings.covers.value.ordered.map { SourceToggle(it.source.sourcegatoId, it.enabled) }
+        service?.takeIf { serviceToggles == toggles }?.let { return it }
+        return synchronized(serviceLock) {
+            service?.takeIf { serviceToggles == toggles } ?: CoverService(
+                config = ArtworkConfig(sources = toggles),
+                http = sourcegatoHttp,
+                cacheFile = file,
+                logger = logger,
+                userAgent = "Legato/${BuildConfig.VERSION_NAME} ( https://github.com/grayguava/legato )",
+            ).also {
+                service = it
+                serviceToggles = toggles
+            }
         }
     }
 
@@ -75,32 +116,20 @@ public object AlbumCovers {
      */
     public fun wants(song: Song): Boolean = true
 
-    private fun keyOf(song: Song): String {
-        val cleaned = TrackNameCleaner.clean(song.title, song.artist)
-        return listOf(primaryArtist(cleaned.artist), cleaned.title, song.albumName.orEmpty()).joinToString("|") { it.lowercase(Locale.ROOT) }
-    }
-
-    private fun cacheKey(songKey: String, entry: CoverSourceEntry): String = songKey + SEP + entry.source.name
-
-    private fun entries(): List<CoverSourceEntry> = AppSettings.covers.value.ordered.filter { it.enabled }
-
     /**
      * A previously resolved cover, ready before the player displays anything:
      * the first answer in the current order that has one.
      */
     public fun cached(song: Song): String? {
         if (!wants(song)) return null
-        val key = keyOf(song)
-        for (entry in entries()) {
-            when (val answer = cache[cacheKey(key, entry)]) {
-                null -> return null
-                THERE -> return null
-                NONE -> continue
-                else -> return answer
-            }
-        }
-        return null
+        return service().cached(song.title, song.artist, song.albumName)?.url
     }
+
+    /** What Apple shows at the top of an artist page, through the same service. */
+    internal suspend fun artistArt(artistName: String): ArtistArt? = service().artistArt(artistName)
+
+    /** What is already known of an artist's header art without asking. */
+    internal fun cachedArtistArt(artistName: String): ArtistArt? = service().cachedArtistArt(artistName)
 
     /** A local file's album art, if the phone actually has an image for it. */
     private suspend fun hasLocalArt(uri: String): Boolean = withContext(Dispatchers.IO) {
@@ -117,60 +146,12 @@ public object AlbumCovers {
         if (!wants(song) || song.artist.isBlank() || song.title.isBlank()) return null
         val thumbnail = song.thumbnailUrl
         if (thumbnail?.startsWith(LOCAL_ART) == true && hasLocalArt(thumbnail)) return null
-        val key = keyOf(song)
-        val cleaned = TrackNameCleaner.clean(song.title, song.artist)
-        val request = CoverRequest(song, cleaned.title, primaryArtist(cleaned.artist), song.albumName, durationMs)
-        // A source that couldn't be reached isn't a "no": its silence is asked again next time.
-        var unreachable = false
-        for (entry in entries()) {
-            val k = cacheKey(key, entry)
-            val known = cache[k]
-            if (known != null) {
-                when (known) {
-                    THERE -> return null
-                    NONE -> continue
-                    else -> return known
-                }
-            }
-            val answer = runCatching { CoverSources.of(entry.source).find(request) }
-                .onFailure { unreachable = true; Log.w(TAG, "${entry.source.label} lookup failed for $key", it) }
-                .getOrNull() ?: continue
-            when (answer) {
-                is CoverAnswer.Found -> {
-                    cache[k] = answer.url
-                    save()
-                    return answer.url
-                }
-                CoverAnswer.AlreadyThere -> {
-                    // Nothing above this answered, so there is nothing better to look for - unless
-                    // one of them merely couldn't be reached, in which case it is asked again.
-                    if (!unreachable) {
-                        cache[k] = THERE
-                        save()
-                    }
-                    return null
-                }
-                CoverAnswer.None -> {
-                    cache[k] = NONE
-                    save()
-                }
-            }
-        }
-        return null
+        return service().coverFor(
+            title = song.title,
+            artist = song.artist,
+            album = song.albumName,
+            durationMs = durationMs,
+            existingUrl = thumbnail,
+        )?.url
     }
-
-    private fun save() {
-        val f = file ?: return
-        scope.launch {
-            runCatching {
-                if (cache.size > MAX_ENTRIES) cache.keys.take(cache.size - MAX_ENTRIES).forEach(cache::remove)
-                val tmp = File(f.parentFile, "${f.name}.tmp")
-                tmp.writeText(json.encodeToString(MapSerializer(String.serializer(), String.serializer()), HashMap(cache)))
-                tmp.renameTo(f)
-            }
-        }
-    }
-
-    private fun primaryArtist(artist: String): String =
-        artist.split(", ", " & ", " x ", " feat. ", " ft. ").first().trim().ifEmpty { artist }
 }

@@ -514,6 +514,15 @@ public enum class CoverSource(public val label: String, public val summary: Stri
     COVER_ART_ARCHIVE("Cover Art Archive", "Community scans up to 1200 px, reached through MusicBrainz"),
 }
 
+/** The sourcegato id [CoverSource] is asked under. */
+public val CoverSource.sourcegatoId: String
+    get() = when (this) {
+        CoverSource.APPLE -> "apple"
+        CoverSource.YOUTUBE_MUSIC -> "youtube_music"
+        CoverSource.DEEZER -> "deezer"
+        CoverSource.COVER_ART_ARCHIVE -> "cover_art_archive"
+    }
+
 @Serializable
 public data class CoverSourceEntry(val source: CoverSource, val enabled: Boolean = true)
 
