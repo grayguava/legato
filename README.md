@@ -38,12 +38,72 @@ your likes and playlists.
 
 ## Features
 
-- Playback: search, browse and play anything on the catalogue; likes, playlists,
-  radio, queue, smart shuffle; local music library.
-- Design: frosted glass panels, sheet motion, animated icon buttons, artwork-driven
-  accents.
-- Controls: like and share in one row, playlists, ringtones, sleep timer, lyrics
-  offset, skip silence and crossfade where the audio layer allows.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+
+#### Playback
+- Search, browse and play tracks and videos from YouTube Music
+- Background playback with lockscreen and Android Auto controls
+- Queue, radio and smart shuffle
+- Local music on this phone, alongside the catalogue
+- Sleep timer, skip silence and crossfade where the audio layer allows
+- Local songs can become a ringtone or notification sound
+
+</td>
+    <td width="50%" valign="top">
+
+#### Downloads & cache
+- Keep a song, playlist or album on this phone and play it offline
+- Download quality set per network, so one started on mobile data is smaller, not refused
+- Parallel downloads: 0, 2, 4, 6 or 8 at once
+- A playlist's download button pauses and resumes the lot
+- 1 GB song cache by default, and cached songs keep their lyrics offline
+
+</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+
+#### Library & account
+- Sign in only if you want: your likes and playlists follow your account
+- Liked Music, plus local and YouTube Music playlists in one library
+- Import a playlist by pasting its YouTube Music link
+- Replay and Wrapped from your listening history
+- Sharper covers from Apple Music (up to 3000px), Deezer or the Cover Art Archive
+
+</td>
+    <td width="50%" valign="top">
+
+#### Lyrics
+- Synced and word-by-word lyrics from several sources, in your order
+- YouTube captions and YouTube Music's own lyrics text included
+- Romanization above Japanese lyrics
+- Lyrics offset, and a preference for word-synced where a song has it
+
+</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+
+#### Audio
+- Equalizer with AutoEq headphone presets
+- Loudness normalization toward YouTube's reference level
+- Stream quality set per network in Settings > Audio quality
+- Codec and output details on the player
+
+</td>
+    <td width="50%" valign="top">
+
+#### Interface
+- Liquid glass panels, sheet motion and animated icon buttons
+- Performance mode and a reduce-blur switch in Appearance
+- Home-screen widget: cover, title and transport controls
+- Settings search from one box under the title
+
+</td>
+  </tr>
+</table>
 
 ## Build it yourself
 
