@@ -232,13 +232,13 @@ public object MusicRepository {
                     try { extraShelves(HomeSource.RADIO) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
                 }.orEmpty()
         }
-        val response = Innertube.browse("FEmusic_home")
-        val first = personal.await() + InnertubeParser.parseHome(response).map { it.toBase() }.filter { it.items.isNotEmpty() }
+        val page = browse.homePage()
+        val first = personal.await() + page.items.map { it.toBase() }.filter { it.items.isNotEmpty() }
 
         // In the exported log, so a Home that looks wrong can be compared with what YouTube sent.
         DebugLog.d("Home", "first page: " + first.joinToString { "${it.title} (${it.items.size}${if (it.personal) ", for the account" else ""})" })
         homeMoreJob?.cancel()
-        homeMoreJob = scope.launch { followHome(first, InnertubeParser.sectionListContinuation(response)) }
+        homeMoreJob = scope.launch { followHome(first, page.continuation) }
         first
     } }
 
@@ -270,17 +270,17 @@ public object MusicRepository {
             var next = token
             var count = 0
             while (next != null && count < MAX_HOME_PAGES) {
-                val response = try {
-                    Innertube.browseContinuation(next)
+                val page = try {
+                    browse.moreFeed(next)
                 } catch (e: Exception) {
                     ensureActive()
                     DebugLog.w("MusicRepository", "Home page ${count + 2} failed", e)
                     break
                 }
                 ensureActive()
-                synchronized(lock) { pages += InnertubeParser.parseHomeContinuation(response).map { it.toBase() } }
+                synchronized(lock) { pages += page.items.map { it.toBase() } }
                 publish()
-                next = InnertubeParser.sectionListContinuation(response)
+                next = page.continuation
                 count++
             }
         }
@@ -333,12 +333,8 @@ public object MusicRepository {
         return shelves
     }
 
-    private suspend fun shelvesOf(browseId: String): List<HomeShelf> {
-        val response = Innertube.browse(browseId)
-        return InnertubeParser.parseHome(response).ifEmpty { InnertubeParser.parseHomeContinuation(response) }
-            .map { it.toBase() }
-            .filter { it.items.isNotEmpty() }
-    }
+    private suspend fun shelvesOf(browseId: String): List<HomeShelf> =
+        browse.feed(browseId).items.map { it.toBase() }.filter { it.items.isNotEmpty() }
 
     /**
      * "Because you played …": what the chosen recommendation engine (YouTube
@@ -444,8 +440,7 @@ public object MusicRepository {
         listOf(day, day * 7 + 3).map { (it % moods.size + moods.size) % moods.size }.distinct().map { i ->
             async {
                 val mood = moods[i]
-                val response = Innertube.browse(mood.browseId, mood.params)
-                InnertubeParser.parseHome(response).ifEmpty { InnertubeParser.parseHomeContinuation(response) }
+                browse.feed(mood.browseId, mood.params).items
                     .map { it.toBase() }
                     .filter { it.items.isNotEmpty() }
                     .take(2)
@@ -476,7 +471,7 @@ public object MusicRepository {
      * charts' "Top artists"; the default charts' when that country's have none.
      */
     public suspend fun chartArtists(country: String?): List<ExploreFeed.Artist> = io {
-        suspend fun of(c: String?) = ExploreFeed.artistsOf(InnertubeParser.parseHome(Innertube.charts(c)).map { it.toBase() })
+        suspend fun of(c: String?) = ExploreFeed.artistsOf(browse.charts(c).items.map { it.toBase() })
         val local = country?.let {
             try { of(it) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }.orEmpty()
@@ -494,11 +489,8 @@ public object MusicRepository {
 
     /** A mood or genre page is laid out like Home: carousels of playlists. */
     public suspend fun shelves(browseId: String, params: String?): List<HomeShelf> = io {
-        val response = Innertube.browse(browseId, params)
         ContentFilter.shelves(
-            InnertubeParser.parseHome(response).ifEmpty { InnertubeParser.parseHomeContinuation(response) }
-                .map { it.toBase() }
-                .filter { it.items.isNotEmpty() },
+            browse.feed(browseId, params).items.map { it.toBase() }.filter { it.items.isNotEmpty() },
         )
     }
 
@@ -615,12 +607,12 @@ public object MusicRepository {
      * which covers all but the very largest.
      */
     public suspend fun artistItems(browseId: String, params: String?): List<ShelfItem> = io {
-        val first = InnertubeParser.parseShelfItemsPage(Innertube.browse(browseId, params))
+        val first = browse.shelfItems(browseId, params)
         val items = first.items.map { it.toBase() }.toMutableList()
         var token = first.continuation
         val seen = HashSet<String>()
         while (token != null && seen.add(token) && seen.size <= 10) {
-            val next = InnertubeParser.parseShelfItemsPage(Innertube.browseContinuation(token))
+            val next = browse.moreShelfItems(token)
             items += next.items.map { it.toBase() }
             token = next.continuation
         }
