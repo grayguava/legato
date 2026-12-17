@@ -172,6 +172,42 @@ class ReleaseTest {
     }
 
     @Test
+    fun `bare architecture names pick the same apk`() {
+        val bare = listOf(
+            ReleaseFile("arm64-v8a.apk", "https://example.test/arm64"),
+            ReleaseFile("x86_64.apk", "https://example.test/x86"),
+            ReleaseFile("universal.apk", "https://example.test/universal"),
+        )
+        val release = Release("v1.2.3", "1.2.3", bare)
+
+        assertEquals("https://example.test/arm64", release.apkFor(listOf("arm64-v8a", "armeabi-v7a"))?.url)
+        assertEquals("https://example.test/x86", release.apkFor(listOf("x86_64"))?.url)
+        assertEquals("https://example.test/universal", release.apkFor(listOf("riscv64"))?.url)
+    }
+
+    @Test
+    fun `a bare name wins over a legacy versioned name for the same architecture`() {
+        val mixed = listOf(
+            ReleaseFile("legato_1.2.3_arm64-v8a.apk", "https://example.test/legacy"),
+            ReleaseFile("arm64-v8a.apk", "https://example.test/bare"),
+        )
+        val release = Release("v1.2.3", "1.2.3", mixed)
+
+        assertEquals("https://example.test/bare", release.apkFor(listOf("arm64-v8a"))?.url)
+    }
+
+    @Test
+    fun `the phone's own architecture still wins over naming form`() {
+        val mixed = listOf(
+            ReleaseFile("legato_1.2.3_arm64-v8a.apk", "https://example.test/arm64-legacy"),
+            ReleaseFile("armeabi-v7a.apk", "https://example.test/v7a-bare"),
+        )
+        val release = Release("v1.2.3", "1.2.3", mixed)
+
+        assertEquals("https://example.test/arm64-legacy", release.apkFor(listOf("arm64-v8a", "armeabi-v7a"))?.url)
+    }
+
+    @Test
     fun `x86_64 is not confused with a shorter architecture`() {
         val release = Release("v1.2.3", "1.2.3", files + ReleaseFile("legato-1.2.3-x86_64.apk", "https://example.test/x86"))
 

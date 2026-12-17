@@ -62,18 +62,32 @@ private fun JsonObject.long(key: String): Long = runCatching { get(key)?.jsonPri
  * them: its own architecture first, the universal apk when the release carries
  * no build for it. Null when the release carries no apk at all.
  *
- * An architecture counts when the name holds it as a word between either kind
- * of separator, so `legato-1.0.0-arm64-v8a.apk` and `legato_1.0.0_arm64-v8a.apk`
- * both match — and `x86_64`, which has one of those inside it, still does.
+ * Two namings match, bare first: the future constant name `arm64-v8a.apk`
+ * (so `/releases/latest/download/arm64-v8a.apk` always means the newest
+ * build), then the legacy versioned forms in [namesAbiLegacy].
  */
 public fun Release.apkFor(abis: List<String>): ReleaseFile? {
     for (abi in abis) {
-        files.firstOrNull { it.namesAbi(abi) }?.let { return it }
+        files.firstOrNull { it.namesAbiBare(abi) }?.let { return it }
+        files.firstOrNull { it.namesAbiLegacy(abi) }?.let { return it }
     }
-    return files.firstOrNull { it.namesAbi("universal") }
+    files.firstOrNull { it.namesAbiBare("universal") }?.let { return it }
+    return files.firstOrNull { it.namesAbiLegacy("universal") }
 }
 
-private fun ReleaseFile.namesAbi(abi: String): Boolean =
+/** The future asset name: the architecture alone, constant across releases. */
+private fun ReleaseFile.namesAbiBare(abi: String): Boolean = name == "$abi.apk"
+
+/**
+ * LEGACY asset naming (TODO(legacy-assets)): versioned names such as
+ * `legato_1.2.3_arm64-v8a.apk`, matched on a separator before the
+ * architecture so `x86_64`, which has one inside it, still counts. Kept
+ * while releases transition to bare `<arch>.apk` names so installs on
+ * older builds keep finding updates; remove this branch (and its fallback
+ * in [apkFor]) once bare names have shipped for a few releases and the
+ * audience has migrated.
+ */
+private fun ReleaseFile.namesAbiLegacy(abi: String): Boolean =
     name.endsWith(".apk") && (name.contains("-$abi.") || name.contains("_$abi."))
 
 /**

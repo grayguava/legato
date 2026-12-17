@@ -102,6 +102,13 @@ Each apk has one checksum asset beside it, `<apk>.sha256`, holding that apk's
 SHA-256. Nothing else is attached. `verify-checksums.sh` checks the set after a
 build; run it locally if you want to see what the updater will compare against.
 
+Asset names are moving to bare `<arch>.apk` (for example `arm64-v8a.apk`), so
+`/releases/latest/download/arm64-v8a.apk` always downloads the newest build for
+that architecture. The updater accepts both namings, bare first; the versioned
+form is marked `TODO(legacy-assets)` in `base/update/Release.kt` — remove that
+branch once bare names have shipped for a few releases. Until CI switches,
+published assets keep the versioned names above.
+
 ## What the updater reads
 
 `base/update/Release.kt` picks the apk by ABI, falling back to `universal`. For
