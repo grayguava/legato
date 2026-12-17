@@ -49,7 +49,7 @@
 
 ### Internal
 
-- Lyrics, song info, artwork and the YouTube platform itself now come from sourcegato 0.7.0, one master version for its lyrics, songinfo, artwork, youtube, api and net modules. Legato's own lyrics module, Apple/MusicBrainz song-info providers, cover catalogues, Innertube client, response parser and stream resolvers are gone, replaced by thin delegating facades; the repository reads through sourcegato's browse surface and adapts its types at the boundary.
+- Lyrics, song info, artwork and the YouTube platform itself now come from sourcegato 0.9.1, one master version for its lyrics, songinfo, artwork, youtube, api and net modules. Legato's own lyrics module, Apple/MusicBrainz song-info providers, cover catalogues, Innertube client, response parser and stream resolvers are gone, replaced by thin delegating facades; the repository reads through sourcegato's browse surface and adapts its types at the boundary.
 
 **Commit**:
 ```
