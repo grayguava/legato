@@ -11,13 +11,24 @@ import com.grayguava.legato.base.model.SearchFilter
 import com.grayguava.legato.base.model.SearchResult
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.base.model.SubscriptionState
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.reco.Recommendations
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.settings.Recommender
 import com.grayguava.legato.source.innertube.Innertube
-import com.grayguava.legato.source.innertube.InnertubeParser
+import com.grayguava.sourcegato.api.Track
+import com.grayguava.sourcegato.api.browse.Account as ApiAccount
+import com.grayguava.sourcegato.api.browse.ArtistPage as ApiArtistPage
+import com.grayguava.sourcegato.api.browse.HomeShelf as ApiHomeShelf
+import com.grayguava.sourcegato.api.browse.MoodGenreSection as ApiMoodGenreSection
+import com.grayguava.sourcegato.api.browse.SearchFilter as ApiSearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult as ApiSearchResult
+import com.grayguava.sourcegato.api.browse.ShelfItem as ApiShelfItem
+import com.grayguava.sourcegato.api.browse.SubscriptionState as ApiSubscriptionState
+import com.grayguava.sourcegato.youtube.InnertubeParser
+import com.grayguava.sourcegato.youtube.YoutubeBrowse
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -67,7 +78,76 @@ public class RemotePlaylist(public val title: String, public val privacy: Playli
  * The screens' one way into Innertube: every call runs off the main thread
  * and returns parsed models.
  */
+/** A sourcegato track as a Legato song. */
+internal fun Track.toSong(): Song = Song(
+    videoId = nativeId,
+    title = title,
+    artist = artist,
+    thumbnailUrl = thumbnailUrl,
+    durationText = durationText,
+    artistId = artistId,
+    albumId = albumId,
+    albumName = albumName,
+    isVideo = isVideo,
+    isExplicit = isExplicit,
+)
+
+/** A Legato song as the track the browse provider asks about. */
+internal fun Song.toApiTrack(): Track = Track(
+    sourceId = "youtube",
+    nativeId = videoId,
+    title = title,
+    artist = artist,
+    thumbnailUrl = thumbnailUrl,
+    durationText = durationText,
+    artistId = artistId,
+    albumId = albumId,
+    albumName = albumName,
+    isVideo = isVideo,
+    isExplicit = isExplicit,
+)
+
+/** The signed-in account as Legato's settings hold it. */
+internal fun ApiAccount.toBaseAccount(): com.grayguava.legato.base.model.Account =
+    com.grayguava.legato.base.model.Account(name = name, email = email, thumbnailUrl = thumbnailUrl)
+
 public object MusicRepository {
+    private val browse = YoutubeBrowse(Innertube.client)
+
+    private fun ApiShelfItem.toBase(): ShelfItem =
+        ShelfItem(title, subtitle, thumbnailUrl, videoId, browseId, explicit)
+
+    private fun ApiHomeShelf.toBase(): HomeShelf =
+        HomeShelf(title, items.map { it.toBase() }, subtitle, moreBrowseId, moreParams, personal)
+
+    private fun ApiSearchResult.toBase(): SearchResult = when (this) {
+        is ApiSearchResult.TopTrack -> SearchResult.TopTrack(track.toSong())
+        is ApiSearchResult.TrackRow -> SearchResult.Track(track.toSong())
+        is ApiSearchResult.Browse -> SearchResult.Browse(
+            com.grayguava.legato.base.model.BrowseItem(
+                browseId = item.browseId,
+                title = item.title,
+                subtitle = item.subtitle,
+                thumbnailUrl = item.thumbnailUrl,
+                type = BrowseType.valueOf(item.type.name),
+                explicit = item.explicit,
+            ),
+        )
+    }
+
+    private fun ApiArtistPage.toBase(): com.grayguava.legato.base.model.ArtistPage =
+        com.grayguava.legato.base.model.ArtistPage(
+            songs = songs.map { it.toSong() },
+            moreSongsBrowseId = moreSongsBrowseId,
+            sections = sections.map { it.toBase() },
+            thumbnailUrl = thumbnailUrl,
+            name = name,
+            description = description,
+            subscriberCountText = subscriberCountText,
+            monthlyListenerCount = monthlyListenerCount,
+            subscription = subscription?.let { SubscriptionState(it.channelId, it.subscribed) },
+        )
+
     private var homeFile: File? = null
     private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -153,7 +233,7 @@ public object MusicRepository {
                 }.orEmpty()
         }
         val response = Innertube.browse("FEmusic_home")
-        val first = personal.await() + InnertubeParser.parseHome(response).filter { it.items.isNotEmpty() }
+        val first = personal.await() + InnertubeParser.parseHome(response).map { it.toBase() }.filter { it.items.isNotEmpty() }
 
         // In the exported log, so a Home that looks wrong can be compared with what YouTube sent.
         DebugLog.d("Home", "first page: " + first.joinToString { "${it.title} (${it.items.size}${if (it.personal) ", for the account" else ""})" })
@@ -198,7 +278,7 @@ public object MusicRepository {
                     break
                 }
                 ensureActive()
-                synchronized(lock) { pages += InnertubeParser.parseHomeContinuation(response) }
+                synchronized(lock) { pages += InnertubeParser.parseHomeContinuation(response).map { it.toBase() } }
                 publish()
                 next = InnertubeParser.sectionListContinuation(response)
                 count++
@@ -256,6 +336,7 @@ public object MusicRepository {
     private suspend fun shelvesOf(browseId: String): List<HomeShelf> {
         val response = Innertube.browse(browseId)
         return InnertubeParser.parseHome(response).ifEmpty { InnertubeParser.parseHomeContinuation(response) }
+            .map { it.toBase() }
             .filter { it.items.isNotEmpty() }
     }
 
@@ -324,7 +405,7 @@ public object MusicRepository {
         return personalArtistLocks[key.hashCode().ushr(1) % personalArtistLocks.size].withLock {
             val now = System.currentTimeMillis()
             personalArtistPages[key]?.takeIf { now - it.first < 6 * 60 * 60_000L }?.let { return@withLock it.second }
-            val page = InnertubeParser.parseArtistPage(Innertube.browse(id))
+            val page = browse.artistPage(id).toBase()
             if (personalArtistPages.size >= 64) personalArtistPages.clear()
             personalArtistPages[key] = now to page
             page
@@ -357,8 +438,7 @@ public object MusicRepository {
 
     /** Playlists for two moods or genres, a different pair each day. */
     private suspend fun moodShelves(): List<HomeShelf> = coroutineScope {
-        val moods = InnertubeParser.parseMoodAndGenres(Innertube.browse("FEmusic_moods_and_genres"))
-            .flatMap { it.items }
+        val moods = browse.moodsAndGenres().flatMap { it.items }
         if (moods.isEmpty()) return@coroutineScope emptyList()
         val day = (System.currentTimeMillis() / (24 * 60 * 60 * 1000)).toInt()
         listOf(day, day * 7 + 3).map { (it % moods.size + moods.size) % moods.size }.distinct().map { i ->
@@ -366,6 +446,7 @@ public object MusicRepository {
                 val mood = moods[i]
                 val response = Innertube.browse(mood.browseId, mood.params)
                 InnertubeParser.parseHome(response).ifEmpty { InnertubeParser.parseHomeContinuation(response) }
+                    .map { it.toBase() }
                     .filter { it.items.isNotEmpty() }
                     .take(2)
                     .map { it.copy(subtitle = mood.title) }
@@ -395,7 +476,7 @@ public object MusicRepository {
      * charts' "Top artists"; the default charts' when that country's have none.
      */
     public suspend fun chartArtists(country: String?): List<ExploreFeed.Artist> = io {
-        suspend fun of(c: String?) = ExploreFeed.artistsOf(InnertubeParser.parseHome(Innertube.charts(c)))
+        suspend fun of(c: String?) = ExploreFeed.artistsOf(InnertubeParser.parseHome(Innertube.charts(c)).map { it.toBase() })
         val local = country?.let {
             try { of(it) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }.orEmpty()
@@ -403,7 +484,12 @@ public object MusicRepository {
     }
 
     public suspend fun moodsAndGenres(): List<MoodGenreSection> = io {
-        InnertubeParser.parseMoodAndGenres(Innertube.browse("FEmusic_moods_and_genres"))
+        browse.moodsAndGenres().map { section ->
+            MoodGenreSection(
+                section.title,
+                section.items.map { com.grayguava.legato.base.model.MoodGenre(it.title, it.browseId, it.params, it.thumbnailUrl) },
+            )
+        }
     }
 
     /** A mood or genre page is laid out like Home: carousels of playlists. */
@@ -411,17 +497,18 @@ public object MusicRepository {
         val response = Innertube.browse(browseId, params)
         ContentFilter.shelves(
             InnertubeParser.parseHome(response).ifEmpty { InnertubeParser.parseHomeContinuation(response) }
+                .map { it.toBase() }
                 .filter { it.items.isNotEmpty() },
         )
     }
 
     public suspend fun search(query: String, filter: SearchFilter): List<SearchResult> = io {
-        val response = Innertube.search(query, filter.params)
-        ContentFilter.results(InnertubeParser.parseSearchPage(response, includeVideos = filter == SearchFilter.VIDEOS).rows)
+        val page = browse.search(query, ApiSearchFilter.valueOf(filter.name))
+        ContentFilter.results(page.items.map { it.toBase() })
     }
 
     public suspend fun suggestions(input: String): List<String> = io {
-        InnertubeParser.parseSearchSuggestions(Innertube.searchSuggestions(input))
+        browse.suggestions(input)
     }
 
     public suspend fun collection(browseId: String, onPage: ((Collection) -> Unit)? = null): Collection = io {
@@ -439,7 +526,8 @@ public object MusicRepository {
         val header = InnertubeParser.parseBrowseHeader(response)
         val page = InnertubeParser.parsePlaylistShelf(response)
         // A song on two pages of the playlist, as on one, shows once.
-        val songs = (page?.songs?.takeIf { it.isNotEmpty() } ?: InnertubeParser.collectSongsDeep(response)).distinctBy { it.videoId }.toMutableList()
+        val songs = (page?.songs?.takeIf { it.isNotEmpty() }?.map { it.toSong() }
+            ?: InnertubeParser.collectSongsDeep(response).map { it.toSong() }).distinctBy { it.videoId }.toMutableList()
         // Signed out, no page has a save button, which would read as "owned".
         val owned = if (Innertube.cookie != null && InnertubeParser.isEditablePlaylist(browseId)) {
             InnertubeParser.parsePlaylistOwned(response)
@@ -454,7 +542,7 @@ public object MusicRepository {
             thumbnailUrl = header?.thumbnailUrl,
             songs = ContentFilter.songs(songs.map { song -> if (song.thumbnailUrl == null) song.copy(thumbnailUrl = header?.thumbnailUrl) else song }),
             owned = owned,
-            privacy = if (owned == true) InnertubeParser.parsePlaylistPrivacy(response) else null,
+            privacy = if (owned == true) InnertubeParser.parsePlaylistPrivacy(response)?.let { PlaylistPrivacy.valueOf(it.name) } else null,
         )
         onPage?.invoke(snapshot())
         var token = page?.continuation
@@ -464,7 +552,7 @@ public object MusicRepository {
                 InnertubeParser.parsePlaylistContinuation(Innertube.browseContinuation(token!!))
             } ?: throw java.io.IOException("Playlist page timed out")
             val known = songs.mapTo(HashSet()) { it.videoId }
-            songs += next.songs.filter { known.add(it.videoId) }
+            songs += next.songs.map { it.toSong() }.filter { known.add(it.videoId) }
             onPage?.invoke(snapshot())
             token = next.continuation
         }
@@ -474,7 +562,7 @@ public object MusicRepository {
     /** A mix read as the player's queue for it, or null when that has no songs either. */
     private suspend fun mixCollection(browseId: String, playlistId: String): Collection? {
         val response = Innertube.mixQueue(playlistId)
-        val songs = ContentFilter.songs(InnertubeParser.parseWatchQueue(response))
+        val songs = ContentFilter.songs(InnertubeParser.parseWatchQueue(response).map { it.toSong() })
         if (songs.isEmpty()) return null
         val title = InnertubeParser.mixTitle(response)
         return Collection(
@@ -494,7 +582,7 @@ public object MusicRepository {
         val seen = HashSet<String>()
         while (token != null && seen.add(token) && seen.size <= 100) {
             val next = InnertubeParser.parsePlaylistContinuation(Innertube.browseContinuation(token))
-            songs += next.songs
+            songs += next.songs.map { it.toSong() }
             token = next.continuation
         }
         return songs
@@ -512,13 +600,13 @@ public object MusicRepository {
         val page = InnertubeParser.parsePlaylistShelf(response) ?: error("no playlist on the page")
         RemotePlaylist(
             title = InnertubeParser.parseBrowseHeader(response)?.title.orEmpty(),
-            privacy = InnertubeParser.parsePlaylistPrivacy(response),
-            songs = (page.songs + laterPages(page.continuation)).distinctBy { it.videoId },
+            privacy = InnertubeParser.parsePlaylistPrivacy(response)?.let { PlaylistPrivacy.valueOf(it.name) },
+            songs = (page.songs.map { it.toSong() } + laterPages(page.continuation)).distinctBy { it.videoId },
         )
     }
 
     public suspend fun artist(browseId: String): ArtistPage = io {
-        ContentFilter.artist(InnertubeParser.parseArtistPage(Innertube.browse(browseId)))
+        ContentFilter.artist(browse.artistPage(browseId).toBase())
     }
 
     /**
@@ -528,12 +616,12 @@ public object MusicRepository {
      */
     public suspend fun artistItems(browseId: String, params: String?): List<ShelfItem> = io {
         val first = InnertubeParser.parseShelfItemsPage(Innertube.browse(browseId, params))
-        val items = first.items.toMutableList()
+        val items = first.items.map { it.toBase() }.toMutableList()
         var token = first.continuation
         val seen = HashSet<String>()
         while (token != null && seen.add(token) && seen.size <= 10) {
             val next = InnertubeParser.parseShelfItemsPage(Innertube.browseContinuation(token))
-            items += next.items
+            items += next.items.map { it.toBase() }
             token = next.continuation
         }
         val hide = ContentFilter.hideExplicit
@@ -543,7 +631,7 @@ public object MusicRepository {
     /** The signed-in account's playlists on YouTube Music, without the "New playlist" tile. */
     public suspend fun libraryPlaylists(): List<ShelfItem> = io {
         val owner = com.grayguava.legato.library.LibraryCache.owner()
-        InnertubeParser.parseLibraryItems(Innertube.browse("FEmusic_liked_playlists")).filter { it.browseId != null }
+        browse.userPlaylists().map { ShelfItem(it.title, it.subtitle, it.thumbnailUrl, null, it.browseId) }
             .also { items ->
                 com.grayguava.legato.library.LibraryCache.savePlaylists(items, owner)
                 // Fill saved playlists one at a time, without blocking the Library screen.
@@ -565,7 +653,7 @@ public object MusicRepository {
      * is always kept, even when hidden, since it was asked for.
      */
     public suspend fun watchQueue(videoId: String): List<Song> = io {
-        val queue = InnertubeParser.parseWatchQueue(Innertube.next(videoId))
+        val queue = browse.watchQueue(Track(sourceId = "youtube", nativeId = videoId, title = "", artist = "")).map { it.toSong() }
         queue.filter { it.videoId == videoId } +
             com.grayguava.legato.library.LibraryStore.hidden.value.songs(ContentFilter.songs(queue.filter { it.videoId != videoId }))
     }
@@ -576,12 +664,12 @@ public object MusicRepository {
      * for the name.
      */
     public suspend fun artistIdFor(song: Song): String? = song.artistId ?: io {
-        runCatching { InnertubeParser.parseWatchQueue(Innertube.next(song.videoId)).firstOrNull { it.videoId == song.videoId }?.artistId }
+        runCatching { browse.watchQueue(song.toApiTrack()).firstOrNull { it.nativeId == song.videoId }?.artistId }
             .getOrNull()
             ?: runCatching {
                 val name = song.artist.split(", ", " & ").first().trim()
-                InnertubeParser.parseSearchPage(Innertube.search(name, SearchFilter.ARTISTS.params)).rows
-                    .firstNotNullOfOrNull { (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ARTIST }?.browseId }
+                browse.search(name, ApiSearchFilter.ARTISTS).items
+                    .firstNotNullOfOrNull { (it as? ApiSearchResult.Browse)?.item?.takeIf { b -> b.type.name == "ARTIST" }?.browseId }
             }.getOrNull()
     }
 
@@ -599,8 +687,8 @@ public object MusicRepository {
         val found = io {
             repeat(2) {
                 runCatching {
-                    val found = InnertubeParser.parseSearchPage(Innertube.search(name, SearchFilter.ARTISTS.params)).rows
-                        .mapNotNull { (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ARTIST } }
+                    val found = browse.search(name, ApiSearchFilter.ARTISTS).items
+                        .mapNotNull { (it as? ApiSearchResult.Browse)?.item?.takeIf { b -> b.type.name == "ARTIST" } }
                     (found.firstOrNull { it.title.equals(name, ignoreCase = true) } ?: found.firstOrNull())?.browseId
                 }.getOrNull()?.let { return@io it }
             }
@@ -619,12 +707,13 @@ public object MusicRepository {
         song.albumId?.let { return it }
         synchronized(albumIds) { albumIds[song.videoId] }?.let { return it }
         val found = io {
-            runCatching { InnertubeParser.parseWatchQueue(Innertube.next(song.videoId)).firstOrNull { it.videoId == song.videoId }?.albumId }
+            runCatching { browse.watchQueue(song.toApiTrack()).firstOrNull { it.nativeId == song.videoId }?.albumId }
                 .getOrNull()
                 ?: runCatching {
                     val first = song.artist.split(", ", " & ").first().trim()
-                    val tracks = InnertubeParser.parseSearchPage(Innertube.search("${song.title} $first", SearchFilter.SONGS.params)).rows
-                        .mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+                    val tracks = browse.search("${song.title} $first", ApiSearchFilter.SONGS).items
+                        .mapNotNull { (it as? ApiSearchResult.TrackRow)?.track ?: (it as? ApiSearchResult.TopTrack)?.track }
+                        .map { it.toSong() }
                     // Only the same recording, or one with the same title by the same artist: a
                     // near miss would open some other album with confidence.
                     (tracks.firstOrNull { it.videoId == song.videoId }

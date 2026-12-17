@@ -411,29 +411,6 @@ public data class UserPlaylist(
     val browseId: String get() = "VL$playlistId"
 }
 
-/**
- * The per-track state that only YouTube can answer: its rating, and whether it
- * is in the library.
- *
- * Library membership is not addressable by video id — it is toggled with an
- * opaque feedback token that YouTube mints per row and per direction, so the
- * tokens have to be fetched before the action can be offered at all. Both
- * arrive together on the watch queue's own menu, which is why this is one
- * lookup rather than two.
- */
-public data class SongMenu(
-    /**
-     * The rating YouTube states on this row, or null when the row states
-     * none — which is common, and is *not* the same as INDIFFERENT. A watch
-     * queue frequently renders without a like button at all, and reading that
-     * silence as "not liked" is how a liked song ends up claiming it isn't.
-     */
-    val likeStatus: LikeStatus?,
-    val inLibrary: Boolean,
-    val addToLibraryToken: String?,
-    val removeFromLibraryToken: String?,
-)
-
 public sealed interface UiState<out T> {
     public data object Loading : UiState<Nothing>
     public data class Success<T>(val data: T) : UiState<T>

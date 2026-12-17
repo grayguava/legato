@@ -5,9 +5,10 @@ import android.content.SharedPreferences
 import android.net.Uri
 import androidx.core.content.edit
 import com.grayguava.legato.base.DebugLog as Log
+import com.grayguava.legato.library.toBaseAccount
 import com.grayguava.legato.source.innertube.Innertube
-import com.grayguava.legato.source.innertube.InnertubeParser
 import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.sourcegato.youtube.YoutubeBrowse
 import com.grayguava.legato.base.model.Account
 import java.io.File
 import java.util.UUID
@@ -327,7 +328,7 @@ public object AccountStore {
                 delay(wait)
                 val result = runCatching {
                     Innertube.ensureSessionScope()
-                    InnertubeParser.parseAccount(Innertube.accountMenu())
+                    YoutubeBrowse(Innertube.client).account()?.toBaseAccount()
                 }
                 if (!_signedIn.value || activeId != target) return@launch
                 // No profile in the answer is treated like no answer: the one from last time stays.

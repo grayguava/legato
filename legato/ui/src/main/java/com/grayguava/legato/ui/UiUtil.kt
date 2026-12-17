@@ -9,6 +9,8 @@ import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.UiState
+import com.grayguava.sourcegato.api.SourceError
+import com.grayguava.sourcegato.api.SourceException
 import io.ktor.client.plugins.ResponseException
 import java.io.IOException
 import java.net.UnknownHostException
@@ -26,6 +28,17 @@ public fun friendlyError(e: Throwable): String = when (e) {
         in 500..599 -> "YouTube Music is having trouble right now."
         else -> "YouTube Music answered with an error (${e.response.status.value})."
     }
+    is SourceException -> when (val err = e.error) {
+        is SourceError.Offline -> "You're offline. Check your connection and try again."
+        is SourceError.Refused -> when (err.status) {
+            403, 429 -> "YouTube Music turned the request away. Wait a moment and try again."
+            in 500..599 -> "YouTube Music is having trouble right now."
+            else -> "YouTube Music answered with an error (${err.status})."
+        }
+        is SourceError.BotCheck -> "YouTube Music turned the request away. Wait a moment and try again."
+        is SourceError.Unavailable -> err.reason.take(160)
+        else -> e.message?.take(160) ?: "Something went wrong."
+    }
     is IOException -> "Network error. Check your connection and try again."
     else -> e.message?.take(160) ?: "Something went wrong."
 }
@@ -33,7 +46,7 @@ public fun friendlyError(e: Throwable): String = when (e) {
 public fun ShelfItem.toSong(): Song? = videoId?.let {
     // The credit, not the card's first word: "Song • Karan Aujla" played as by "Song", which then
     // looked its lyrics up under that name and found another song's.
-    Song(videoId = it, title = title, artist = com.grayguava.legato.source.innertube.InnertubeParser.artistFromSubtitle(subtitle), thumbnailUrl = thumbnailUrl, isExplicit = explicit.takeIf { e -> e })
+    Song(videoId = it, title = title, artist = com.grayguava.sourcegato.youtube.InnertubeParser.artistFromSubtitle(subtitle), thumbnailUrl = thumbnailUrl, isExplicit = explicit.takeIf { e -> e })
 }
 
 public fun ShelfItem.type(): BrowseType? = browseId?.let(MusicRepository::typeOf)

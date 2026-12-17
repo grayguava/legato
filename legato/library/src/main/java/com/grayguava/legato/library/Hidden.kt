@@ -1,7 +1,7 @@
 package com.grayguava.legato.library
 
 import com.grayguava.legato.library.history.PlayRecord
-import com.grayguava.legato.source.innertube.InnertubeParser
+import com.grayguava.sourcegato.youtube.InnertubeParser
 import com.grayguava.legato.base.model.HomeShelf
 import com.grayguava.legato.base.model.Song
 import java.util.Locale

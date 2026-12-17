@@ -2,7 +2,9 @@ package com.grayguava.legato.library
 
 import com.grayguava.legato.library.RemotePlaylist
 import com.grayguava.legato.source.innertube.Innertube
-import com.grayguava.legato.source.innertube.InnertubeParser
+import com.grayguava.sourcegato.api.SourceError
+import com.grayguava.sourcegato.api.SourceException
+import com.grayguava.sourcegato.youtube.InnertubeParser
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.UserPlaylist
@@ -122,7 +124,8 @@ public object SyncQueue {
     public fun isTransient(error: Throwable): Boolean =
         error is IOException ||
             error is Innertube.NotSignedInException ||
-            error is io.ktor.client.plugins.ServerResponseException
+            error is io.ktor.client.plugins.ServerResponseException ||
+            (error is SourceException && error.error !is SourceError.Unsupported && error.error !is SourceError.Parse)
 }
 
 /** Folding what YouTube Music has into a linked playlist. */
@@ -190,5 +193,13 @@ public object PlaylistLinks {
      * plainly if it isn't the account's to change.
      */
     public fun pickable(account: List<ShelfItem>, owned: Map<String, Boolean>, local: List<LocalPlaylist>): List<UserPlaylist> =
-        InnertubeParser.parseUserPlaylists(unlinked(account, local)).filter { owned[it.browseId] != false }
+        unlinked(account, local).mapNotNull { item ->
+            val browseId = item.browseId?.takeIf { InnertubeParser.isEditablePlaylist(it) } ?: return@mapNotNull null
+            UserPlaylist(
+                playlistId = browseId.removePrefix("VL"),
+                title = item.title,
+                subtitle = item.subtitle,
+                thumbnailUrl = item.thumbnailUrl,
+            )
+        }.filter { owned[it.browseId] != false }
 }

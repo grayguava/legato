@@ -2,8 +2,10 @@ package com.grayguava.legato.library.reco
 
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.base.DebugLog as Log
+import com.grayguava.legato.library.toSong
 import com.grayguava.legato.source.innertube.Innertube
-import com.grayguava.legato.source.innertube.InnertubeParser
+import com.grayguava.sourcegato.api.Track
+import com.grayguava.sourcegato.youtube.YoutubeBrowse
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.Recommender
@@ -104,7 +106,13 @@ public object Recommendations {
     private fun artistKey(artist: String) = mainArtist(artist).lowercase().filter { it.isLetterOrDigit() }
 
     public suspend fun youtube(videoId: String): List<Song> = withContext(Dispatchers.IO) {
-        LibraryStore.hidden.value.songs(ContentFilter.songs(InnertubeParser.parseWatchQueue(Innertube.next(videoId))))
+        LibraryStore.hidden.value.songs(
+            ContentFilter.songs(
+                YoutubeBrowse(Innertube.client)
+                    .watchQueue(Track(sourceId = "youtube", nativeId = videoId, title = "", artist = ""))
+                    .map { it.toSong() },
+            ),
+        )
     }
 
     /** An engine's picks; [exact] when each comes with its length, to match on YouTube Music. */

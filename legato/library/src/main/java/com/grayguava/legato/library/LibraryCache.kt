@@ -3,7 +3,7 @@ package com.grayguava.legato.library
 import android.content.Context
 import com.grayguava.legato.library.Collection
 import com.grayguava.legato.library.account.AccountStore
-import com.grayguava.legato.source.innertube.InnertubeParser
+import com.grayguava.sourcegato.youtube.InnertubeParser
 import com.grayguava.legato.base.model.ShelfItem
 import java.io.File
 import java.security.MessageDigest
@@ -35,7 +35,7 @@ public object LibraryCache {
     /**
      * Whether the account made each of its library's playlists, by browse
      * id, for those whose page has been read. The library list itself can't
-     * say; see [com.grayguava.legato.source.innertube.InnertubeParser.parsePlaylistOwned].
+     * say; see [com.grayguava.sourcegato.youtube.InnertubeParser.parsePlaylistOwned].
      */
     public val owned: StateFlow<Map<String, Boolean>> = _owned.asStateFlow()
     public fun owner(): String = AccountStore.account.value?.email?.takeIf { it.isNotBlank() }
