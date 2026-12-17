@@ -7,6 +7,8 @@ import com.grayguava.legato.base.LoudnessStore as LegatoLoudnessStore
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.source.legatoSourceLogger
 import com.grayguava.legato.source.sourcegatoHttp
+import com.grayguava.sourcegato.api.SourceError
+import com.grayguava.sourcegato.api.SourceException
 import com.grayguava.sourcegato.youtube.InnerTubeXResolver
 import com.grayguava.sourcegato.youtube.StreamResolver as SourceStreamResolver
 import com.grayguava.sourcegato.youtube.LoudnessStore
@@ -73,8 +75,14 @@ public object StreamResolver {
 
     private suspend fun <T> mapped(block: suspend () -> T): T = try {
         block()
-    } catch (e: SourceStreamResolver.PermanentlyUnplayableException) {
-        throw PermanentlyUnplayableException(e.message ?: "unavailable")
+    } catch (e: SourceException) {
+        // The resolver maps its own verdicts to SourceException now; an
+        // unavailable track keeps Legato's exception type for old catches.
+        val err = e.error
+        if (err is SourceError.Unavailable) {
+            throw PermanentlyUnplayableException(err.reason)
+        }
+        throw e
     }
 
     public suspend fun resolve(videoId: String): String = mapped { upstream.resolve(videoId) }
