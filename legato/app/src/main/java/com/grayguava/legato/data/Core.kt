@@ -10,7 +10,7 @@ import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.source.covers.AlbumCovers
-import com.grayguava.legato.source.innertube.InnerTubeXResolver
+import com.grayguava.legato.source.innertube.StreamResolver
 import com.grayguava.legato.source.innertube.UpgradedTracks
 
 /** Starts the shared services, in the order they depend on each other. */
@@ -56,7 +56,7 @@ object Core {
         com.grayguava.legato.library.LikedCoverArt.init(app)
         // After library and account: it sends playlist changes still waiting, when signed in.
         com.grayguava.legato.library.PlaylistSync.init(app)
-        InnerTubeXResolver.init(app)
+        StreamResolver.init(app)
     }
 
     /**

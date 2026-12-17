@@ -3,11 +3,14 @@ package com.grayguava.legato.source.songinfo
 import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.durationMillis
+import com.grayguava.legato.source.innertube.Innertube
 import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.source.sourcegatoHttp
 import com.grayguava.sourcegato.api.SourceLogger
 import com.grayguava.sourcegato.api.metadata.SongInfo
+import com.grayguava.sourcegato.api.metadata.SongInfoConfig
 import com.grayguava.sourcegato.songinfo.SongInfoService
+import com.grayguava.sourcegato.youtube.YoutubeSongInfo
 import java.util.Locale
 
 private val logger = object : SourceLogger {
@@ -28,9 +31,10 @@ private val logger = object : SourceLogger {
  * like the lyrics service, so its caches and request gates are shared.
  */
 private val service = SongInfoService(
+    config = { SongInfoConfig() },
     http = sourcegatoHttp,
     logger = logger,
-    youtubeProvider = YouTubeSongInfo,
+    youtubeProvider = YoutubeSongInfo(Innertube.client, sourcegatoHttp),
     isYouTubeId = { isYouTubeId(it) },
 )
 

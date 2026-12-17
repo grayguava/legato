@@ -74,6 +74,9 @@ dependencies {
     // Apple-style Liquid Glass (lens refraction, highlights) on Android 13+.
     implementation("io.github.kyant0:backdrop:2.0.0-alpha03")
     implementation("androidx.activity:activity-compose:1.13.0")
+    // Compile-only need: UiUtil names Ktor's response-error type; the runtime
+    // classes arrive with sourcegato's :youtube.
+    implementation("io.ktor:ktor-client-core:3.6.2")
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")

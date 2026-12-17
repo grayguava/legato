@@ -43,6 +43,9 @@ dependencies {
     api(project(":legato:source"))
 
     implementation("androidx.core:core-ktx:1.18.0")
+    // Compile-only need: PlaylistEdits names Ktor's server-error type; the
+    // runtime classes arrive with sourcegato's :youtube.
+    implementation("io.ktor:ktor-client-core:3.6.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

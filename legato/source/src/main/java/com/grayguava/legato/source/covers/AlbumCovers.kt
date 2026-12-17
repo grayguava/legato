@@ -29,9 +29,9 @@ import kotlinx.serialization.json.Json
  *
  * The matching, ordering and per-source disk cache are sourcegato's
  * [CoverService]; this object is Legato's side of it — the settings order
- * mapped onto sourcegato ids (rebuilt when it changes), the on-disk cache
- * file with its keys carried over from the in-app implementation, and the
- * local-file guard a catalogue service cannot know about.
+ * mapped onto sourcegato ids as a live config, the on-disk cache file with
+ * its keys carried over from the in-app implementation, and the local-file
+ * guard a catalogue service cannot know about.
  */
 public object AlbumCovers {
     private const val LOCAL_ART = "content://media/external/audio/albumart"
@@ -55,7 +55,6 @@ public object AlbumCovers {
     }
 
     @Volatile private var service: CoverService? = null
-    @Volatile private var serviceToggles: List<SourceToggle>? = null
     private val serviceLock = Any()
 
     public fun init(context: Context) {
@@ -91,21 +90,29 @@ public object AlbumCovers {
         }
     }
 
-    /** The service for the current cover order, rebuilt when the order changes. */
+    /**
+     * The one cover service. Its config is a live lambda over the saved
+     * order, so reordering cover sources in settings applies on the next
+     * lookup with the cache retained. YouTube Music keeps the bundled
+     * placeholder in the order: it always answers "already there", exactly
+     * as the in-app marker did.
+     */
     private fun service(): CoverService {
-        val toggles = AppSettings.covers.value.ordered.map { SourceToggle(it.source.sourcegatoId, it.enabled) }
-        service?.takeIf { serviceToggles == toggles }?.let { return it }
+        service?.let { return it }
         return synchronized(serviceLock) {
-            service?.takeIf { serviceToggles == toggles } ?: CoverService(
-                config = ArtworkConfig(sources = toggles),
+            service ?: CoverService(
+                config = {
+                    ArtworkConfig(
+                        sources = AppSettings.covers.value.ordered.map {
+                            SourceToggle(it.source.sourcegatoId, it.enabled)
+                        },
+                    )
+                },
                 http = sourcegatoHttp,
                 cacheFile = file,
                 logger = logger,
                 userAgent = "Legato/${BuildConfig.VERSION_NAME} ( https://github.com/grayguava/legato )",
-            ).also {
-                service = it
-                serviceToggles = toggles
-            }
+            ).also { service = it }
         }
     }
 
@@ -151,7 +158,6 @@ public object AlbumCovers {
             artist = song.artist,
             album = song.albumName,
             durationMs = durationMs,
-            existingUrl = thumbnail,
         )?.url
     }
 }

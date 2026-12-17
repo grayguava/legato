@@ -1,37 +1,34 @@
 package com.grayguava.legato.source.innertube
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
-import java.util.concurrent.ConcurrentHashMap
+import com.grayguava.sourcegato.youtube.UpgradedTracks as SourceUpgradedTracks
 
 /**
- * Tracks that were swapped to a better stream mid-play. They're queued on
- * their upgraded URI from then on, which keeps their better copy under its
- * own cache key, apart from the copy they started on.
+ * Tracks swapped to a better stream mid-play, over sourcegato's store with
+ * the same prefs file and format the in-app store used, so the set survives
+ * the move. One shared instance, also handed to the stream resolver.
  */
 public object UpgradedTracks {
-    private const val KEY = "ids"
-    private const val MAX = 2_000
-    private var prefs: SharedPreferences? = null
-    private val ids = ConcurrentHashMap.newKeySet<String>()
+    @Volatile internal var shared: SourceUpgradedTracks? = null
 
     public fun init(context: Context) {
-        val p = context.getSharedPreferences("upgraded_tracks", Context.MODE_PRIVATE)
-        prefs = p
-        p.getStringSet(KEY, null)?.let(ids::addAll)
+        if (shared == null) {
+            shared = SourceUpgradedTracks(
+                context.applicationContext.getSharedPreferences("upgraded_tracks", Context.MODE_PRIVATE),
+            )
+        }
     }
 
-    public fun contains(videoId: String): Boolean = videoId in ids
+    internal fun sharedOrNew(): SourceUpgradedTracks =
+        shared ?: SourceUpgradedTracks().also { shared = it }
+
+    public fun contains(videoId: String): Boolean = shared?.contains(videoId) ?: false
 
     public fun add(videoId: String) {
-        if (!ids.add(videoId)) return
-        if (ids.size > MAX) ids.take(ids.size - MAX).forEach(ids::remove)
-        prefs?.edit { putStringSet(KEY, HashSet(ids)) }
+        sharedOrNew().add(videoId)
     }
 
     public fun remove(videoId: String) {
-        if (!ids.remove(videoId)) return
-        prefs?.edit { putStringSet(KEY, HashSet(ids)) }
+        shared?.remove(videoId)
     }
 }
