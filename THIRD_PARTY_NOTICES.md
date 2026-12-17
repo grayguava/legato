@@ -22,10 +22,9 @@ where a section says so.
 
 - Source: [kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord), GPL-3.0
 - The Innertube client, its response parser and the YouTube stream resolver
-  under `legato/source/src/main/java/com/grayguava/legato/source/innertube/`
-  are adapted from it, as are the InnerTubeX glue and the PoToken WebView
-  (`innertube/InnerTubeXResolver.kt`, `innertube/potoken/`,
-  `legato/app/src/main/assets/po_token.html`).
+  were adapted from it into Legato first; they now live in sourcegato's
+  `youtube` module (see Sourcegato below), which carries the adaptation
+  forward, as do the InnerTubeX glue and the PoToken WebView.
 - `FlacInfo` adapts its Samsung FLAC decoder exclusion and its STREAMINFO
   measurement approach, from `AudioOutputPolicy.kt` and `PlaybackService.kt`
   at commit `edc1e6f36febf71a118e649411d2fc21b70ead45`. The affected
