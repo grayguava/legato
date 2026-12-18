@@ -1,0 +1,89 @@
+name: Discord release
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.3.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to Discord
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release view "$TAG" --repo "$REPO" \
+            --json name,body,url,isPrerelease > release.json
+          python3 - <<'PY'
+          import json, os, re, time, urllib.request
+
+          r = json.load(open("release.json"))
+          if r["isPrerelease"]:
+              raise SystemExit("pre-release, skipping")
+
+          body = (r["body"] or "").replace("\r\n", "\n")
+
+          # blocks you mark yourself, then any leftover HTML comments
+          body = re.sub(
+              r"<!--\s*discord-skip\s*-->.*?<!--\s*/discord-skip\s*-->",
+              "", body, flags=re.S)
+          body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+
+          # sections to hide, matched by heading
+          SKIP = ["Internal", "Docs"]
+          pat = r"^#{1,6}[ \t]*(?:%s)\b.*?(?=^#{1,6}[ \t]|\Z)" % "|".join(map(re.escape, SKIP))
+          body = re.sub(pat, "", body, flags=re.M | re.S | re.I)
+
+          # sections that only say "nothing"
+          body = re.sub(r"^#{1,6}[^\n]*\n+(?:[-*][ \t]*)?nothing[^\n]*\n?",
+                        "", body, flags=re.M | re.I)
+
+          # commit hash and changelog lines
+          body = re.sub(r"^Commit:\s*`?[0-9a-f]{7,40}`?[ \t]*$", "", body, flags=re.M)
+          body = re.sub(r"^.*Full Changelog.*$", "", body, flags=re.M)
+          body = re.sub(r"\n{3,}", "\n\n", body).strip()
+
+          # split into messages under Discord's 2000 character limit
+          LIMIT = 1900
+          header = "@everyone\n# Legato %s is out! 🎉\n- Download it from [here](%s)\n\n" % (os.environ["TAG"], r["url"])
+          chunks, cur = [], header
+          for line in body.split("\n"):
+              line = line[:LIMIT]
+              too_long = len(cur) + len(line) + 1 > LIMIT
+              heading_break = line.startswith("#") and len(cur) > 1200
+              if cur.strip() and (too_long or heading_break):
+                  chunks.append(cur.strip())
+                  cur = ""
+              cur += line + "\n"
+          if cur.strip():
+              chunks.append(cur.strip())
+
+          for i, chunk in enumerate(chunks):
+              payload = {
+                  "content": chunk,
+                  "flags": 4,
+                  "allowed_mentions": {"parse": ["everyone"] if i == 0 else []},
+              }
+              req = urllib.request.Request(
+                  os.environ["WEBHOOK"],
+                  data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json",
+                           "User-Agent": "legato-release-notifier"},
+              )
+              urllib.request.urlopen(req)
+              time.sleep(1.5)
+          PY
