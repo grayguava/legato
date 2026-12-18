@@ -6,8 +6,7 @@ import android.net.Uri
 import androidx.core.content.edit
 import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.library.toBaseAccount
-import com.grayguava.legato.source.innertube.Innertube
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.youtube.YoutubeBrowse
 import com.grayguava.legato.base.model.Account
 import java.io.File
@@ -149,9 +148,9 @@ public object AccountStore {
         saved.add(Stored(id, cookie))
         activeId = id
         fresh = false
-        Innertube.cookie = cookie
+        Youtube.innertube.cookie = cookie
         // Verdicts and client stand-downs made under another session don't hold now.
-        StreamResolver.onSessionChanged()
+        Youtube.resolver.onSessionChanged()
         _signedIn.value = true
         _account.value = null
         persist()
@@ -287,14 +286,14 @@ public object AccountStore {
         val a = saved.firstOrNull { it.id == activeId && hasSession(it.cookie) }
         if (a == null) {
             activeId = null
-            Innertube.cookie = null
-            if (announce) StreamResolver.onSessionChanged()
+            Youtube.innertube.cookie = null
+            if (announce) Youtube.resolver.onSessionChanged()
             _signedIn.value = false
             _account.value = null
             return
         }
-        Innertube.cookie = a.cookie
-        if (announce) StreamResolver.onSessionChanged()
+        Youtube.innertube.cookie = a.cookie
+        if (announce) Youtube.resolver.onSessionChanged()
         _signedIn.value = true
         _account.value = if (a.name.isNotBlank()) Account(a.name, a.email, a.photo) else null
     }
@@ -327,8 +326,8 @@ public object AccountStore {
             for ((attempt, wait) in RETRY_MS.withIndex()) {
                 delay(wait)
                 val result = runCatching {
-                    Innertube.ensureSessionScope()
-                    YoutubeBrowse(Innertube.client).account()?.toBaseAccount()
+                    Youtube.innertube.ensureSessionScope()
+                    Youtube.browse.account()?.toBaseAccount()
                 }
                 if (!_signedIn.value || activeId != target) return@launch
                 // No profile in the answer is treated like no answer: the one from last time stays.

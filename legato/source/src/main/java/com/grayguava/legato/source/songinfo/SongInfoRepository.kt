@@ -3,7 +3,7 @@ package com.grayguava.legato.source.songinfo
 import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.durationMillis
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.source.sourcegatoHttp
 import com.grayguava.sourcegato.api.SourceLogger
@@ -34,7 +34,7 @@ private val service = SongInfoService(
     config = { SongInfoConfig() },
     http = sourcegatoHttp,
     logger = logger,
-    youtubeProvider = YoutubeSongInfo(Innertube.client, sourcegatoHttp),
+    youtubeProvider = YoutubeSongInfo(Youtube.innertube, sourcegatoHttp),
     isYouTubeId = { isYouTubeId(it) },
 )
 

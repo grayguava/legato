@@ -1,7 +1,7 @@
 package com.grayguava.legato.library
 
 import com.grayguava.legato.library.RemotePlaylist
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
@@ -102,7 +102,7 @@ class PlaylistSyncTest {
     @Test fun beingOfflineIsNotARefusal() {
         assertTrue(SyncQueue.isTransient(IOException("no route")))
         assertTrue(SyncQueue.isTransient(SocketTimeoutException()))
-        assertTrue(SyncQueue.isTransient(Innertube.NotSignedInException()))
+        assertTrue(SyncQueue.isTransient(com.grayguava.sourcegato.youtube.Innertube.NotSignedInException()))
         assertFalse(SyncQueue.isTransient(IllegalStateException("YouTube Music refused the edit (STATUS_FAILED)")))
     }
 

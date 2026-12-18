@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import kotlinx.coroutines.Dispatchers
 
 public enum class SearchSource(public val label: String, public val placeholder: String) {
@@ -232,7 +232,7 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
                 else -> null
             }
         } ?: return
-        viewModelScope.launch(Dispatchers.IO) { runCatching { StreamResolver.resolve(top.videoId) } }
+        viewModelScope.launch(Dispatchers.IO) { runCatching { Youtube.resolver.resolve(top.videoId) } }
     }
 
     private companion object {

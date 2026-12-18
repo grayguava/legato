@@ -5,7 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.grayguava.legato.base.Http
 import com.grayguava.legato.settings.AppSettings
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -27,7 +27,7 @@ import okhttp3.Response
  *    a track is a few megabytes.
  *  - **The minting client's own headers.** A stream URL carries the
  *    identity that created it, and the fetch must dress as that client
- *    ([StreamResolver.mediaHeadersFor]) or it is a 403.
+ *    ([Youtube.resolver.mediaHeadersFor]) or it is a 403.
  *
  * A refused range (403/404/410, a URL that expired mid-fetch) re-resolves
  * once at the same quality ceiling and continues; if the new stream is a
@@ -83,7 +83,7 @@ public class DownloadWorker(
     private suspend fun fetch(id: String, maxKbps: Int) {
         val folder = Downloads.directory() ?: error("Downloads not initialised")
         val part = File(folder, "$id.part")
-        var stream = StreamResolver.resolveForDownload(id, maxKbps)
+        var stream = Youtube.resolver.resolveForDownload(id, maxKbps)
         var total = contentLength(stream.url) ?: throw IOException("Track unavailable: no length to fetch")
         if (part.length() > total) part.delete()
         var position = part.length()
@@ -119,7 +119,7 @@ public class DownloadWorker(
                     }
                     response.code in REFUSAL_CODES && !reresolved -> {
                         reresolved = true
-                        stream = StreamResolver.resolveForDownload(id, maxKbps)
+                        stream = Youtube.resolver.resolveForDownload(id, maxKbps)
                         val newTotal = contentLength(stream.url)
                             ?: throw IOException("Track unavailable: no length to fetch")
                         if (newTotal != total) {
@@ -170,7 +170,7 @@ public class DownloadWorker(
                 .url(url)
                 .header("Range", "bytes=$position-${position + length - 1}")
                 .apply {
-                    StreamResolver.mediaHeadersFor(url).forEach { (name, value) -> header(name, value) }
+                    Youtube.resolver.mediaHeadersFor(url).forEach { (name, value) -> header(name, value) }
                 }
                 .build(),
         ).execute()

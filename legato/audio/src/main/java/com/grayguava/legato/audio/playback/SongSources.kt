@@ -16,7 +16,7 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.grayguava.legato.base.Http
 import com.grayguava.legato.download.Downloads
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -67,8 +67,8 @@ internal fun resolveTrack(dataSpec: DataSpec): DataSpec {
     val url = try {
         runBlocking {
             when {
-                isUpgradedUri(dataSpec.uri) -> StreamResolver.resolveUpgrade(videoId)
-                else -> StreamResolver.resolve(videoId)
+                isUpgradedUri(dataSpec.uri) -> Youtube.resolver.resolveUpgrade(videoId)
+                else -> Youtube.resolver.resolve(videoId)
             }
         }
     } catch (e: IOException) {
@@ -79,7 +79,7 @@ internal fun resolveTrack(dataSpec: DataSpec): DataSpec {
     // googlevideo expects the media request to look like the client that
     // minted the URL; these are also the headers StreamResolver probed with.
     return dataSpec.withUri(url.toUri())
-        .withAdditionalHeaders(StreamResolver.mediaHeadersFor(url))
+        .withAdditionalHeaders(Youtube.resolver.mediaHeadersFor(url))
 }
 
 /**
@@ -93,7 +93,7 @@ private class RefusalReportingDataSource(
     override fun open(dataSpec: DataSpec): Long = try {
         upstream.open(dataSpec)
     } catch (e: HttpDataSource.InvalidResponseCodeException) {
-        StreamResolver.onPlaybackRefused(dataSpec.uri.toString(), e.responseCode)
+        Youtube.resolver.onPlaybackRefused(dataSpec.uri.toString(), e.responseCode)
         throw e
     }
 

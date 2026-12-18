@@ -9,7 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.base.NerdStats
 import com.grayguava.legato.settings.AppSettings
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.source.local.LocalMusic
 import kotlinx.coroutines.CoroutineScope
@@ -56,7 +56,7 @@ internal class StreamUpgrader(
     var swappingTo: String? = null
 
     /**
-     * As each song starts, looks for a better stream of it ([StreamResolver.findUpgrade])
+     * As each song starts, looks for a better stream of it ([Youtube.resolver.findUpgrade])
      * and swaps to it in place once the song is sounding with a little buffered, so the
      * search runs alongside the start rather than after it. Also run from the player's menu.
      */
@@ -102,7 +102,7 @@ internal class StreamUpgrader(
             val playing = player.currentMediaItem?.localConfiguration?.uri ?: return@launch
             if (isUpgradedUri(playing)) { tell("Already playing the best quality there is for this song"); return@launch }
             if (!force && !AppSettings.playback.value.qualityUpgrade) return@launch
-            val found = withContext(Dispatchers.IO) { runCatching { StreamResolver.findUpgrade(id, force) }.getOrDefault(false) }
+            val found = withContext(Dispatchers.IO) { runCatching { Youtube.resolver.findUpgrade(id, force) }.getOrDefault(false) }
             if (player.currentMediaItem?.mediaId != id) return@launch
             if (!found) { tell("No better stream found; this is the best quality there is for this song"); return@launch }
             started()
@@ -500,10 +500,10 @@ internal class StreamUpgrader(
             uri?.let { startupToken(it) } != null -> "Loading audio…"
             LocalMusic.isLocal(item.mediaId) -> "Local file"
             uri?.scheme == "file" -> "Downloaded file"
-            else -> StreamResolver.engineFor(item.mediaId, uri?.let(::isUpgradedUri) == true)?.let { "YouTube · $it" } ?: "YouTube · cached stream or resolving"
+            else -> Youtube.resolver.engineFor(item.mediaId, uri?.let(::isUpgradedUri) == true)?.let { "YouTube · $it" } ?: "YouTube · cached stream or resolving"
         }
         NerdStats.onPlaybackSource(NerdStats.Source(provider, null, null,
-            if (item != null && uri?.let(::videoIdOf) != null) StreamResolver.bitrateFor(item.mediaId, isUpgradedUri(uri)) else null,
+            if (item != null && uri?.let(::videoIdOf) != null) Youtube.resolver.bitrateFor(item.mediaId, isUpgradedUri(uri)) else null,
             mediaId = item?.mediaId))
     }
 

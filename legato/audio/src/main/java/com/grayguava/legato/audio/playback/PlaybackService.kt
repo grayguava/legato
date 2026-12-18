@@ -47,7 +47,7 @@ import com.grayguava.legato.base.NerdStats
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.download.Downloads
 import com.grayguava.legato.source.local.LocalMusic
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.base.model.QueueTier
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.library.reco.Recommendations
@@ -889,7 +889,7 @@ public class PlaybackService : MediaLibraryService() {
             previousJob?.join()
             // One at a time: these compete with the playing track for bandwidth.
             for (id in ids) {
-                runCatching { StreamResolver.resolve(id) }
+                runCatching { Youtube.resolver.resolve(id) }
                     .onFailure { e ->
                         if (e is CancellationException) throw e
                         Log.w(TAG, "Warm-up for $id failed: ${e.message}")
@@ -974,7 +974,7 @@ public class PlaybackService : MediaLibraryService() {
             if (player.playbackState != Player.STATE_BUFFERING || !player.playWhenReady) return@launch
             if (player.currentMediaItem?.localConfiguration?.uri != uri || kotlin.math.abs(player.currentPosition - at) > 1_000) return@launch
             Log.w(TAG, "Better stream for ${item.mediaId} stalled for ${STALL_FALLBACK_MS}ms at ${at}ms; back to the one before it")
-            StreamResolver.dropUpgrade(item.mediaId)
+            Youtube.resolver.dropUpgrade(item.mediaId)
             val stalled = selectedUri(uri)
             val index = player.currentMediaItemIndex
             upgrader.swappingTo = item.mediaId
@@ -1038,7 +1038,7 @@ public class PlaybackService : MediaLibraryService() {
         }
         if (uri != null && isUpgradedUri(uri)) {
             Log.w(TAG, "Upgraded stream for $mediaId failed (${error.errorCodeName}); back to the one before it")
-            StreamResolver.dropUpgrade(mediaId)
+            Youtube.resolver.dropUpgrade(mediaId)
             val index = player.currentMediaItemIndex
             val position = player.currentPosition
             upgrader.swappingTo = mediaId
@@ -1051,7 +1051,7 @@ public class PlaybackService : MediaLibraryService() {
             return
         }
         val permanent = generateSequence<Throwable>(error) { it.cause }
-            .any { it is StreamResolver.PermanentlyUnplayableException }
+            .any { it is com.grayguava.sourcegato.api.SourceException && it.error is com.grayguava.sourcegato.api.SourceError.Unavailable }
 
         if (!permanent && retriedMediaId != mediaId) {
             Log.w(TAG, "Retrying $mediaId after ${error.errorCodeName}")

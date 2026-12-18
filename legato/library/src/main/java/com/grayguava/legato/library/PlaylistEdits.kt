@@ -1,7 +1,7 @@
 package com.grayguava.legato.library
 
 import com.grayguava.legato.library.RemotePlaylist
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.api.SourceError
 import com.grayguava.sourcegato.api.SourceException
 import com.grayguava.sourcegato.youtube.InnertubeParser
@@ -123,7 +123,7 @@ public object SyncQueue {
      */
     public fun isTransient(error: Throwable): Boolean =
         error is IOException ||
-            error is Innertube.NotSignedInException ||
+            error is com.grayguava.sourcegato.youtube.Innertube.NotSignedInException ||
             error is io.ktor.client.plugins.ServerResponseException ||
             (error is SourceException && error.error !is SourceError.Unsupported && error.error !is SourceError.Parse)
 }

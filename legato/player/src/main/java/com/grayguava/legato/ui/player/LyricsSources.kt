@@ -3,7 +3,7 @@ package com.grayguava.legato.ui.player
 import com.grayguava.legato.base.Http as LegatoHttp
 import com.grayguava.legato.settings.LyricsSource
 import com.grayguava.legato.settings.sourcegatoId
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.api.SourceLogger
 import com.grayguava.sourcegato.api.lyrics.LyricsConfig
 import com.grayguava.sourcegato.api.lyrics.SourceToggle
@@ -39,12 +39,12 @@ internal fun lyricsServiceFor(settings: com.grayguava.legato.settings.LyricsSett
             LyricsConfig(
                 sources = toggles,
                 preferWordSynced = settings.preferWordSynced,
-                customProviders = listOf(YoutubeMusicLyricsProvider(Innertube.client)),
+                customProviders = listOf(YoutubeMusicLyricsProvider(Youtube.innertube)),
             )
         },
         http = legatoHttp,
         logger = legatoLogger,
-        captionProvider = YoutubeCaptions(Innertube.client, legatoHttp),
+        captionProvider = YoutubeCaptions(Youtube.innertube, legatoHttp),
         isYouTubeId = { com.grayguava.legato.source.isYouTubeId(it) },
     )
 }

@@ -11,7 +11,7 @@ import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.base.NerdStats
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.VolumeLevel
-import com.grayguava.legato.source.innertube.StreamResolver
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.isYouTubeId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 
 /**
  * Loudness normalization the way YouTube does it: one fixed gain per track,
- * from YouTube's own measurement of that track ([StreamResolver.loudnessDbFor]),
+ * from YouTube's own measurement of that track ([Youtube.resolver.loudnessDbFor]),
  * applied with the platform's LoudnessEnhancer. Loud masters come down to the
  * reference and quiet ones come up a little (at most +3 dB), with no pumping
  * and nothing touching the peaks in between. Without a figure, or with the
@@ -85,15 +85,15 @@ internal class LoudnessControl(
         val id = target.currentMediaItem?.mediaId
         val rawUri = target.currentMediaItem?.localConfiguration?.uri
         val pendingSelection = rawUri?.let { pendingStartupSelection(it) } == true
-        val db = id?.let { StreamResolver.loudnessDbFor(it) }
+        val db = id?.let { Youtube.resolver.loudnessDbFor(it) }
         // A track playing from the cache never resolved, so its figure may not
         // be known yet. Look it up once, a moment in, then apply it.
         retry?.cancel()
         if (!pendingSelection && db == null && id != null && isYouTubeId(id) && AppSettings.playback.value.loudnessNormalization) {
             retry = scope.launch {
                 delay(LOUDNESS_RETRY_MS)
-                withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(id) } }
-                if (target.currentMediaItem?.mediaId == id && StreamResolver.loudnessDbFor(id) != null) apply()
+                withContext(Dispatchers.IO) { runCatching { Youtube.resolver.resolve(id) } }
+                if (target.currentMediaItem?.mediaId == id && Youtube.resolver.loudnessDbFor(id) != null) apply()
             }
         }
         // On the phone's own speaker, levelling only takes the loud masters

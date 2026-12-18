@@ -4,7 +4,7 @@ import android.content.Context
 import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.library.account.AccountStore
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.base.model.Song
@@ -114,7 +114,7 @@ public object PlaylistSync {
     public fun addToAccountPlaylist(playlistId: String, song: Song, done: (Boolean) -> Unit) {
         scope.launch {
             val ok = try {
-                Innertube.addToPlaylist(playlistId, listOf(song.videoId))
+                Youtube.innertube.addToPlaylist(playlistId, listOf(song.videoId))
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -135,7 +135,7 @@ public object PlaylistSync {
         if (setVideoId == null) { done(false); return }
         scope.launch {
             val ok = try {
-                Innertube.removeFromPlaylist(playlistId, listOf(setVideoId to song.videoId))
+                Youtube.innertube.removeFromPlaylist(playlistId, listOf(setVideoId to song.videoId))
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -151,7 +151,7 @@ public object PlaylistSync {
     public fun deleteAccountPlaylist(playlistId: String, done: (Boolean) -> Unit) {
         scope.launch {
             val ok = try {
-                Innertube.deletePlaylist(playlistId)
+                Youtube.innertube.deletePlaylist(playlistId)
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -234,23 +234,26 @@ public object PlaylistSync {
         val remote = edit.remoteId ?: local?.remoteId ?: return
         when (edit.kind) {
             PlaylistEdit.Kind.ADD ->
-                LibraryStore.rememberEntries(edit.playlist, Innertube.addToPlaylist(remote, edit.videoIds))
+                LibraryStore.rememberEntries(edit.playlist, Youtube.innertube.addToPlaylist(remote, edit.videoIds))
             PlaylistEdit.Kind.REMOVE -> {
                 val videoId = edit.videoIds.firstOrNull() ?: return
                 // Not on YouTube Music: nothing to take out.
                 val entry = edit.setVideoId ?: entries(remote, edit.playlist)[videoId] ?: return
-                Innertube.removeFromPlaylist(remote, listOf(entry to videoId))
+                Youtube.innertube.removeFromPlaylist(remote, listOf(entry to videoId))
             }
             PlaylistEdit.Kind.MOVE -> {
                 val moved = edit.videoIds.firstOrNull() ?: return
                 var known = local?.songs.orEmpty().mapNotNull { s -> s.setVideoId?.let { s.videoId to it } }.toMap()
                 if (moved !in known || (edit.before != null && edit.before !in known)) known = entries(remote, edit.playlist)
                 val entry = known[moved] ?: return
-                Innertube.movePlaylistItem(remote, entry, edit.before?.let { known[it] })
+                Youtube.innertube.movePlaylistItem(remote, entry, edit.before?.let { known[it] })
             }
-            PlaylistEdit.Kind.RENAME -> Innertube.renamePlaylist(remote, edit.name ?: return)
-            PlaylistEdit.Kind.PRIVACY -> Innertube.setPlaylistPrivacy(remote, edit.privacy ?: return)
-            PlaylistEdit.Kind.DELETE -> Innertube.deletePlaylist(remote)
+            PlaylistEdit.Kind.RENAME -> Youtube.innertube.renamePlaylist(remote, edit.name ?: return)
+            PlaylistEdit.Kind.PRIVACY -> {
+                val privacy = edit.privacy ?: return
+                Youtube.innertube.setPlaylistPrivacy(remote, com.grayguava.sourcegato.api.browse.PlaylistPrivacy.valueOf(privacy.name))
+            }
+            PlaylistEdit.Kind.DELETE -> Youtube.innertube.deletePlaylist(remote)
             PlaylistEdit.Kind.CREATE -> Unit
         }
     }
@@ -266,7 +269,7 @@ public object PlaylistSync {
         if (p.remoteId != null) return
         val sent = p.songs.map { it.videoId }.filter(::isYouTubeId)
         val privacy = p.privacy ?: PlaylistPrivacy.PRIVATE
-        val remote = Innertube.createPlaylist(p.name, privacy, videoIds = sent)
+        val remote = Youtube.innertube.createPlaylist(p.name, com.grayguava.sourcegato.api.browse.PlaylistPrivacy.valueOf(privacy.name), videoIds = sent)
         val linked = synchronized(LibraryStore) {
             val now = LibraryStore.playlist(edit.playlist) ?: return@synchronized false
             LibraryStore.link(now.id, remote, currentAccount())

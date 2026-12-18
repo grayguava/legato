@@ -6,7 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import com.grayguava.legato.source.innertube.UpgradedTracks
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.local.LocalMusic
 import com.grayguava.legato.base.model.NOTIFICATION_ART_PX
 import com.grayguava.legato.base.model.QueueTier
@@ -35,7 +35,7 @@ private const val EXTRA_TIER = "tier"
  */
 public fun trackUri(videoId: String): Uri = when {
     LocalMusic.isLocal(videoId) -> LocalMusic.contentUri(videoId)
-    else -> streamUri(videoId, upgraded = UpgradedTracks.contains(videoId))
+    else -> streamUri(videoId, upgraded = Youtube.upgraded.contains(videoId))
 }
 
 /** A YouTube track's queue URI; [upgraded] asks for the better stream found mid-play. */

@@ -3,7 +3,7 @@ package com.grayguava.legato.library.reco
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.base.DebugLog as Log
 import com.grayguava.legato.library.toSong
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.api.Track
 import com.grayguava.sourcegato.youtube.YoutubeBrowse
 import com.grayguava.legato.library.LibraryStore
@@ -108,7 +108,7 @@ public object Recommendations {
     public suspend fun youtube(videoId: String): List<Song> = withContext(Dispatchers.IO) {
         LibraryStore.hidden.value.songs(
             ContentFilter.songs(
-                YoutubeBrowse(Innertube.client)
+                Youtube.browse
                     .watchQueue(Track(sourceId = "youtube", nativeId = videoId, title = "", artist = ""))
                     .map { it.toSong() },
             ),

@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.grayguava.legato.library.Collection
 import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.library.account.AccountStore
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.base.model.PlaylistPrivacy
 import com.grayguava.legato.ui.components.PrivacyDialog
 import com.grayguava.legato.ui.components.PrivateShareDialog
@@ -51,7 +51,7 @@ internal fun rememberOwnPlaylist(c: Collection): OwnPlaylist? {
         privacy = to
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { Innertube.setPlaylistPrivacy(c.browseId, to) }
+                withContext(Dispatchers.IO) { Youtube.innertube.setPlaylistPrivacy(c.browseId, com.grayguava.sourcegato.api.browse.PlaylistPrivacy.valueOf(to.name)) }
                 then()
             } catch (e: CancellationException) {
                 throw e

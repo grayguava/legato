@@ -17,7 +17,7 @@ import com.grayguava.legato.library.reco.Recommendations
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.settings.Recommender
-import com.grayguava.legato.source.innertube.Innertube
+import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.api.Track
 import com.grayguava.sourcegato.api.browse.Account as ApiAccount
 import com.grayguava.sourcegato.api.browse.ArtistPage as ApiArtistPage
@@ -112,7 +112,7 @@ internal fun ApiAccount.toBaseAccount(): com.grayguava.legato.base.model.Account
     com.grayguava.legato.base.model.Account(name = name, email = email, thumbnailUrl = thumbnailUrl)
 
 public object MusicRepository {
-    private val browse = YoutubeBrowse(Innertube.client)
+    private val browse = Youtube.browse
 
     private fun ApiShelfItem.toBase(): ShelfItem =
         ShelfItem(title, subtitle, thumbnailUrl, videoId, browseId, explicit)
@@ -518,7 +518,7 @@ public object MusicRepository {
         // A song on two pages of the playlist, as on one, shows once.
         val songs = page.songs.map { it.toSong() }.distinctBy { it.videoId }.toMutableList()
         // Signed out, no page has a save button, which would read as "owned".
-        val owned = if (Innertube.cookie != null && InnertubeParser.isEditablePlaylist(browseId)) {
+        val owned = if (Youtube.innertube.cookie != null && InnertubeParser.isEditablePlaylist(browseId)) {
             page.owned
         } else {
             false
@@ -550,7 +550,7 @@ public object MusicRepository {
 
     /** A mix read as the player's queue for it, or null when that has no songs either. */
     private suspend fun mixCollection(browseId: String, playlistId: String): Collection? {
-        val response = Innertube.mixQueue(playlistId)
+        val response = Youtube.innertube.mixQueue(playlistId)
         val songs = ContentFilter.songs(InnertubeParser.parseWatchQueue(response).map { it.toSong() })
         if (songs.isEmpty()) return null
         val title = InnertubeParser.mixTitle(response)

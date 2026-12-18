@@ -10,8 +10,7 @@ import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.source.covers.AlbumCovers
-import com.grayguava.legato.source.innertube.StreamResolver
-import com.grayguava.legato.source.innertube.UpgradedTracks
+import com.grayguava.legato.source.innertube.Youtube
 
 /** Starts the shared services, in the order they depend on each other. */
 object Core {
@@ -40,7 +39,7 @@ object Core {
         History.init(app)
         com.grayguava.legato.source.covers.ArtistPhotos.init(app)
         LoudnessStore.init(app)
-        UpgradedTracks.init(app)
+        Youtube.init(app)
         QueueStore.init(app)
         // Spotify sign-in is gone; drop any tokens an earlier version kept.
         app.deleteSharedPreferences("spotify")
@@ -56,7 +55,6 @@ object Core {
         com.grayguava.legato.library.LikedCoverArt.init(app)
         // After library and account: it sends playlist changes still waiting, when signed in.
         com.grayguava.legato.library.PlaylistSync.init(app)
-        StreamResolver.init(app)
     }
 
     /**
