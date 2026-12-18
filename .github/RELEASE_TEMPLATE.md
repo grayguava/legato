@@ -2,7 +2,7 @@
 
 ### Highlights
 
-- Song info, tidier: the details are centred now, and the sheet no longer asks for a retry just because Apple Music or MusicBrainz are rate-limiting.
+- **Song info, tidier**: the details are centred now, and the sheet no longer asks for a retry just because Apple Music or MusicBrainz are rate-limiting.
 
 ### Fixes
 
