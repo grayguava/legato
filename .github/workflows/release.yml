@@ -180,12 +180,5 @@ jobs:
           gh release create "$TAG" artifacts/*.apk artifacts/*.sha256 \
             --draft --target "$GITHUB_SHA" --title "$TAG" \
             --notes-file "$RUNNER_TEMP/release-notes.md"
-
-  announce:
-    needs: publish
-    uses: ./.github/workflows/discord-release.yml
-    with:
-      tag: ${{ needs.preflight.outputs.tag }}
-    permissions:
-      contents: read
-    secrets: inherit
+          # No announcement here: discord-release.yml fires on the release
+          # being published, so the post never precedes the draft going live.
