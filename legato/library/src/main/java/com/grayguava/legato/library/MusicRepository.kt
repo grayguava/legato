@@ -506,8 +506,8 @@ public object MusicRepository {
     public suspend fun collection(browseId: String, onPage: ((Collection) -> Unit)? = null): Collection = io {
         val owner = com.grayguava.legato.library.LibraryCache.owner()
         val mixId = browseId.removePrefix("VL").takeIf { it.startsWith("RD") }
-        val response = try {
-            Innertube.browse(browseId)
+        val page = try {
+            browse.playlistPage(browseId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -515,36 +515,33 @@ public object MusicRepository {
             mixId?.let { id -> mixCollection(browseId, id)?.let { return@io it } }
             throw e
         }
-        val header = InnertubeParser.parseBrowseHeader(response)
-        val page = InnertubeParser.parsePlaylistShelf(response)
         // A song on two pages of the playlist, as on one, shows once.
-        val songs = (page?.songs?.takeIf { it.isNotEmpty() }?.map { it.toSong() }
-            ?: InnertubeParser.collectSongsDeep(response).map { it.toSong() }).distinctBy { it.videoId }.toMutableList()
+        val songs = page.songs.map { it.toSong() }.distinctBy { it.videoId }.toMutableList()
         // Signed out, no page has a save button, which would read as "owned".
         val owned = if (Innertube.cookie != null && InnertubeParser.isEditablePlaylist(browseId)) {
-            InnertubeParser.parsePlaylistOwned(response)
+            page.owned
         } else {
             false
         }
         fun snapshot() = Collection(
             browseId = browseId,
-            title = header?.title.orEmpty(),
-            subtitle = header?.subtitle.orEmpty(),
+            title = page.title.orEmpty(),
+            subtitle = page.subtitle.orEmpty(),
             // Album rows carry no art of their own; the cover is the header's.
-            thumbnailUrl = header?.thumbnailUrl,
-            songs = ContentFilter.songs(songs.map { song -> if (song.thumbnailUrl == null) song.copy(thumbnailUrl = header?.thumbnailUrl) else song }),
+            thumbnailUrl = page.thumbnailUrl,
+            songs = ContentFilter.songs(songs.map { song -> if (song.thumbnailUrl == null) song.copy(thumbnailUrl = page.thumbnailUrl) else song }),
             owned = owned,
-            privacy = if (owned == true) InnertubeParser.parsePlaylistPrivacy(response)?.let { PlaylistPrivacy.valueOf(it.name) } else null,
+            privacy = if (owned == true) page.privacy?.let { PlaylistPrivacy.valueOf(it.name) } else null,
         )
         onPage?.invoke(snapshot())
-        var token = page?.continuation
+        var token = page.continuation
         val seen = HashSet<String>()
         while (token != null && seen.add(token) && seen.size <= 100) {
             val next = kotlinx.coroutines.withTimeoutOrNull(12_000) {
-                InnertubeParser.parsePlaylistContinuation(Innertube.browseContinuation(token!!))
+                browse.morePlaylist(token!!)
             } ?: throw java.io.IOException("Playlist page timed out")
             val known = songs.mapTo(HashSet()) { it.videoId }
-            songs += next.songs.map { it.toSong() }.filter { known.add(it.videoId) }
+            songs += next.items.map { it.toSong() }.filter { known.add(it.videoId) }
             onPage?.invoke(snapshot())
             token = next.continuation
         }
@@ -567,33 +564,27 @@ public object MusicRepository {
         )
     }
 
-    /** The rest of a playlist's songs, page by page after the first. */
-    private suspend fun laterPages(first: String?): List<Song> {
-        val songs = mutableListOf<Song>()
-        var token = first
-        val seen = HashSet<String>()
-        while (token != null && seen.add(token) && seen.size <= 100) {
-            val next = InnertubeParser.parsePlaylistContinuation(Innertube.browseContinuation(token))
-            songs += next.songs.map { it.toSong() }
-            token = next.continuation
-        }
-        return songs
-    }
-
     /**
      * An own playlist as YouTube Music has it now, for syncing. Unlike
      * [collection] nothing is filtered out, since a hidden row is still an
-     * entry on the account; and a page with no playlist list on it is an
-     * error rather than an empty playlist, so a cut-down answer can't read
-     * as "every song was removed".
+     * entry on the account; a refused page throws rather than reading as an
+     * empty playlist, so a cut-down answer can't read as "every song was
+     * removed" (and [PlaylistEdits.pull] guards the empty case besides).
      */
     public suspend fun remotePlaylist(playlistId: String): RemotePlaylist = io {
-        val response = Innertube.browse("VL${playlistId.removePrefix("VL")}")
-        val page = InnertubeParser.parsePlaylistShelf(response) ?: error("no playlist on the page")
+        val page = browse.playlistPage("VL${playlistId.removePrefix("VL")}")
+        val songs = page.songs.map { it.toSong() }.toMutableList()
+        var token = page.continuation
+        val seen = HashSet<String>()
+        while (token != null && seen.add(token) && seen.size <= 100) {
+            val next = browse.morePlaylist(token)
+            songs += next.items.map { it.toSong() }
+            token = next.continuation
+        }
         RemotePlaylist(
-            title = InnertubeParser.parseBrowseHeader(response)?.title.orEmpty(),
-            privacy = InnertubeParser.parsePlaylistPrivacy(response)?.let { PlaylistPrivacy.valueOf(it.name) },
-            songs = (page.songs.map { it.toSong() } + laterPages(page.continuation)).distinctBy { it.videoId },
+            title = page.title.orEmpty(),
+            privacy = page.privacy?.let { PlaylistPrivacy.valueOf(it.name) },
+            songs = songs.distinctBy { it.videoId },
         )
     }
 
