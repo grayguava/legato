@@ -1,8 +1,8 @@
 package com.grayguava.legato.library
 
 import com.grayguava.legato.library.history.PlayRecord
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -61,17 +61,17 @@ class HiddenListTest {
     }
 
     @Test fun homeShelvesLoseOnlyHiddenSongCards() {
-        val picks = HomeShelf(
+        val picks = HomeShelf("youtube", 
             "Quick picks",
             listOf(
-                ShelfItem("Song a", "Pritam", null, "a", null),
-                ShelfItem("Song b", "Song • Arijit Singh • 2M plays", null, "b", null),
-                ShelfItem("Skip me", "Someone", null, "skip", null),
+                ShelfItem("youtube", "Song a", "Pritam", null, "a", null),
+                ShelfItem("youtube", "Song b", "Song • Arijit Singh • 2M plays", null, "b", null),
+                ShelfItem("youtube", "Skip me", "Someone", null, "skip", null),
             ),
         )
         // An album card opens a page; it doesn't play on its own, so it stays.
-        val albums = HomeShelf("Albums", listOf(ShelfItem("An album", "Album • Arijit Singh", null, null, "MPREb_1")))
-        val onlyHidden = HomeShelf("Because you played", listOf(ShelfItem("Song c", "Arijit Singh", null, "c", null)))
+        val albums = HomeShelf("youtube", "Albums", listOf(ShelfItem("youtube", "An album", "Album • Arijit Singh", null, null, "MPREb_1")))
+        val onlyHidden = HomeShelf("youtube", "Because you played", listOf(ShelfItem("youtube", "Song c", "Arijit Singh", null, "c", null)))
         val shown = hidden.shelves(listOf(picks, albums, onlyHidden))
         assertEquals(listOf("Quick picks", "Albums"), shown.map { it.title })
         assertEquals(listOf("a"), shown[0].items.map { it.videoId })

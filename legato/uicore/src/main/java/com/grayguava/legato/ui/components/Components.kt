@@ -92,7 +92,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.ROW_ART_PX
 import com.grayguava.legato.base.model.Song

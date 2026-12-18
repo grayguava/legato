@@ -30,7 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.base.model.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
+
+/** The picker's label for this privacy. */
+public val PlaylistPrivacy.uiLabel: String
+    get() = when (this) {
+        PlaylistPrivacy.PRIVATE -> "Private"
+        PlaylistPrivacy.UNLISTED -> "Unlisted"
+        PlaylistPrivacy.PUBLIC -> "Public"
+    }
 
 /** What each privacy means, in a few words. */
 public val PlaylistPrivacy.meaning: String
@@ -68,7 +76,7 @@ public fun AccountCopyOptions(
             AppSwitch(save, onSave)
         }
         if (save) {
-            PillSegmented(PlaylistPrivacy.entries, privacy, { it.label }, onPrivacy, Modifier.padding(top = 8.dp))
+            PillSegmented(PlaylistPrivacy.entries, privacy, { it.uiLabel }, onPrivacy, Modifier.padding(top = 8.dp))
             PrivacyMeaning(privacy)
         }
     }
@@ -95,7 +103,7 @@ public fun PrivacyDialog(current: PlaylistPrivacy?, onSelect: (PlaylistPrivacy) 
         title = { Text("Who can see it") },
         text = {
             Column {
-                PillSegmented(PlaylistPrivacy.entries, choice, { it.label }, { choice = it })
+                PillSegmented(PlaylistPrivacy.entries, choice, { it.uiLabel }, { choice = it })
                 PrivacyMeaning(choice)
             }
         },
@@ -118,7 +126,7 @@ public fun PrivacyButton(privacy: PlaylistPrivacy?, onClick: () -> Unit, modifie
     ) {
         Icon((privacy ?: PlaylistPrivacy.PRIVATE).icon, null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(privacy?.label ?: "Privacy", style = MaterialTheme.typography.labelLarge)
+        Text(privacy?.uiLabel ?: "Privacy", style = MaterialTheme.typography.labelLarge)
     }
 }
 

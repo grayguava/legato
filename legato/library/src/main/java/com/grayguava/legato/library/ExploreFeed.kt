@@ -1,6 +1,6 @@
 package com.grayguava.legato.library
 
-import com.grayguava.legato.base.model.HomeShelf
+import com.grayguava.sourcegato.api.browse.HomeShelf
 
 /**
  * Shelf helpers shared by Home, the charts and smart shuffle: the artists on a

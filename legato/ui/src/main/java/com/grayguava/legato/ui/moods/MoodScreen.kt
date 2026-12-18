@@ -44,8 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.library.MusicRepository

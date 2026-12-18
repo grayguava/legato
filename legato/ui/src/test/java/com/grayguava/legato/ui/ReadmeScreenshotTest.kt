@@ -26,7 +26,7 @@ import com.grayguava.legato.library.LibraryStore
 import com.grayguava.sourcegato.api.lyrics.LyricLine
 import com.grayguava.sourcegato.api.lyrics.LyricWord
 import com.grayguava.sourcegato.api.lyrics.Lyrics
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.SoundSettings

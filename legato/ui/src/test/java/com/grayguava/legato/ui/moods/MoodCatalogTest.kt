@@ -1,13 +1,13 @@
 package com.grayguava.legato.ui.moods
 
-import com.grayguava.legato.base.model.MoodGenre
-import com.grayguava.legato.base.model.MoodGenreSection
+import com.grayguava.sourcegato.api.browse.MoodGenre
+import com.grayguava.sourcegato.api.browse.MoodGenreSection
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MoodCatalogTest {
     private fun moods(vararg titles: String) =
-        MoodGenreSection("Moods", titles.map { MoodGenre(it, "FEmusic_moods_and_genres_category", it.lowercase()) })
+        MoodGenreSection("youtube", "Moods", titles.map { MoodGenre("youtube", it, "FEmusic_moods_and_genres_category", it.lowercase()) })
 
     @Test fun keepsTheCatalogueOrderNotTheServerOrder() {
         val sections = listOf(moods("Workout", "Sleep", "Chill", "Romance", "Focus", "Feel good", "Energize"))
@@ -34,25 +34,25 @@ class MoodCatalogTest {
 
     @Test fun genresComeInCatalogueOrderNotServerOrder() {
         val sections = listOf(
-            MoodGenreSection("Genres", listOf("Jazz", "Pop", "Rock").map { MoodGenre(it, "FEmusic_moods_and_genres_category", it.lowercase()) }),
+            MoodGenreSection("youtube", "Genres", listOf("Jazz", "Pop", "Rock").map { MoodGenre("youtube", it, "FEmusic_moods_and_genres_category", it.lowercase()) }),
         )
         assertEquals(listOf("Pop", "Rock", "Jazz"), orderedGenres(sections).map { it.title })
     }
 
     @Test fun genresLeaveOutLanguagesRegionsErasAndMoods() {
         val buttons = listOf("Hindi", "African", "Arabic", "Decades", "Monsoon", "Family", "Pop", "Jazz")
-            .map { MoodGenre(it, "FEmusic_moods_and_genres_category", it.lowercase()) }
+            .map { MoodGenre("youtube", it, "FEmusic_moods_and_genres_category", it.lowercase()) }
         val sections = listOf(
-            MoodGenreSection("Genres", buttons),
+            MoodGenreSection("youtube", "Genres", buttons),
             // A mood grid does not supply genres, even when a title matches.
-            MoodGenreSection("Moods", listOf(MoodGenre("Romance", "FEmusic_moods_and_genres_category", "romance"))),
+            MoodGenreSection("youtube", "Moods", listOf(MoodGenre("youtube", "Romance", "FEmusic_moods_and_genres_category", "romance"))),
         )
         assertEquals(listOf("Pop", "Jazz"), orderedGenres(sections).map { it.title })
     }
 
     @Test fun missingGenresLeaveNoGap() {
         val sections = listOf(
-            MoodGenreSection("Genres", listOf(MoodGenre("Metal", "FEmusic_moods_and_genres_category", "metal"))),
+            MoodGenreSection("youtube", "Genres", listOf(MoodGenre("youtube", "Metal", "FEmusic_moods_and_genres_category", "metal"))),
         )
         assertEquals(listOf("Metal"), orderedGenres(sections).map { it.title })
     }

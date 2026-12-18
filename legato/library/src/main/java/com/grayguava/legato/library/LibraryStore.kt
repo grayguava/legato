@@ -6,8 +6,8 @@ import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.isYouTubeId
 import com.grayguava.legato.base.model.LIKED_MUSIC_ID
-import com.grayguava.legato.base.model.LikeStatus
-import com.grayguava.legato.base.model.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.LikeStatus
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
 import java.io.File
@@ -324,7 +324,7 @@ public object LibraryStore {
                 }
                 for (entry in entries) {
                     val ok = runCatching {
-                        Youtube.innertube.rate(entry.ref.videoId, if (entry.liked) com.grayguava.sourcegato.api.browse.LikeStatus.LIKE else com.grayguava.sourcegato.api.browse.LikeStatus.INDIFFERENT)
+                        Youtube.innertube.rate(entry.ref.videoId, if (entry.liked) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
                     }.isSuccess
                     if (ok) {
                         pushedAny = true
@@ -451,7 +451,7 @@ public object LibraryStore {
         update { d -> d.copy(liked = d.liked.filterNot { it.videoId == song.videoId }, disliked = d.disliked + song.videoId) }
         if (AccountStore.signedIn.value && !song.videoId.startsWith("local:")) {
             scope.launch {
-                val ok = runCatching { Youtube.innertube.rate(song.videoId, com.grayguava.sourcegato.api.browse.LikeStatus.DISLIKE) }
+                val ok = runCatching { Youtube.innertube.rate(song.videoId, LikeStatus.DISLIKE) }
                     .onFailure { Log.w("LibraryStore", "Couldn't rate ${song.videoId} down on YouTube Music", it) }
                     .isSuccess
                 if (ok) {

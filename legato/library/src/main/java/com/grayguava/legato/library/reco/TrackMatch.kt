@@ -1,9 +1,10 @@
 package com.grayguava.legato.library.reco
 
 import com.grayguava.legato.library.MusicRepository
-import com.grayguava.legato.base.model.SearchFilter
-import com.grayguava.legato.base.model.SearchResult
+import com.grayguava.legato.library.toSong
 import com.grayguava.legato.base.model.Song
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
 import java.util.Locale
 
 /**
@@ -16,7 +17,7 @@ public object TrackMatch {
     public suspend fun match(track: SourceTrack, exactLength: Boolean = false): Song? {
         val artist = track.artists.firstOrNull().orEmpty()
         val rows = MusicRepository.search("${track.title} $artist".trim(), SearchFilter.SONGS)
-        val candidates = rows.mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+        val candidates = rows.mapNotNull { (it as? SearchResult.TrackRow)?.track?.toSong() ?: (it as? SearchResult.TopTrack)?.track?.toSong() }
         return best(track, candidates, exactLength)
     }
 

@@ -2,8 +2,8 @@ package com.grayguava.legato.library
 
 import com.grayguava.legato.library.RemotePlaylist
 import com.grayguava.legato.source.innertube.Youtube
-import com.grayguava.legato.base.model.PlaylistPrivacy
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.library.PlaylistEdit.Kind
 import java.io.IOException
@@ -143,7 +143,7 @@ class PlaylistSyncTest {
 
     // ---- Which playlists to list -------------------------------------------
 
-    private fun card(browseId: String, title: String = browseId) = ShelfItem(title, "", null, null, browseId)
+    private fun card(browseId: String, title: String = browseId) = ShelfItem("youtube", title, "", null, null, browseId)
 
     @Test fun aLinkedPlaylistIsListedOnce() {
         val account = listOf(card("VLPLx"), card("VLPLother"))

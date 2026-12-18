@@ -1,8 +1,8 @@
 package com.grayguava.legato.ui.browse
 
 import com.materialkolor.hct.Hct
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,13 +10,13 @@ import org.junit.Test
 import kotlin.math.abs
 
 class ArtistLayoutTest {
-    private fun release(id: String, subtitle: String) = ShelfItem(id, subtitle, null, null, "MPREb_$id")
+    private fun release(id: String, subtitle: String) = ShelfItem("youtube", id, subtitle, null, null, "MPREb_$id")
 
     @Test fun newestReleaseAcrossRows() {
         val latest = latestRelease(
             listOf(
-                HomeShelf("Albums", listOf(release("dedh", "2013"), release("kabir", "2011"))),
-                HomeShelf("Singles & EPs", listOf(release("aaye", "2026"), release("duniya", "2025"))),
+                HomeShelf("youtube", "Albums", listOf(release("dedh", "2013"), release("kabir", "2011"))),
+                HomeShelf("youtube", "Singles & EPs", listOf(release("aaye", "2026"), release("duniya", "2025"))),
             ),
         )!!
         assertEquals("aaye", latest.item.title)
@@ -27,8 +27,8 @@ class ArtistLayoutTest {
     @Test fun aTieGoesToTheFirstRow() {
         val latest = latestRelease(
             listOf(
-                HomeShelf("Albums", listOf(release("album", "Album • 2026"))),
-                HomeShelf("Singles & EPs", listOf(release("single", "Single • 2026"))),
+                HomeShelf("youtube", "Albums", listOf(release("album", "Album • 2026"))),
+                HomeShelf("youtube", "Singles & EPs", listOf(release("single", "Single • 2026"))),
             ),
         )!!
         assertEquals("album", latest.item.title)
@@ -39,8 +39,8 @@ class ArtistLayoutTest {
         assertNull(
             latestRelease(
                 listOf(
-                    HomeShelf("Featured on", listOf(ShelfItem("Bollywood Folk", "Playlist • YouTube Music", null, null, "VLRDCLAK"))),
-                    HomeShelf("Fans might also like", listOf(ShelfItem("Harshdeep Kaur", "164M monthly audience", null, null, "UCx"))),
+                    HomeShelf("youtube", "Featured on", listOf(ShelfItem("youtube", "Bollywood Folk", "Playlist • YouTube Music", null, null, "VLRDCLAK"))),
+                    HomeShelf("youtube", "Fans might also like", listOf(ShelfItem("youtube", "Harshdeep Kaur", "164M monthly audience", null, null, "UCx"))),
                 ),
             ),
         )
@@ -48,7 +48,7 @@ class ArtistLayoutTest {
     }
 
     @Test fun aReleaseWithoutAYearStillShowsWhenItIsAllThereIs() {
-        val latest = latestRelease(listOf(HomeShelf("Singles", listOf(release("x", "")))))!!
+        val latest = latestRelease(listOf(HomeShelf("youtube", "Singles", listOf(release("x", "")))))!!
         assertEquals("x", latest.item.title)
         assertEquals("Single", latest.line)
     }

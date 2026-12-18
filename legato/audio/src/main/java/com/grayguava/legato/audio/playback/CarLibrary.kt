@@ -14,12 +14,13 @@ import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.LibraryStore
-import com.grayguava.legato.base.model.BrowseType
 import com.grayguava.legato.base.model.CARD_ART_PX
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.SearchFilter
-import com.grayguava.legato.base.model.SearchResult
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.legato.library.toSong
+import com.grayguava.sourcegato.api.browse.BrowseType
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.artworkAt
 import java.util.concurrent.ConcurrentHashMap
@@ -90,8 +91,8 @@ public class CarLibrary(private val context: Context) {
         listed[SEARCH] = tracks
         val items = results.mapNotNull { result ->
             when (result) {
-                is SearchResult.TopTrack -> song(SEARCH, result.song)
-                is SearchResult.Track -> song(SEARCH, result.song)
+                is SearchResult.TopTrack -> song(SEARCH, result.track.toSong())
+                is SearchResult.TrackRow -> song(SEARCH, result.track.toSong())
                 is SearchResult.Browse -> browseFolder(result.item.browseId, result.item.title, result.item.subtitle, result.item.thumbnailUrl, null)
             }
         }.take(MAX_SONGS)
@@ -186,7 +187,7 @@ public class CarLibrary(private val context: Context) {
     }
 
     private suspend fun artistItems(parentId: String): List<MediaItem> {        val page = MusicRepository.artist(parentId.removePrefix(ARTIST))
-        val top = songs(parentId, page.songs.take(MAX_SONGS), group = "Top songs")
+        val top = songs(parentId, page.songs.take(MAX_SONGS).map { it.toSong() }, group = "Top songs")
         val more = page.sections.flatMap { section ->
             section.items.take(PER_SHELF).mapNotNull { item ->
                 item.browseId?.let { browseFolder(it, item.title, item.subtitle, item.thumbnailUrl, section.title) }
@@ -273,8 +274,8 @@ public class CarLibrary(private val context: Context) {
     }
 
     private fun songOf(result: SearchResult): Song? = when (result) {
-        is SearchResult.TopTrack -> result.song
-        is SearchResult.Track -> result.song
+        is SearchResult.TopTrack -> result.track.toSong()
+        is SearchResult.TrackRow -> result.track.toSong()
         is SearchResult.Browse -> null
     }
 

@@ -1,8 +1,8 @@
 package com.grayguava.legato.ui.browse
 
 import com.materialkolor.hct.Hct
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 
 /** The release an artist page leads with, and the line above its title ("Single • 2026"). */
 internal data class LatestRelease(val item: ShelfItem, val kind: String?, val year: Int?) {

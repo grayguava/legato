@@ -86,7 +86,7 @@ class OverlayScreenshotTest {
     @Test fun privacyDialog() {
         show {
             com.grayguava.legato.ui.components.PrivacyDialog(
-                current = com.grayguava.legato.base.model.PlaylistPrivacy.UNLISTED,
+                current = com.grayguava.sourcegato.api.browse.PlaylistPrivacy.UNLISTED,
                 onSelect = {},
                 onDismiss = {},
             )

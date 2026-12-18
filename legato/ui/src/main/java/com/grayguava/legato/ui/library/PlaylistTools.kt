@@ -100,7 +100,7 @@ public fun ListTools(
     onSave: () -> Unit = {},
     onShare: (() -> Unit)? = null,
     /** For a playlist on the account's YouTube Music: who can see it, and changing that. */
-    privacy: com.grayguava.legato.base.model.PlaylistPrivacy? = null,
+    privacy: com.grayguava.sourcegato.api.browse.PlaylistPrivacy? = null,
     onPrivacy: (() -> Unit)? = null,
 ) {
     androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {

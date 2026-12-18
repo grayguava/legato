@@ -4,7 +4,7 @@ import android.content.Context
 import com.grayguava.legato.library.Collection
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.sourcegato.youtube.InnertubeParser
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope

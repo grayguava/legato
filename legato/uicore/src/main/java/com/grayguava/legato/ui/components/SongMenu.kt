@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.base.model.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.library.HiddenList
 import com.grayguava.legato.library.LibraryStore

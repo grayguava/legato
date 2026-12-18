@@ -5,10 +5,9 @@ import android.content.SharedPreferences
 import android.net.Uri
 import androidx.core.content.edit
 import com.grayguava.legato.base.DebugLog as Log
-import com.grayguava.legato.library.toBaseAccount
 import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.youtube.YoutubeBrowse
-import com.grayguava.legato.base.model.Account
+import com.grayguava.sourcegato.api.browse.Account
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -275,10 +274,10 @@ public object AccountStore {
             val photo = local.photo ?: google?.thumbnailUrl
             // Nothing of its own to show, and nothing hidden either: the Google profile wins.
             if (name.isBlank() && photo == null && !local.hideName) return google
-            Account(name, google?.email.orEmpty(), photo)
+            Account(sourceId = "youtube", name = name, email = google?.email.orEmpty(), thumbnailUrl = photo)
         }
         // A hidden name leaves the photo and the email behind: the header keeps the mark.
-        return Account(if (local.hideName) "" else shown.name, shown.email, shown.thumbnailUrl)
+        return Account(sourceId = "youtube", name = if (local.hideName) "" else shown.name, email = shown.email, thumbnailUrl = shown.thumbnailUrl)
     }
 
     /** Points [Innertube] at the active account's cookie and shows its last-known profile. */
@@ -295,7 +294,7 @@ public object AccountStore {
         Youtube.innertube.cookie = a.cookie
         if (announce) Youtube.resolver.onSessionChanged()
         _signedIn.value = true
-        _account.value = if (a.name.isNotBlank()) Account(a.name, a.email, a.photo) else null
+        _account.value = if (a.name.isNotBlank()) Account(sourceId = "youtube", name = a.name, email = a.email, thumbnailUrl = a.photo) else null
     }
 
     private fun publish() {
@@ -327,7 +326,7 @@ public object AccountStore {
                 delay(wait)
                 val result = runCatching {
                     Youtube.innertube.ensureSessionScope()
-                    Youtube.browse.account()?.toBaseAccount()
+                    Youtube.browse.account()
                 }
                 if (!_signedIn.value || activeId != target) return@launch
                 // No profile in the answer is treated like no answer: the one from last time stays.

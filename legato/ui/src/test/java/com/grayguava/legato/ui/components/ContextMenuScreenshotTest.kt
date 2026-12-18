@@ -20,7 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.settings.AppSettings
 import java.io.File

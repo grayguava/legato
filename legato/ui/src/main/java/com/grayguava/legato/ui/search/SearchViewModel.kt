@@ -3,8 +3,8 @@ package com.grayguava.legato.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grayguava.legato.library.MusicRepository
-import com.grayguava.legato.base.model.SearchFilter
-import com.grayguava.legato.base.model.SearchResult
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
 import com.grayguava.legato.base.model.durationMillis
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.settings.AppSettings
@@ -227,12 +227,12 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
     private fun warmTopResult(rows: List<SearchResult>) {
         val top = rows.firstNotNullOfOrNull {
             when (it) {
-                is SearchResult.TopTrack -> it.song
-                is SearchResult.Track -> it.song
+                is SearchResult.TopTrack -> it.track
+                is SearchResult.TrackRow -> it.track
                 else -> null
             }
         } ?: return
-        viewModelScope.launch(Dispatchers.IO) { runCatching { Youtube.resolver.resolve(top.videoId) } }
+        viewModelScope.launch(Dispatchers.IO) { runCatching { Youtube.resolver.resolve(top.nativeId) } }
     }
 
     private companion object {

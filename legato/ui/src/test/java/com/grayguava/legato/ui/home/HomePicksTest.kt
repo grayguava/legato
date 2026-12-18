@@ -7,8 +7,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.ui.ScreenCache
 import java.io.File
 import org.junit.Rule
@@ -25,10 +25,10 @@ class HomePicksTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     @Test fun picksLeadHome() {
-        val picks = HomeShelf("Recommended for you", (1..8).map { ShelfItem("Song $it", "Artist", null, "id$it", null) })
+        val picks = HomeShelf("youtube", "Recommended for you", (1..8).map { ShelfItem("youtube", "Song $it", "Artist", null, "id$it", null) })
         ScreenCache.put("home:${com.grayguava.legato.settings.AppSettings.playback.value.recommender.name}", listOf(picks))
         // No moods in this shot, and no live look for them from a unit test.
-        ScreenCache.put("moods", emptyList<com.grayguava.legato.base.model.MoodGenreSection>())
+        ScreenCache.put("moods", emptyList<com.grayguava.sourcegato.api.browse.MoodGenreSection>())
         compose.setContent {
             MaterialTheme(darkColorScheme()) {
                 Surface {

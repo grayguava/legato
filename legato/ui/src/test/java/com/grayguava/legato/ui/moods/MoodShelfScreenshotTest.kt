@@ -14,8 +14,8 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.asImage
 import coil3.test.FakeImageLoaderEngine
-import com.grayguava.legato.base.model.MoodGenre
-import com.grayguava.legato.base.model.MoodGenreSection
+import com.grayguava.sourcegato.api.browse.MoodGenre
+import com.grayguava.sourcegato.api.browse.MoodGenreSection
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
@@ -34,20 +34,20 @@ class MoodShelfScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private val sections = listOf(
-        MoodGenreSection(
+        MoodGenreSection("youtube", 
             "Moods",
             listOf("Chill", "Commute", "Energize", "Feel good", "Focus", "Gaming", "Party", "Romance", "Sad", "Sleep", "Workout")
-                .map { MoodGenre(it, "FEmusic_moods_and_genres_category", it.lowercase()) },
+                .map { MoodGenre("youtube", it, "FEmusic_moods_and_genres_category", it.lowercase()) },
         ),
     )
 
     private val moods = orderedMoods(sections).take(MOOD_ROW_SIZE)
 
-    private val genreSection = MoodGenreSection(
+    private val genreSection = MoodGenreSection("youtube", 
         "Genres",
         listOf("Pop", "Hip-hop", "Rock", "R&B & soul", "Dance & electronic", "Indie & alternative", "Jazz", "Classical")
             .mapIndexed { i, title ->
-                MoodGenre(title, "FEmusic_moods_and_genres_category", title.lowercase(), "https://covers.invalid/genre$i.png")
+                MoodGenre("youtube", title, "FEmusic_moods_and_genres_category", title.lowercase(), "https://covers.invalid/genre$i.png")
             },
     )
 

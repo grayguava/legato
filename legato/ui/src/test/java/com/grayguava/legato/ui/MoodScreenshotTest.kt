@@ -14,8 +14,8 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.asImage
 import coil3.test.FakeImageLoaderEngine
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.ui.moods.MoodScreen
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -61,10 +61,10 @@ class MoodScreenshotTest {
         ScreenCache.put(
             "mood:FEmusic_chill:null",
             listOf(
-                HomeShelf(
+                HomeShelf("youtube", 
                     "Playlists",
                     listOf("Chill hits", "Late night", "Soft focus").map {
-                        ShelfItem(it, "Playlist", "https://covers.invalid/chill.png", null, "VL$it")
+                        ShelfItem("youtube", it, "Playlist", "https://covers.invalid/chill.png", null, "VL$it")
                     },
                 ),
             ),
@@ -76,9 +76,9 @@ class MoodScreenshotTest {
         ScreenCache.put(
             "mood:FEmusic_moods_and_genres_category:pop",
             listOf(
-                HomeShelf(
+                HomeShelf("youtube", 
                     "Playlists",
-                    listOf(ShelfItem("Pop hits", "Playlist", "https://covers.invalid/pop.png", null, "VLPop")),
+                    listOf(ShelfItem("youtube", "Pop hits", "Playlist", "https://covers.invalid/pop.png", null, "VLPop")),
                 ),
             ),
         )

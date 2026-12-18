@@ -5,8 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grayguava.legato.library.MusicRepository
-import com.grayguava.legato.base.model.BrowseType
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.BrowseType
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.sourcegato.api.SourceError
@@ -19,6 +20,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+/** The chip label for a search filter (the api type carries only its wire params). */
+public val SearchFilter.label: String
+    get() = when (this) {
+        SearchFilter.ALL -> "All"
+        SearchFilter.SONGS -> "Songs"
+        SearchFilter.VIDEOS -> "Videos"
+        SearchFilter.ALBUMS -> "Albums"
+        SearchFilter.ARTISTS -> "Artists"
+        SearchFilter.PLAYLISTS -> "Playlists"
+    }
 
 /** Something a person can read, rather than a stack of HTML from a refused request. */
 public fun friendlyError(e: Throwable): String = when (e) {

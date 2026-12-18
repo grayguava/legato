@@ -100,7 +100,7 @@ import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.ui.icons.SfIcons
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.LIKED_MUSIC_ID

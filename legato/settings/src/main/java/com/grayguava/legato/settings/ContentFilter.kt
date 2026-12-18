@@ -1,9 +1,9 @@
 package com.grayguava.legato.settings
 
-import com.grayguava.legato.base.model.ArtistPage
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.SearchResult
 import com.grayguava.legato.base.model.Song
+import com.grayguava.sourcegato.api.browse.ArtistPage
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.SearchResult
 import com.grayguava.legato.settings.AppSettings
 
 /**
@@ -24,12 +24,15 @@ public object ContentFilter {
     public fun results(list: List<SearchResult>, hide: Boolean = hideExplicit): List<SearchResult> =
         if (!hide) list else list.filterNot {
             when (it) {
-                is SearchResult.Track -> it.song.isExplicit == true
-                is SearchResult.TopTrack -> it.song.isExplicit == true
+                is SearchResult.TrackRow -> it.track.isExplicit == true
+                is SearchResult.TopTrack -> it.track.isExplicit == true
                 is SearchResult.Browse -> it.item.explicit
             }
         }
 
     public fun artist(page: ArtistPage, hide: Boolean = hideExplicit): ArtistPage =
-        if (!hide) page else page.copy(songs = songs(page.songs, true), sections = shelves(page.sections, true))
+        if (!hide) page else page.copy(
+            songs = page.songs.filterNot { it.isExplicit == true },
+            sections = shelves(page.sections, true),
+        )
 }

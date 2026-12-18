@@ -98,6 +98,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.library.MusicRepository
+import com.grayguava.legato.ui.components.uiLabel
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.LibraryStore
@@ -105,8 +106,8 @@ import com.grayguava.legato.library.PlaylistLinks
 import com.grayguava.legato.library.PlaylistSync
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.LIKED_MUSIC_ID
-import com.grayguava.legato.base.model.PlaylistPrivacy
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.base.model.HEADER_ART_PX
 import com.grayguava.legato.audio.playback.AudioCache
@@ -904,7 +905,7 @@ private fun SaveToAccountDialog(name: String, onDismiss: () -> Unit, onSave: (Pl
         text = {
             Column {
                 Text("Makes a copy of $name on YouTube Music, songs and all. Changes you make here go there too.")
-                com.grayguava.legato.ui.components.PillSegmented(PlaylistPrivacy.entries, privacy, { it.label }, { privacy = it }, Modifier.padding(top = 16.dp))
+                com.grayguava.legato.ui.components.PillSegmented(PlaylistPrivacy.entries, privacy, { it.uiLabel }, { privacy = it }, Modifier.padding(top = 16.dp))
                 PrivacyMeaning(privacy)
             }
         },

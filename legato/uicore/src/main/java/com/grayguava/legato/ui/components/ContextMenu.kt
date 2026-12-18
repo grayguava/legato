@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.settings.AppSettings

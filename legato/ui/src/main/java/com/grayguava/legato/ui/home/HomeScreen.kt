@@ -55,10 +55,10 @@ import androidx.compose.ui.unit.dp
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.library.history.History
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.MoodGenre
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.MoodGenre
 import com.grayguava.legato.base.model.ROW_ART_PX
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt

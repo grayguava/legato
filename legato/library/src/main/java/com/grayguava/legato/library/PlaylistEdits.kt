@@ -5,9 +5,9 @@ import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.api.SourceError
 import com.grayguava.sourcegato.api.SourceException
 import com.grayguava.sourcegato.youtube.InnertubeParser
-import com.grayguava.legato.base.model.PlaylistPrivacy
-import com.grayguava.legato.base.model.ShelfItem
-import com.grayguava.legato.base.model.UserPlaylist
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.ShelfItem
+import com.grayguava.sourcegato.api.browse.UserPlaylist
 import java.io.IOException
 import kotlinx.serialization.Serializable
 
@@ -196,6 +196,7 @@ public object PlaylistLinks {
         unlinked(account, local).mapNotNull { item ->
             val browseId = item.browseId?.takeIf { InnertubeParser.isEditablePlaylist(it) } ?: return@mapNotNull null
             UserPlaylist(
+                sourceId = "youtube",
                 playlistId = browseId.removePrefix("VL"),
                 title = item.title,
                 subtitle = item.subtitle,

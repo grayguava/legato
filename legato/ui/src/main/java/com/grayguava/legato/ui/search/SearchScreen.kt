@@ -1,5 +1,7 @@
 package com.grayguava.legato.ui.search
 
+import com.grayguava.legato.library.toSong
+import com.grayguava.legato.ui.label
 import com.grayguava.legato.ui.components.menuClickable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -71,12 +73,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.grayguava.legato.base.model.BrowseItem
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseItem
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.ROW_ART_PX
-import com.grayguava.legato.base.model.SearchFilter
-import com.grayguava.legato.base.model.SearchResult
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -280,8 +282,8 @@ private fun Typing(
                 }
                 items(live, key = { r ->
                     when (r) {
-                        is SearchResult.TopTrack -> "lt:${r.song.videoId}"
-                        is SearchResult.Track -> "lv:${r.song.videoId}"
+                        is SearchResult.TopTrack -> "lt:${r.track.nativeId}"
+                        is SearchResult.TrackRow -> "lv:${r.track.nativeId}"
                         is SearchResult.Browse -> "lb:${r.item.browseId}"
                     }
                 }) { r ->
@@ -289,20 +291,20 @@ private fun Typing(
                         when (r) {
                             // As plain rows here: the big card is for the full results.
                             is SearchResult.TopTrack -> SongListItem(
-                                song = r.song,
-                                onClick = { onPlay(r.song) },
-                                isCurrent = r.song.videoId == currentVideoId,
+                                song = r.track.toSong(),
+                                onClick = { onPlay(r.track.toSong()) },
+                                isCurrent = r.track.nativeId == currentVideoId,
                                 isPlaying = isPlaying,
-                                onPlayNext = { onPlayNext(r.song) },
-                                onAddToQueue = { onAddToQueue(r.song) },
+                                onPlayNext = { onPlayNext(r.track.toSong()) },
+                                onAddToQueue = { onAddToQueue(r.track.toSong()) },
                             )
-                            is SearchResult.Track -> SongListItem(
-                                song = r.song,
-                                onClick = { onPlay(r.song) },
-                                isCurrent = r.song.videoId == currentVideoId,
+                            is SearchResult.TrackRow -> SongListItem(
+                                song = r.track.toSong(),
+                                onClick = { onPlay(r.track.toSong()) },
+                                isCurrent = r.track.nativeId == currentVideoId,
                                 isPlaying = isPlaying,
-                                onPlayNext = { onPlayNext(r.song) },
-                                onAddToQueue = { onAddToQueue(r.song) },
+                                onPlayNext = { onPlayNext(r.track.toSong()) },
+                                onAddToQueue = { onAddToQueue(r.track.toSong()) },
                             )
                             is SearchResult.Browse -> BrowseRow(r.item, onClick = { onBrowse(r.item) })
                         }
@@ -363,21 +365,21 @@ private fun Results(
                     }
                     items(rows, key = { r ->
                         when (r) {
-                            is SearchResult.TopTrack -> "t:${r.song.videoId}"
-                            is SearchResult.Track -> "v:${r.song.videoId}"
+                            is SearchResult.TopTrack -> "t:${r.track.nativeId}"
+                            is SearchResult.TrackRow -> "v:${r.track.nativeId}"
                             is SearchResult.Browse -> "b:${r.item.browseId}"
                         }
                     }) { r ->
                         Box(Modifier.animateItem()) {
                             when (r) {
-                                is SearchResult.TopTrack -> TopResult(r.song, onPlay = { onPlay(r.song) }, isCurrent = r.song.videoId == currentVideoId)
-                                is SearchResult.Track -> SongListItem(
-                                    song = r.song,
-                                    onClick = { onPlay(r.song) },
-                                    isCurrent = r.song.videoId == currentVideoId,
+                                is SearchResult.TopTrack -> TopResult(r.track.toSong(), onPlay = { onPlay(r.track.toSong()) }, isCurrent = r.track.nativeId == currentVideoId)
+                                is SearchResult.TrackRow -> SongListItem(
+                                    song = r.track.toSong(),
+                                    onClick = { onPlay(r.track.toSong()) },
+                                    isCurrent = r.track.nativeId == currentVideoId,
                                     isPlaying = isPlaying,
-                                    onPlayNext = { onPlayNext(r.song) },
-                                    onAddToQueue = { onAddToQueue(r.song) },
+                                    onPlayNext = { onPlayNext(r.track.toSong()) },
+                                    onAddToQueue = { onAddToQueue(r.track.toSong()) },
                                 )
                                 is SearchResult.Browse -> BrowseRow(r.item, onClick = { onBrowse(r.item) })
                             }
@@ -391,7 +393,7 @@ private fun Results(
 
 private fun sectionOf(r: SearchResult): String = when (r) {
     is SearchResult.TopTrack -> "Top result"
-    is SearchResult.Track -> if (r.song.isVideo) "Videos" else "Songs"
+    is SearchResult.TrackRow -> if (r.track.toSong().isVideo) "Videos" else "Songs"
     is SearchResult.Browse -> when (r.item.type) {
         BrowseType.ARTIST -> "Artists"
         BrowseType.ALBUM -> "Albums"

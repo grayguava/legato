@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.isLikedMusic
 import com.grayguava.legato.download.DownloadState

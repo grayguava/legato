@@ -2,16 +2,15 @@ package com.grayguava.legato.library
 
 import android.content.Context
 import com.grayguava.legato.base.DebugLog
-import com.grayguava.legato.base.model.ArtistPage
-import com.grayguava.legato.base.model.BrowseType
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.MoodGenreSection
-import com.grayguava.legato.base.model.PlaylistPrivacy
-import com.grayguava.legato.base.model.SearchFilter
-import com.grayguava.legato.base.model.SearchResult
-import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
-import com.grayguava.legato.base.model.SubscriptionState
+import com.grayguava.sourcegato.api.browse.ArtistPage
+import com.grayguava.sourcegato.api.browse.BrowseType
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.MoodGenreSection
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.reco.Recommendations
 import com.grayguava.legato.settings.AppSettings
@@ -19,14 +18,6 @@ import com.grayguava.legato.settings.ContentFilter
 import com.grayguava.legato.settings.Recommender
 import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.sourcegato.api.Track
-import com.grayguava.sourcegato.api.browse.Account as ApiAccount
-import com.grayguava.sourcegato.api.browse.ArtistPage as ApiArtistPage
-import com.grayguava.sourcegato.api.browse.HomeShelf as ApiHomeShelf
-import com.grayguava.sourcegato.api.browse.MoodGenreSection as ApiMoodGenreSection
-import com.grayguava.sourcegato.api.browse.SearchFilter as ApiSearchFilter
-import com.grayguava.sourcegato.api.browse.SearchResult as ApiSearchResult
-import com.grayguava.sourcegato.api.browse.ShelfItem as ApiShelfItem
-import com.grayguava.sourcegato.api.browse.SubscriptionState as ApiSubscriptionState
 import com.grayguava.sourcegato.youtube.InnertubeParser
 import com.grayguava.sourcegato.youtube.YoutubeBrowse
 import java.io.File
@@ -79,7 +70,7 @@ public class RemotePlaylist(public val title: String, public val privacy: Playli
  * and returns parsed models.
  */
 /** A sourcegato track as a Legato song. */
-internal fun Track.toSong(): Song = Song(
+public fun Track.toSong(): Song = Song(
     videoId = nativeId,
     title = title,
     artist = artist,
@@ -107,46 +98,8 @@ internal fun Song.toApiTrack(): Track = Track(
     isExplicit = isExplicit,
 )
 
-/** The signed-in account as Legato's settings hold it. */
-internal fun ApiAccount.toBaseAccount(): com.grayguava.legato.base.model.Account =
-    com.grayguava.legato.base.model.Account(name = name, email = email, thumbnailUrl = thumbnailUrl)
-
 public object MusicRepository {
     private val browse = Youtube.browse
-
-    private fun ApiShelfItem.toBase(): ShelfItem =
-        ShelfItem(title, subtitle, thumbnailUrl, videoId, browseId, explicit)
-
-    private fun ApiHomeShelf.toBase(): HomeShelf =
-        HomeShelf(title, items.map { it.toBase() }, subtitle, moreBrowseId, moreParams, personal)
-
-    private fun ApiSearchResult.toBase(): SearchResult = when (this) {
-        is ApiSearchResult.TopTrack -> SearchResult.TopTrack(track.toSong())
-        is ApiSearchResult.TrackRow -> SearchResult.Track(track.toSong())
-        is ApiSearchResult.Browse -> SearchResult.Browse(
-            com.grayguava.legato.base.model.BrowseItem(
-                browseId = item.browseId,
-                title = item.title,
-                subtitle = item.subtitle,
-                thumbnailUrl = item.thumbnailUrl,
-                type = BrowseType.valueOf(item.type.name),
-                explicit = item.explicit,
-            ),
-        )
-    }
-
-    private fun ApiArtistPage.toBase(): com.grayguava.legato.base.model.ArtistPage =
-        com.grayguava.legato.base.model.ArtistPage(
-            songs = songs.map { it.toSong() },
-            moreSongsBrowseId = moreSongsBrowseId,
-            sections = sections.map { it.toBase() },
-            thumbnailUrl = thumbnailUrl,
-            name = name,
-            description = description,
-            subscriberCountText = subscriberCountText,
-            monthlyListenerCount = monthlyListenerCount,
-            subscription = subscription?.let { SubscriptionState(it.channelId, it.subscribed) },
-        )
 
     private var homeFile: File? = null
     private val json = Json { ignoreUnknownKeys = true }
@@ -233,7 +186,7 @@ public object MusicRepository {
                 }.orEmpty()
         }
         val page = browse.homePage()
-        val first = personal.await() + page.items.map { it.toBase() }.filter { it.items.isNotEmpty() }
+        val first = personal.await() + page.items.filter { it.items.isNotEmpty() }
 
         // In the exported log, so a Home that looks wrong can be compared with what YouTube sent.
         DebugLog.d("Home", "first page: " + first.joinToString { "${it.title} (${it.items.size}${if (it.personal) ", for the account" else ""})" })
@@ -278,7 +231,7 @@ public object MusicRepository {
                     break
                 }
                 ensureActive()
-                synchronized(lock) { pages += page.items.map { it.toBase() } }
+                synchronized(lock) { pages += page.items }
                 publish()
                 next = page.continuation
                 count++
@@ -334,7 +287,7 @@ public object MusicRepository {
     }
 
     private suspend fun shelvesOf(browseId: String): List<HomeShelf> =
-        browse.feed(browseId).items.map { it.toBase() }.filter { it.items.isNotEmpty() }
+        browse.feed(browseId).items.filter { it.items.isNotEmpty() }
 
     /**
      * "Because you played …": what the chosen recommendation engine (YouTube
@@ -361,9 +314,9 @@ public object MusicRepository {
         val songs = (unseen.shuffled(kotlin.random.Random(launchShuffle + turn)) + seen).take(20)
         if (songs.size < 4) return emptyList()
         lastPicks = songs.mapTo(HashSet()) { it.videoId }
-        val items = songs.map { ShelfItem(it.title, it.artist, it.thumbnailUrl, it.videoId, null) }
+        val items = songs.map { ShelfItem(sourceId = "youtube", title = it.title, subtitle = it.artist, thumbnailUrl = it.thumbnailUrl, videoId = it.videoId, browseId = null) }
         val by = if (result.engine == Recommender.YOUTUBE) "Picked for you" else "Picked by ${result.engine.label}"
-        return listOf(HomeShelf("Because you played ${last.title}", items, by))
+        return listOf(HomeShelf(sourceId = "youtube", title = "Because you played ${last.title}", items = items, subtitle = by))
     }
 
     /** Albums, singles and look-alikes for the two artists played most this month. */
@@ -373,8 +326,8 @@ public object MusicRepository {
         val hidden = com.grayguava.legato.library.LibraryStore.hidden.value
         val top = History.replay(History.records.value, since).topArtists.filterNot { hidden.hidesArtist(it.title) }.take(2)
         val personal = personalArtists()
-        val topShelf = if (personal.isEmpty()) emptyList() else listOf(HomeShelf("Your top artists", personal.map {
-            ShelfItem(it.name, "From your listening", it.thumbnailUrl, null, it.browseId)
+        val topShelf = if (personal.isEmpty()) emptyList() else listOf(HomeShelf(sourceId = "youtube", title = "Your top artists", items = personal.map {
+            ShelfItem(sourceId = "youtube", title = it.name, subtitle = "From your listening", thumbnailUrl = it.thumbnailUrl, videoId = null, browseId = it.browseId)
         }))
         topShelf + top.map { entry ->
             async {
@@ -401,7 +354,7 @@ public object MusicRepository {
         return personalArtistLocks[key.hashCode().ushr(1) % personalArtistLocks.size].withLock {
             val now = System.currentTimeMillis()
             personalArtistPages[key]?.takeIf { now - it.first < 6 * 60 * 60_000L }?.let { return@withLock it.second }
-            val page = browse.artistPage(id).toBase()
+            val page = browse.artistPage(id)
             if (personalArtistPages.size >= 64) personalArtistPages.clear()
             personalArtistPages[key] = now to page
             page
@@ -441,7 +394,6 @@ public object MusicRepository {
             async {
                 val mood = moods[i]
                 browse.feed(mood.browseId, mood.params).items
-                    .map { it.toBase() }
                     .filter { it.items.isNotEmpty() }
                     .take(2)
                     .map { it.copy(subtitle = mood.title) }
@@ -471,7 +423,7 @@ public object MusicRepository {
      * charts' "Top artists"; the default charts' when that country's have none.
      */
     public suspend fun chartArtists(country: String?): List<ExploreFeed.Artist> = io {
-        suspend fun of(c: String?) = ExploreFeed.artistsOf(browse.charts(c).items.map { it.toBase() })
+        suspend fun of(c: String?) = ExploreFeed.artistsOf(browse.charts(c).items)
         val local = country?.let {
             try { of(it) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }.orEmpty()
@@ -479,24 +431,19 @@ public object MusicRepository {
     }
 
     public suspend fun moodsAndGenres(): List<MoodGenreSection> = io {
-        browse.moodsAndGenres().map { section ->
-            MoodGenreSection(
-                section.title,
-                section.items.map { com.grayguava.legato.base.model.MoodGenre(it.title, it.browseId, it.params, it.thumbnailUrl) },
-            )
-        }
+        browse.moodsAndGenres()
     }
 
     /** A mood or genre page is laid out like Home: carousels of playlists. */
     public suspend fun shelves(browseId: String, params: String?): List<HomeShelf> = io {
         ContentFilter.shelves(
-            browse.feed(browseId, params).items.map { it.toBase() }.filter { it.items.isNotEmpty() },
+            browse.feed(browseId, params).items.filter { it.items.isNotEmpty() },
         )
     }
 
     public suspend fun search(query: String, filter: SearchFilter): List<SearchResult> = io {
-        val page = browse.search(query, ApiSearchFilter.valueOf(filter.name))
-        ContentFilter.results(page.items.map { it.toBase() })
+        val page = browse.search(query, filter)
+        ContentFilter.results(page.items)
     }
 
     public suspend fun suggestions(input: String): List<String> = io {
@@ -531,7 +478,7 @@ public object MusicRepository {
             thumbnailUrl = page.thumbnailUrl,
             songs = ContentFilter.songs(songs.map { song -> if (song.thumbnailUrl == null) song.copy(thumbnailUrl = page.thumbnailUrl) else song }),
             owned = owned,
-            privacy = if (owned == true) page.privacy?.let { PlaylistPrivacy.valueOf(it.name) } else null,
+            privacy = if (owned == true) page.privacy else null,
         )
         onPage?.invoke(snapshot())
         var token = page.continuation
@@ -583,13 +530,13 @@ public object MusicRepository {
         }
         RemotePlaylist(
             title = page.title.orEmpty(),
-            privacy = page.privacy?.let { PlaylistPrivacy.valueOf(it.name) },
+            privacy = page.privacy,
             songs = songs.distinctBy { it.videoId },
         )
     }
 
     public suspend fun artist(browseId: String): ArtistPage = io {
-        ContentFilter.artist(browse.artistPage(browseId).toBase())
+        ContentFilter.artist(browse.artistPage(browseId))
     }
 
     /**
@@ -599,12 +546,12 @@ public object MusicRepository {
      */
     public suspend fun artistItems(browseId: String, params: String?): List<ShelfItem> = io {
         val first = browse.shelfItems(browseId, params)
-        val items = first.items.map { it.toBase() }.toMutableList()
+        val items = first.items.toMutableList()
         var token = first.continuation
         val seen = HashSet<String>()
         while (token != null && seen.add(token) && seen.size <= 10) {
             val next = browse.moreShelfItems(token)
-            items += next.items.map { it.toBase() }
+            items += next.items
             token = next.continuation
         }
         val hide = ContentFilter.hideExplicit
@@ -614,7 +561,7 @@ public object MusicRepository {
     /** The signed-in account's playlists on YouTube Music, without the "New playlist" tile. */
     public suspend fun libraryPlaylists(): List<ShelfItem> = io {
         val owner = com.grayguava.legato.library.LibraryCache.owner()
-        browse.userPlaylists().map { ShelfItem(it.title, it.subtitle, it.thumbnailUrl, null, it.browseId) }
+        browse.userPlaylists().map { ShelfItem(sourceId = "youtube", title = it.title, subtitle = it.subtitle, thumbnailUrl = it.thumbnailUrl, videoId = null, browseId = it.browseId) }
             .also { items ->
                 com.grayguava.legato.library.LibraryCache.savePlaylists(items, owner)
                 // Fill saved playlists one at a time, without blocking the Library screen.
@@ -651,8 +598,8 @@ public object MusicRepository {
             .getOrNull()
             ?: runCatching {
                 val name = song.artist.split(", ", " & ").first().trim()
-                browse.search(name, ApiSearchFilter.ARTISTS).items
-                    .firstNotNullOfOrNull { (it as? ApiSearchResult.Browse)?.item?.takeIf { b -> b.type.name == "ARTIST" }?.browseId }
+                browse.search(name, SearchFilter.ARTISTS).items
+                    .firstNotNullOfOrNull { (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ARTIST }?.browseId }
             }.getOrNull()
     }
 
@@ -670,8 +617,8 @@ public object MusicRepository {
         val found = io {
             repeat(2) {
                 runCatching {
-                    val found = browse.search(name, ApiSearchFilter.ARTISTS).items
-                        .mapNotNull { (it as? ApiSearchResult.Browse)?.item?.takeIf { b -> b.type.name == "ARTIST" } }
+                    val found = browse.search(name, SearchFilter.ARTISTS).items
+                        .mapNotNull { (it as? SearchResult.Browse)?.item?.takeIf { b -> b.type == BrowseType.ARTIST } }
                     (found.firstOrNull { it.title.equals(name, ignoreCase = true) } ?: found.firstOrNull())?.browseId
                 }.getOrNull()?.let { return@io it }
             }
@@ -694,8 +641,8 @@ public object MusicRepository {
                 .getOrNull()
                 ?: runCatching {
                     val first = song.artist.split(", ", " & ").first().trim()
-                    val tracks = browse.search("${song.title} $first", ApiSearchFilter.SONGS).items
-                        .mapNotNull { (it as? ApiSearchResult.TrackRow)?.track ?: (it as? ApiSearchResult.TopTrack)?.track }
+                    val tracks = browse.search("${song.title} $first", SearchFilter.SONGS).items
+                        .mapNotNull { (it as? SearchResult.TrackRow)?.track ?: (it as? SearchResult.TopTrack)?.track }
                         .map { it.toSong() }
                     // Only the same recording, or one with the same title by the same artist: a
                     // near miss would open some other album with confidence.

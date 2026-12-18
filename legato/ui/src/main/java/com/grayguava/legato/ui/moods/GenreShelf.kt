@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.grayguava.legato.base.model.MoodGenre
+import com.grayguava.sourcegato.api.browse.MoodGenre
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.ui.components.ItemCard
 import com.grayguava.legato.ui.components.SectionHeader

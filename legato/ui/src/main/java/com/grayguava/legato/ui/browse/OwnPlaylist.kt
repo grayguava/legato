@@ -12,7 +12,7 @@ import com.grayguava.legato.library.Collection
 import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.Youtube
-import com.grayguava.legato.base.model.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
 import com.grayguava.legato.ui.components.PrivacyDialog
 import com.grayguava.legato.ui.components.PrivateShareDialog
 import com.grayguava.legato.ui.share.ListShare

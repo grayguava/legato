@@ -82,12 +82,13 @@ import androidx.compose.ui.unit.sp
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
 import com.grayguava.legato.library.MusicRepository
+import com.grayguava.legato.library.toSong
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.SavedList
-import com.grayguava.legato.base.model.ArtistPage
+import com.grayguava.sourcegato.api.browse.ArtistPage
 import com.grayguava.legato.base.model.CARD_ART_PX
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.settings.AppSettings
@@ -220,7 +221,7 @@ internal fun ArtistPageView(
                             TopSongs(
                                 page,
                                 actions,
-                                onShowAll = page.moreSongsBrowseId?.let { id -> { onItemClick(ShelfItem("Top songs", page.name.orEmpty(), null, null, id)) } },
+                                onShowAll = page.moreSongsBrowseId?.let { id -> { onItemClick(ShelfItem(sourceId = "youtube", title = "Top songs", subtitle = page.name.orEmpty(), thumbnailUrl = null, videoId = null, browseId = id)) } },
                             )
                         }
                     }
@@ -397,9 +398,9 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
         ListPlayRow(
             enabled = !page?.songs.isNullOrEmpty(),
             saved = false,
-            onPlay = { page?.let { actions.playAll(it.songs, 0, false, it.name) } },
-            onShuffle = { page?.let { actions.playAll(it.songs, 0, true, it.name) } },
-            onSmartShuffle = { page?.let { actions.smartShuffle(it.songs, it.name) } },
+            onPlay = { page?.let { actions.playAll(it.songs.map { t -> t.toSong() }, 0, false, it.name) } },
+            onShuffle = { page?.let { actions.playAll(it.songs.map { t -> t.toSong() }, 0, true, it.name) } },
+            onSmartShuffle = { page?.let { actions.smartShuffle(it.songs.map { t -> t.toSong() }, it.name) } },
             onSave = null,
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
         )
@@ -412,7 +413,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
  */
 @Composable
 private fun TopSongs(page: ArtistPage, actions: SongActions, onShowAll: (() -> Unit)?) {
-    val songs = page.songs
+    val songs = page.songs.map { it.toSong() }
     val columns = remember(songs) { songs.indices.chunked(SONGS_PER_COLUMN) }
     val rowState = rememberLazyListState()
     Column {

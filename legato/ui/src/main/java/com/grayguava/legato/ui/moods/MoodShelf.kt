@@ -44,7 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.grayguava.legato.base.model.MoodGenre
+import com.grayguava.sourcegato.api.browse.MoodGenre
 import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.settings.AppSettings

@@ -1,7 +1,7 @@
 package com.grayguava.legato.ui.moods
 
-import com.grayguava.legato.base.model.MoodGenre
-import com.grayguava.legato.base.model.MoodGenreSection
+import com.grayguava.sourcegato.api.browse.MoodGenre
+import com.grayguava.sourcegato.api.browse.MoodGenreSection
 
 /** A server mood that the app shows, with the artwork drawn for it. */
 internal data class Mood(val genre: MoodGenre, val art: MoodArt)

@@ -1,11 +1,12 @@
 package com.grayguava.legato.settings
 
-import com.grayguava.legato.base.model.BrowseItem
-import com.grayguava.legato.base.model.BrowseType
-import com.grayguava.legato.base.model.HomeShelf
-import com.grayguava.legato.base.model.SearchResult
-import com.grayguava.legato.base.model.ShelfItem
 import com.grayguava.legato.base.model.Song
+import com.grayguava.sourcegato.api.Track
+import com.grayguava.sourcegato.api.browse.BrowseItem
+import com.grayguava.sourcegato.api.browse.BrowseType
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.SearchResult
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,20 +21,25 @@ class ContentFilterTest {
     }
 
     @Test fun dropsShelvesLeftEmpty() {
-        val e = ShelfItem("E", "", null, "explicit001", null, explicit = true)
-        val c = ShelfItem("C", "", null, "clean000001", null)
-        val shelves = listOf(HomeShelf("Mixed", listOf(e, c)), HomeShelf("All explicit", listOf(e)))
+        val e = ShelfItem(sourceId = "youtube", title = "E", subtitle = "", thumbnailUrl = null, videoId = "explicit001", browseId = null, explicit = true)
+        val c = ShelfItem(sourceId = "youtube", title = "C", subtitle = "", thumbnailUrl = null, videoId = "clean000001", browseId = null)
+        val shelves = listOf(
+            HomeShelf(sourceId = "youtube", title = "Mixed", items = listOf(e, c)),
+            HomeShelf(sourceId = "youtube", title = "All explicit", items = listOf(e)),
+        )
         val out = ContentFilter.shelves(shelves, hide = true)
         assertEquals(listOf("Mixed"), out.map { it.title })
         assertEquals(listOf(c), out.single().items)
     }
 
     @Test fun filtersSearchRowsOfEveryKind() {
+        fun track(song: Song, explicit: Boolean?) =
+            Track(sourceId = "youtube", nativeId = song.videoId, title = song.title, artist = song.artist, isExplicit = explicit)
         val rows = listOf(
-            SearchResult.TopTrack(explicit),
-            SearchResult.Track(clean),
-            SearchResult.Browse(BrowseItem("MPREb_x", "Album", "", null, BrowseType.ALBUM, explicit = true)),
-            SearchResult.Browse(BrowseItem("UCx", "Artist", "", null, BrowseType.ARTIST)),
+            SearchResult.TopTrack("youtube", track(explicit, true)),
+            SearchResult.TrackRow("youtube", track(clean, false)),
+            SearchResult.Browse("youtube", BrowseItem("youtube", "MPREb_x", "Album", "", null, BrowseType.ALBUM, explicit = true)),
+            SearchResult.Browse("youtube", BrowseItem("youtube", "UCx", "Artist", "", null, BrowseType.ARTIST)),
         )
         assertEquals(2, ContentFilter.results(rows, hide = true).size)
     }

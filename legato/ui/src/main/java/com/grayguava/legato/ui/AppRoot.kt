@@ -63,16 +63,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.grayguava.legato.library.MusicRepository
+import com.grayguava.legato.library.toSong
 import kotlinx.coroutines.flow.first
-import com.grayguava.legato.base.model.SearchResult
-import com.grayguava.legato.base.model.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
+import com.grayguava.sourcegato.api.browse.SearchFilter
 import com.grayguava.legato.library.LibraryStore
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import com.grayguava.legato.base.model.BrowseItem
-import com.grayguava.legato.base.model.BrowseType
+import com.grayguava.sourcegato.api.browse.BrowseItem
+import com.grayguava.sourcegato.api.browse.BrowseType
 import com.grayguava.legato.base.model.LIKED_MUSIC_ID
-import com.grayguava.legato.base.model.ShelfItem
+import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.legato.ui.browse.ArtistScreen
 import com.grayguava.legato.ui.browse.CollectionScreen
 import com.grayguava.legato.ui.browse.SongActions
@@ -310,7 +311,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                 val named = com.grayguava.legato.source.links.MusicLinks.resolve(link.url)
                 val match = named?.let { n ->
                     runCatching { MusicRepository.search("${n.title} ${n.artist}".trim(), SearchFilter.SONGS) }.getOrDefault(emptyList())
-                        .firstNotNullOfOrNull { (it as? SearchResult.TopTrack)?.song ?: (it as? SearchResult.Track)?.song }
+                        .firstNotNullOfOrNull { (it as? SearchResult.TopTrack)?.track?.toSong() ?: (it as? SearchResult.TrackRow)?.track?.toSong() }
                 }
                 when {
                     match != null -> { vm.play(match, "Shared link"); playerOpen = true }
@@ -327,7 +328,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                 } else {
                     // YouTube's best match leads the mixed search; autoplay follows it with radio.
                     val match = runCatching { MusicRepository.search(link.query, SearchFilter.ALL) }.getOrDefault(emptyList())
-                        .firstNotNullOfOrNull { (it as? SearchResult.TopTrack)?.song ?: (it as? SearchResult.Track)?.song }
+                        .firstNotNullOfOrNull { (it as? SearchResult.TopTrack)?.track?.toSong() ?: (it as? SearchResult.TrackRow)?.track?.toSong() }
                     if (match != null) vm.play(match, link.query) else com.grayguava.legato.base.Pills.error("Nothing found for \"${link.query}\"")
                 }
             }
@@ -408,7 +409,7 @@ public fun AppRoot(vm: PlayerViewModel) {
         if (route != SEARCH_ROUTE) nav.navigate(SEARCH_ROUTE) { launchSingleTop = true }
         else com.grayguava.legato.ui.search.SearchFocus.request()
     }
-    val openMood: (com.grayguava.legato.base.model.MoodGenre) -> Unit = { mood ->
+    val openMood: (com.grayguava.sourcegato.api.browse.MoodGenre) -> Unit = { mood ->
         nav.navigate("mood/${Uri.encode(mood.browseId)}?params=${Uri.encode(mood.params.orEmpty())}&title=${Uri.encode(mood.title)}")
     }
 

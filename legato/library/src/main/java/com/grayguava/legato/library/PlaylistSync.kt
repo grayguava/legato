@@ -6,7 +6,7 @@ import com.grayguava.legato.library.MusicRepository
 import com.grayguava.legato.library.account.AccountStore
 import com.grayguava.legato.source.innertube.Youtube
 import com.grayguava.legato.source.isYouTubeId
-import com.grayguava.legato.base.model.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
 import com.grayguava.legato.base.model.Song
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -251,7 +251,7 @@ public object PlaylistSync {
             PlaylistEdit.Kind.RENAME -> Youtube.innertube.renamePlaylist(remote, edit.name ?: return)
             PlaylistEdit.Kind.PRIVACY -> {
                 val privacy = edit.privacy ?: return
-                Youtube.innertube.setPlaylistPrivacy(remote, com.grayguava.sourcegato.api.browse.PlaylistPrivacy.valueOf(privacy.name))
+                Youtube.innertube.setPlaylistPrivacy(remote, privacy)
             }
             PlaylistEdit.Kind.DELETE -> Youtube.innertube.deletePlaylist(remote)
             PlaylistEdit.Kind.CREATE -> Unit
@@ -269,7 +269,7 @@ public object PlaylistSync {
         if (p.remoteId != null) return
         val sent = p.songs.map { it.videoId }.filter(::isYouTubeId)
         val privacy = p.privacy ?: PlaylistPrivacy.PRIVATE
-        val remote = Youtube.innertube.createPlaylist(p.name, com.grayguava.sourcegato.api.browse.PlaylistPrivacy.valueOf(privacy.name), videoIds = sent)
+        val remote = Youtube.innertube.createPlaylist(p.name, privacy, videoIds = sent)
         val linked = synchronized(LibraryStore) {
             val now = LibraryStore.playlist(edit.playlist) ?: return@synchronized false
             LibraryStore.link(now.id, remote, currentAccount())
