@@ -77,14 +77,12 @@ beats clever — "stacked stones for Chill, a bolt for Energize" says more than
 Write each line the way you would say it out loud: what changed on screen,
 not the class that changed. The commit and the diff hold the detail.
 
-**Internal** is the exception, and comes last: dependency bumps, build changes,
-refactors and migrations that never show on screen get a line there too, so a
-release records the machinery it shipped with. Keep user-facing changes out of
-it. A bump to a dependency already in the app gets the list — "The following
-dependencies have been updated:", then one line per dependency with both
-versions: `Ktor 3.5.2 → 3.6.2`. A new dependency is not an update: give it a
-prose line of its own naming it and its version, and say what in Legato it
-replaces when it replaces any.
+The template carries only sections the app renders (Highlights, Features,
+Fixes, Improvements). Internal, Docs and Security are hidden by the notes
+parser (`base/update/ReleaseNotes.kt`), so machinery changes — dependency
+bumps, refactors, migrations — are recorded in the commit history instead of
+the notes. If one ever needs a user-facing line, it goes under whichever
+rendered heading fits.
 
 ## Assets
 

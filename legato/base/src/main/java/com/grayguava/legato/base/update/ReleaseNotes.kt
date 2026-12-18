@@ -3,8 +3,8 @@ package com.grayguava.legato.base.update
 /** One heading of a release's notes and the lines under it. */
 public data class NotesSection(val title: String, val items: List<String>)
 
-/** Headings a phone has no use for: the dependency list and the commit are for the repository. */
-private val HIDDEN_SECTIONS = setOf("internal")
+/** Headings a phone has no use for: machinery, docs and security notices are for the repository. */
+private val HIDDEN_SECTIONS = setOf("internal", "docs", "security")
 
 /** The release page's own heading, which says nothing a phone needs above the sections. */
 private val HIDDEN_TITLES = setOf("what's new", "whats new")
@@ -12,7 +12,7 @@ private val HIDDEN_TITLES = setOf("what's new", "whats new")
 /**
  * A release body, read as the sections a phone shows: headings and their
  * bullets, with the repository's furniture left out — HTML comments, the
- * Internal section, the commit and the changelog link. A section whose only
+ * Internal, Docs and Security sections, the commit and the changelog link. A section whose only
  * line is "nothing" has nothing to say and goes too.
  *
  * The text keeps its `**` markers, so the caller can set those runs in bold.

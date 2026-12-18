@@ -23,6 +23,10 @@ class ReleaseNotesTest {
 
         - nothing
 
+        ### Docs
+
+        - Badge row changed.
+
         ### Internal
 
         The following dependencies have been updated:
@@ -52,6 +56,8 @@ class ReleaseNotesTest {
         val text = sections.flatMap { it.items }.joinToString(" ")
 
         assertTrue(sections.none { it.title == "Internal" })
+        assertTrue(sections.none { it.title == "Docs" })
+        assertTrue(!text.contains("Badge row"))
         assertTrue(!text.contains("Ktor"))
         assertTrue(!text.contains("abc123"))
         assertTrue(!text.contains("Full Changelog"))
