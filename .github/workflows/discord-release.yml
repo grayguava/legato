@@ -37,10 +37,11 @@ jobs:
 
           body = (r["body"] or "").replace("\r\n", "\n")
 
-          # blocks you mark yourself
+          # blocks you mark yourself, then any leftover HTML comments
           body = re.sub(
               r"<!--\s*discord-skip\s*-->.*?<!--\s*/discord-skip\s*-->",
               "", body, flags=re.S)
+          body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
 
           # sections to hide, matched by heading
           SKIP = ["Internal", "Docs"]
@@ -48,20 +49,23 @@ jobs:
           body = re.sub(pat, "", body, flags=re.M | re.S | re.I)
 
           # sections that only say "nothing"
-          body = re.sub(r"^#{1,6}[^\n]*\n+nothing[^\n]*\n?", "",
-                        body, flags=re.M | re.I)
+          body = re.sub(r"^#{1,6}[^\n]*\n+(?:[-*][ \t]*)?nothing[^\n]*\n?",
+                        "", body, flags=re.M | re.I)
 
           # commit hash and changelog lines
           body = re.sub(r"^Commit:\s*`?[0-9a-f]{7,40}`?[ \t]*$", "", body, flags=re.M)
           body = re.sub(r"^.*Full Changelog.*$", "", body, flags=re.M)
           body = re.sub(r"\n{3,}", "\n\n", body).strip()
 
-          # split into chunks, preferring to break before a heading
-          chunks, cur = [], ""
+          # split into messages under Discord's 2000 character limit
+          LIMIT = 1900
+          header = "@everyone\n# Legato %s is out! 🎉\n- Download it from [here](%s)\n\n" % (os.environ["TAG"], r["url"])
+          chunks, cur = [], header
           for line in body.split("\n"):
-              too_long = len(cur) + len(line) + 1 > 3900
-              heading_break = line.startswith("#") and len(cur) > 2500
-              if cur and (too_long or heading_break):
+              line = line[:LIMIT]
+              too_long = len(cur) + len(line) + 1 > LIMIT
+              heading_break = line.startswith("#") and len(cur) > 1200
+              if cur.strip() and (too_long or heading_break):
                   chunks.append(cur.strip())
                   cur = ""
               cur += line + "\n"
@@ -69,13 +73,11 @@ jobs:
               chunks.append(cur.strip())
 
           for i, chunk in enumerate(chunks):
-              embed = {"description": chunk, "color": 2278750}
-              payload = {"embeds": [embed]}
-              if i == 0:
-                  embed["title"] = "Legato " + (r["name"] or os.environ["TAG"])
-                  embed["url"] = r["url"]
-                  payload["content"] = "@everyone"
-                  payload["allowed_mentions"] = {"parse": ["everyone"]}
+              payload = {
+                  "content": chunk,
+                  "flags": 4,
+                  "allowed_mentions": {"parse": ["everyone"] if i == 0 else []},
+              }
               req = urllib.request.Request(
                   os.environ["WEBHOOK"],
                   data=json.dumps(payload).encode(),
