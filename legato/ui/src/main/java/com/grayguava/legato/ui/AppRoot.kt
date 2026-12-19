@@ -308,7 +308,7 @@ public fun AppRoot(vm: PlayerViewModel) {
             // Read for its title and artist, then found on YouTube Music; autoplay carries on from it.
             is LinkTarget.Elsewhere -> {
                 vm.player.connected.first { it }
-                val named = com.grayguava.legato.source.links.MusicLinks.resolve(link.url)
+                val named = com.grayguava.legato.source.innertube.Youtube.musicLinks.resolve(link.url)
                 val match = named?.let { n ->
                     runCatching { MusicRepository.search("${n.title} ${n.artist}".trim(), SearchFilter.SONGS) }.getOrDefault(emptyList())
                         .firstNotNullOfOrNull { (it as? SearchResult.TopTrack)?.track?.toSong() ?: (it as? SearchResult.TrackRow)?.track?.toSong() }

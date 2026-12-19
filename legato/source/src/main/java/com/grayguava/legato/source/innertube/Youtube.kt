@@ -13,6 +13,7 @@ import com.grayguava.sourcegato.youtube.LoudnessStore
 import com.grayguava.sourcegato.youtube.StreamResolver as SourceStreamResolver
 import com.grayguava.sourcegato.youtube.UpgradedTracks as SourceUpgradedTracks
 import com.grayguava.sourcegato.youtube.YoutubeBrowse
+import com.grayguava.sourcegato.links.MusicLinks as SourceMusicLinks
 import com.grayguava.sourcegato.youtube.YoutubeStreams
 import com.grayguava.sourcegato.youtube.potoken.PoTokenGenerator
 import java.io.File
@@ -36,6 +37,10 @@ public object Youtube {
     public val innertube: SourceInnertube = SourceInnertube(sourcegatoHttp, legatoSourceLogger)
 
     public val browse: YoutubeBrowse = YoutubeBrowse(innertube)
+
+    /** Shared song links from other services, resolved to title/artist. */
+    public val musicLinks: SourceMusicLinks =
+        SourceMusicLinks(sourcegatoHttp, "Legato (+https://github.com/grayguava/legato)")
 
     @Volatile private var upgradedRef: SourceUpgradedTracks = SourceUpgradedTracks()
 

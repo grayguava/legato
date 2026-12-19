@@ -80,7 +80,7 @@ public object Links {
             _incoming.value = it
             return
         }
-        com.grayguava.legato.source.links.MusicLinks.linkIn(text)?.let { _incoming.value = LinkTarget.Elsewhere(it) }
+        com.grayguava.legato.source.innertube.Youtube.musicLinks.linkIn(text)?.let { _incoming.value = LinkTarget.Elsewhere(it) }
     }
 
     public fun consumed() {
