@@ -5,8 +5,8 @@
 ### A music player for the YouTube Music catalogue
 
 <p align="center">
-  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/ci.svg?variant=secondary&split=true"></a>
-  <a href="https://github.com/grayguava/legato/releases"><img src="https://shieldcn.dev/github/grayguava/legato/release.svg?variant=secondary&split=true"</a>
+  <a href="https://github.com/grayguava/legato/actions"><img src="https://shieldcn.dev/github/grayguava/legato/ci.svg?variant=secondary&split=true"></a>
+  <a href="https://github.com/grayguava/legato/releases/latest"><img src="https://shieldcn.dev/github/grayguava/legato/release.svg?variant=secondary&split=true"</a>
   <a href="https://github.com/grayguava/legato/releases/latest"><img src="https://shieldcn.dev/github/grayguava/legato/downloads.svg?variant=secondary&split=true"></a>
   <a href="https://discord.gg/nHzRAXxNZ"><img src="https://shieldcn.dev/badge/Join%20server.svg?variant=secondary&split=true&logo=ri%3ABsDiscord"></a>
 </p>
