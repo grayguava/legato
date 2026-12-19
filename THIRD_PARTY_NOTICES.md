@@ -107,15 +107,16 @@ where a section says so.
 
 - Source: [grayguava/sourcegato](https://github.com/grayguava/sourcegato), GPL-3.0,
   pulled in from JitPack as `com.github.grayguava.sourcegato` modules (`lyrics`,
-  `songinfo`, `artwork` and `youtube`, with `api` and `net` under them)
+  `songinfo`, `artwork`, `youtube` and `links`, with `api` and `net` under them)
 - The lyrics providers, LRC parser and quality checks, the song-info service
   (its Apple Music and MusicBrainz lookups and their merge), and the cover
   service: album covers from Apple Music, Deezer and the Cover Art Archive,
   artist photos and playback art. The `youtube` module is the Innertube
   client and parsers, stream resolution (player walk, InnerTubeX, the bundled
-  NewPipe extractor, PoTokens) and browse. All of it speaks through the one
-  HTTP client its catalogue spacing lives in, shared across the app's own
-  lookups.
+  NewPipe extractor, PoTokens) and browse; `links` resolves shared song links
+  from other services through Deezer and UniTune. All of it speaks through
+  the one HTTP client its catalogue spacing lives in, shared across the
+  app's own lookups.
 
 ### AndroidX
 
@@ -192,8 +193,7 @@ where a section says so.
 ### Deezer
 
 - Source: [deezer.com](https://www.deezer.com) and its public API
-- Cover art (through sourcegato), track metadata, and the lookup that reads a
-  song link from another service.
+- Cover art, track metadata and song-link lookups, through sourcegato.
 
 ### UniTune
 

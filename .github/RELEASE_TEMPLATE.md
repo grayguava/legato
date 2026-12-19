@@ -24,7 +24,7 @@
 
 ### Internal
 
-- Lyrics, song info, artwork and the YouTube platform itself now come from sourcegato 0.9.1, one master version for its lyrics, songinfo, artwork, youtube, api and net modules. Legato's own lyrics module, Apple/MusicBrainz song-info providers, cover catalogues, Innertube client, response parser and stream resolvers are gone; screens consume sourcegato browse types directly and the repository adapts `Track` to `Song` at its boundary.
+- Lyrics, song info, artwork, shared song links and the YouTube platform itself now come from sourcegato 0.11.0, one master version for its lyrics, songinfo, artwork, youtube, links, api and net modules. Legato's own lyrics module, Apple/MusicBrainz song-info providers, cover catalogues, Innertube client, response parser and stream resolvers are gone; screens consume sourcegato browse types directly and the repository adapts `Track` to `Song` at its boundary.
 - The updater accepts both the versioned release asset names and the constant bare `<arch>.apk` names while asset naming transitions; the versioned matching is marked for removal once bare names have shipped for a few releases.
 - Dead files, symbols and workflows left behind by the migrations removed, including the badge-count and download-link workflows the README no longer needs.
 - Releases announce on Discord when published, through the existing Discord workflow triggered by the release event.
