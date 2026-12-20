@@ -401,7 +401,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     top.forEach { row -> PlaylistListRow(row) }
                 }
             } else {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 // New and Liked lead the grid at card size, like every other
                 // card; then every playlist, three to a row.
                 val cards: List<@Composable () -> Unit> = buildList {
@@ -532,7 +532,7 @@ private fun PlaylistRowShell(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))) { thumb() }
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(5.dp))) { thumb() }
         Column(Modifier.weight(1f)) {
             Text(
                 title, style = MaterialTheme.typography.titleMedium,
