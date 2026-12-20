@@ -308,9 +308,13 @@ private fun MinimizeChrome(c: ChromeContent, inline: Boolean, progress: () -> Fl
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = CHROME_SIDE)) {
         val width = maxWidth
         val band = Band.of(width)
-        // The pill only holds the tab slots: two tabs at 64dp each plus the
-        // dock insets. The mini player keeps the full band width above it.
-        val fullDock = CHROME_TAB_HEIGHT * c.tabs.size + DOCK_INSET * 2
+        // The pill only holds the tab slots: 64dp per tab at a quarter wider,
+        // plus the dock insets (180dp for two tabs). The mini player keeps
+        // the full band width above it.
+        val fullDock = CHROME_TAB_HEIGHT * 1.25f * c.tabs.size + DOCK_INSET * 2
+        // Buttons as one centred group: pill, gap, search orb.
+        val groupWidth = fullDock + SEARCH_GAP + CHROME_TAB_HEIGHT
+        val groupLeft = band.left + (band.width - groupWidth) / 2f
         val openHeight = if (c.mini != null) CHROME_MINI_HEIGHT + CARD_GAP + CHROME_TAB_HEIGHT else CHROME_TAB_HEIGHT
         Box(Modifier.fillMaxWidth().chromeHeight(progress, openHeight, MINI_ROW)) {
             val row = { t: Float -> lerp(CHROME_TAB_HEIGHT, MINI_ROW, t) }
@@ -328,11 +332,11 @@ private fun MinimizeChrome(c: ChromeContent, inline: Boolean, progress: () -> Fl
             // The dock, contracting to the left into a circle.
             DockPill(
                 c, fullDock, inline, progress, anchor = MINI_ROW / 2,
-                Modifier.placed(progress, x = { band.left }, bottom = { 0.dp }, w = { t -> lerp(fullDock, MINI_ROW, t) }, h = row),
+                Modifier.placed(progress, x = { groupLeft }, bottom = { 0.dp }, w = { t -> lerp(fullDock, MINI_ROW, t) }, h = row),
             )
             SearchOrb(
                 c.searchSelected,
-                Modifier.placed(progress, x = { t -> band.left + band.width - row(t) }, bottom = { 0.dp }, w = row, h = row),
+                Modifier.placed(progress, x = { t -> groupLeft + lerp(fullDock + SEARCH_GAP, band.width - row(t), t) }, bottom = { 0.dp }, w = row, h = row),
             ) {
                 c.onSearch()
             }
@@ -488,15 +492,16 @@ internal fun DockItem(tab: ChromeTab, selected: Boolean, modifier: Modifier, col
     }
 }
 
-/** Search on its own: a glass circle that fills with the accent while search is open. */
+/** Search on its own: an obsidian glass circle; while search is open it
+ * gains the pill's translucent-white highlight instead of a solid fill. */
 @Composable
 internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "orbScale")
-    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else CHROME_HIGHLIGHT, spring(stiffness = 500f), label = "orbFill")
+    val fill by animateColorAsState(if (selected) CHROME_HIGHLIGHT else Color.Transparent, spring(stiffness = 500f), label = "orbFill")
     val ink = dockInk()
-    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = UNLIT_ALPHA), label = "orbFg")
+    val fg by animateColorAsState(if (selected) Color.White else Color.White.copy(alpha = UNLIT_ALPHA), label = "orbFg")
     Box(
         modifier
             .sizeIn(maxWidth = CHROME_TAB_HEIGHT, maxHeight = CHROME_TAB_HEIGHT)
