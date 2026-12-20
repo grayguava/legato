@@ -966,7 +966,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         }),
                         searching = searching,
                         onSearch = { if (searching) search.close() else search.openFilter() },
-                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp))
+                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp))
                     // The same row of tools as a YouTube Music playlist's page.
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))
                     if (status != null) status()

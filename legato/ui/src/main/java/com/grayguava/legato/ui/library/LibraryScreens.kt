@@ -180,7 +180,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -274,7 +274,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -421,7 +421,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                                 onSave = null,
                                 searching = searching,
                                 onSearch = { if (searching) search.close() else search.openFilter() },
-                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
                             )
                             com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                         }

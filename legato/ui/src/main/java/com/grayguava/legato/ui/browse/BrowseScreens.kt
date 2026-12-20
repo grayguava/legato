@@ -1,6 +1,5 @@
 package com.grayguava.legato.ui.browse
 
-import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.ui.components.GlassPage
 import com.grayguava.legato.ui.components.LocalHazeState
 import androidx.compose.ui.layout.layout
@@ -435,12 +434,12 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         // hero's PHOTO_FADE), letting the page wash behind show through,
         // instead of a tint rectangle ending in a visible edge. The mask
         // wraps only the artwork, so the title over the fade stays solid.
-        // pinnedToTop keeps the cover fixed to the top of the screen when
-        // the page is pulled down past its top: swiping down from the top
-        // moves the title and list, never the cover's top edge.
+        // The cover does not answer a pull-down at the top at all: it is
+        // counter-translated by the pull, so it stays exactly where it is
+        // (no zoom or grow) while the title and list move over the wash.
         Box(
             Modifier
-                .pinnedToTop(band)
+                .graphicsLayer { translationY = -(band?.pull ?: 0f) }
                 .fillMaxWidth()
                 .height(headerHeight)
                 .clipToBounds()
@@ -474,19 +473,21 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         // Mochy's header gradient, so the cover's top edge never shows
         // against the page behind it.
         Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(
-                    0.0f to Color.Black.copy(alpha = 0.25f),
-                    0.2f to Color.Transparent,
+            Modifier.matchParentSize()
+                .graphicsLayer { translationY = -(band?.pull ?: 0f) }
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = 0.25f),
+                        0.2f to Color.Transparent,
+                    ),
                 ),
-            ),
         )
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
+                .padding(bottom = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -920,7 +921,7 @@ public fun CollectionScreen(
                                     }),
                                     searching = searching,
                                     onSearch = { if (searching) search.close() else search.openFilter() },
-                                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
                                 )
                                 if (c != null && isLikedPage && signedIn) {
                                     PillSegmented(
