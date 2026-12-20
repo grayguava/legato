@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -485,9 +486,9 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
+                .offset(y = 16.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 14.dp),
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
