@@ -3,6 +3,7 @@ package com.grayguava.legato.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grayguava.legato.library.MusicRepository
+import com.grayguava.legato.library.toApiTrack
 import com.grayguava.sourcegato.api.browse.SearchFilter
 import com.grayguava.sourcegato.api.browse.SearchResult
 import com.grayguava.legato.base.model.durationMillis
@@ -159,6 +160,12 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
                 if (q.isEmpty()) _live.value = emptyList()
                 return@collectLatest
             }
+            // A pasted YouTube watch link is the song itself: show that one
+            // track, resolved by id, rather than searching its title.
+            youtubeSong(q)?.let { song ->
+                _live.value = listOf(SearchResult.TrackRow("youtube", song.toApiTrack()))
+                return@collectLatest
+            }
             // A pasted shared link resolves to the song it names; the query
             // becomes that song's title and artist and the search runs on it.
             resolvedQueryFor(q)?.let { text ->
@@ -189,9 +196,30 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
     public fun submit(value: String) {
         val q = value.trim()
         if (q.isEmpty()) return
+        // A pasted YouTube link plays the song it names: resolved by video
+        // id to that one track, with no search in between.
+        if (youtubeVideoId(q) != null) {
+            _query.value = q
+            viewModelScope.launch {
+                val song = youtubeSong(q)
+                if (song != null) {
+                    val text = resolvedLinkText(song.title, song.artist)
+                    _submitted.value = text
+                    AppSettings.addRecentSearch(text)
+                    val rows = listOf(SearchResult.TrackRow("youtube", song.toApiTrack()))
+                    _results.value = UiState.Success(rows)
+                    warmTopResult(rows)
+                } else {
+                    _submitted.value = q
+                    AppSettings.addRecentSearch(q)
+                    run()
+                }
+            }
+            return
+        }
         // A pasted shared link searches for the song it names, as a shared
         // intent does; an unresolvable one falls through to a literal search.
-        if (Youtube.musicLinks.linkIn(q) == q || youtubeVideoId(q) != null) {
+        if (Youtube.musicLinks.linkIn(q) == q) {
             _query.value = q
             viewModelScope.launch {
                 val text = resolvedQueryFor(q)
@@ -225,11 +253,13 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
             val named = resolveLink(link)
             if (named != null) return resolvedLinkText(named.title, named.artist)
         }
-        youtubeVideoId(q)?.let { id ->
-            runCatching { MusicRepository.watchQueue(id).firstOrNull { it.videoId == id } }
-                .getOrNull()?.let { song -> return resolvedLinkText(song.title, song.artist) }
-        }
         return null
+    }
+
+    /** The exact song a pasted YouTube watch link names, by video id. */
+    private suspend fun youtubeSong(q: String): com.grayguava.legato.base.model.Song? {
+        val id = youtubeVideoId(q) ?: return null
+        return runCatching { MusicRepository.watchQueue(id).firstOrNull { it.videoId == id } }.getOrNull()
     }
 
     private suspend fun resolveLink(link: String): com.grayguava.sourcegato.api.links.ResolvedLink? {

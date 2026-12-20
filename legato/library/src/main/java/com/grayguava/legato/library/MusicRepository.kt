@@ -84,7 +84,7 @@ public fun Track.toSong(): Song = Song(
 )
 
 /** A Legato song as the track the browse provider asks about. */
-internal fun Song.toApiTrack(): Track = Track(
+public fun Song.toApiTrack(): Track = Track(
     sourceId = "youtube",
     nativeId = videoId,
     title = title,
