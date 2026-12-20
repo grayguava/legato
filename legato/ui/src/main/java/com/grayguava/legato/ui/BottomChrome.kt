@@ -124,8 +124,8 @@ private const val BAND_SHARE = 0.75f
 // obsidian frost under cool hairline, white translucent highlight pill.
 private val CHROME_BASE = Color(0xFF101114)
 private val CHROME_OUTLINE = Color(0xFF2C2F3A).copy(alpha = 0.58f)
-private const val CHROME_FROST_ALPHA = 0.86f
-private const val CHROME_FALLBACK_ALPHA = 0.94f
+private const val CHROME_FROST_ALPHA = 0.76f
+private const val CHROME_FALLBACK_ALPHA = 0.84f
 private val CHROME_HIGHLIGHT = Color.White.copy(alpha = 0.12f)
 private const val UNLIT_ALPHA = 0.70f
 private val NAV_LEAD = spring<Float>(dampingRatio = 0.86f, stiffness = 760f)
@@ -308,7 +308,9 @@ private fun MinimizeChrome(c: ChromeContent, inline: Boolean, progress: () -> Fl
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = CHROME_SIDE)) {
         val width = maxWidth
         val band = Band.of(width)
-        val fullDock = band.width - CHROME_TAB_HEIGHT - SEARCH_GAP
+        // The pill only holds the tab slots: two tabs at 64dp each plus the
+        // dock insets. The mini player keeps the full band width above it.
+        val fullDock = CHROME_TAB_HEIGHT * c.tabs.size + DOCK_INSET * 2
         val openHeight = if (c.mini != null) CHROME_MINI_HEIGHT + CARD_GAP + CHROME_TAB_HEIGHT else CHROME_TAB_HEIGHT
         Box(Modifier.fillMaxWidth().chromeHeight(progress, openHeight, MINI_ROW)) {
             val row = { t: Float -> lerp(CHROME_TAB_HEIGHT, MINI_ROW, t) }
@@ -492,7 +494,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "orbScale")
-    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, spring(stiffness = 500f), label = "orbFill")
+    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else CHROME_HIGHLIGHT, spring(stiffness = 500f), label = "orbFill")
     val ink = dockInk()
     val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = UNLIT_ALPHA), label = "orbFg")
     Box(
