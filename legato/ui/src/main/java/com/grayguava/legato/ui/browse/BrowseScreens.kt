@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -410,44 +411,83 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
     return listOfNotNull(kind, count, length).joinToString(" · ")
 }
 
-/** Shared artwork, typography and spacing for YouTube and local playlists. */
+/**
+ * Shared playlist/album heading in the artist-page style: the cover runs
+ * full-width from the very top (a square cropped to the top half of the
+ * screen), with the title and meta seated on its lower fade. [cover]
+ * replaces the artwork inside the same square (collages, Liked cover).
+ */
 @Composable
 internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?, songs: List<com.grayguava.legato.base.model.Song>,
     isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null) {
-    val coverSize = Modifier.fillMaxWidth(0.76f).aspectRatio(1f)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (cover == null) Artwork(
-            thumbnail.artworkAt(HEADER_ART_PX),
-            coverSize.shadow(24.dp, MaterialTheme.shapes.small),
-            shape = MaterialTheme.shapes.small,
-            placeholder = Icons.Filled.Album,
-        )
-        else Box(coverSize.shadow(24.dp, MaterialTheme.shapes.small)) { cover() }
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp),
-        )
-        // Who it's by, then what it is: "Playlist · 146 Tracks · 9h 48m".
-        if (subtitle.isNotBlank()) {
-            com.grayguava.legato.ui.components.SubtitleLine(
-                subtitle,
-                explicit = isAlbum && songs.any { it.isExplicit == true },
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
+    val background = MaterialTheme.colorScheme.background
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Square cover cropped from the top: half the screen's width tall.
+        val coverHeight = maxWidth / 2f
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(coverHeight)
+                .clipToBounds()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
+            if (cover == null) {
+                Artwork(
+                    thumbnail.artworkAt(HEADER_ART_PX),
+                    Modifier.fillMaxSize(),
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    placeholder = Icons.Filled.Album,
+                )
+            } else {
+                Box(Modifier.fillMaxSize()) { cover() }
+            }
+            // A wash of the page colour at the foot, so the title that sits
+            // on the fade reads whatever the cover's colours are.
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(0.55f to Color.Transparent, 1f to background.copy(alpha = 0.55f)),
+                ),
             )
         }
-        Text(
-            listMeta(if (isAlbum) "Album" else "Playlist", songs),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(top = coverHeight * 0.45f, start = 24.dp, end = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            // Who it's by, then what it is: "Playlist · 146 Tracks · 9h 48m".
+            if (subtitle.isNotBlank()) {
+                com.grayguava.legato.ui.components.SubtitleLine(
+                    subtitle,
+                    explicit = isAlbum && songs.any { it.isExplicit == true },
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            Text(
+                listMeta(if (isAlbum) "Album" else "Playlist", songs),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
     }
 }
 

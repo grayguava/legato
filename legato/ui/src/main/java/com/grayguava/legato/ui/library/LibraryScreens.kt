@@ -172,7 +172,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                     HeaderBackdrop(list.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("On this phone", "Local files", null, list, cover = {
-                            PlaylistCover("On this phone", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
+                            PlaylistCover("On this phone", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
                         ListPlayRow(
                             enabled = granted && shown.isNotEmpty(), saved = false,
@@ -269,7 +269,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     HeaderBackdrop(list.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("Cached songs", "On this phone", null, list, cover = {
-                            PlaylistCover("Cached songs", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
+                            PlaylistCover("Cached songs", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
                         ListPlayRow(
                             enabled = shown.isNotEmpty(), saved = false,
@@ -419,7 +419,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                         HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
                         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
-                                PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), MaterialTheme.shapes.large)
+                                PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                             })
                             ListPlayRow(
                                 enabled = shown.isNotEmpty(), saved = false,
