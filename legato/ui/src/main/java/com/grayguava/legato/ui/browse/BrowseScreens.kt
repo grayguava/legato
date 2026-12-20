@@ -413,7 +413,7 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
 
 /**
  * Shared playlist/album heading, Mochy-style: the cover runs from the very
- * top of the screen at 55% of its height, and the title and meta sit
+ * top of the screen at 47% of its height, and the title and meta sit
  * centred at its foot over the fade into the page tint. [cover] replaces
  * the artwork inside the same area (collages, Liked cover).
  *
@@ -425,7 +425,7 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
 internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?, songs: List<com.grayguava.legato.base.model.Song>,
     isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null,
     band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null) {
-    val headerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
+    val headerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp
     Box(
         Modifier
             .fillMaxWidth()
