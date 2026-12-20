@@ -423,8 +423,12 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
  */
 @Composable
 internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?, songs: List<com.grayguava.legato.base.model.Song>,
-    isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null) {
-    val background = MaterialTheme.colorScheme.background
+    isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null, tint: Color = MaterialTheme.colorScheme.background) {
+    // Fade target is the page's cover tint (the same colour the page wash
+    // behind this header uses, from rememberCoverTint), so image, fade and
+    // page read as one continuous surface like Mochy's extracted-colour
+    // gradient instead of a band ending on plain background.
+    val background = tint
     val headerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
     Box(
         Modifier
@@ -443,7 +447,8 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
             Box(Modifier.fillMaxSize()) { cover() }
         }
         // Mochy's header gradient: a touch of shade at the very top for the
-        // system bars, clear through the middle, then into the tinted page.
+        // system bars, clear through the middle, then into the cover tint
+        // the page wash behind this header already uses.
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
@@ -453,6 +458,13 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                     0.85f to background.copy(alpha = 0.7f),
                     1.0f to background,
                 ),
+            ),
+        )
+        // Extra foot wash so the title band reads solid over bright covers,
+        // matching Mochy's stronger lower fade.
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(0.62f to Color.Transparent, 1.0f to background.copy(alpha = 0.45f)),
             ),
         )
         Column(
@@ -829,7 +841,7 @@ public fun CollectionScreen(
                                     Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
                                 } else {
                                     PlaylistHeading(
-                                        c.title, c.subtitle, art, c.songs, isAlbum,
+                                        c.title, c.subtitle, art, c.songs, isAlbum, tint = tint,
                                         cover = if (isLikedPage) {
                                             { LikedCover() }
                                         } else {
