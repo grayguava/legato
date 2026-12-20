@@ -922,9 +922,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     LazyColumn(state = listState, contentPadding = contentPadding,
         modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
         item(key = "header") {
-            Box {
-                com.grayguava.legato.ui.browse.HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
-                Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars), horizontalAlignment = Alignment.CenterHorizontally) {
                     com.grayguava.legato.ui.browse.PlaylistHeading(playlist.name,
                         if (playlist.synced) "YouTube Music" else "On this phone",
                         null, songs, cover = {
@@ -968,13 +966,12 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         }),
                         searching = searching,
                         onSearch = { if (searching) search.close() else search.openFilter() },
-                        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp))
+                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp))
                     // The same row of tools as a YouTube Music playlist's page.
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))
                     if (status != null) status()
                     // Searching opens under the controls, on the page itself.
-                    com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                }
+                    com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
             }
         }
         if (songs.isEmpty()) {

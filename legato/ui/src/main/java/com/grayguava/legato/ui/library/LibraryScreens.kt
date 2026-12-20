@@ -168,9 +168,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
             LazyColumn(state = listState, contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
-                    Box {
-                    HeaderBackdrop(list.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
-                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("On this phone", "Local files", null, list, cover = {
                             PlaylistCover("On this phone", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
@@ -182,10 +180,9 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
                         )
-                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                    }
+                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
                 }
                 when {
@@ -265,9 +262,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
             LazyColumn(state = listState, contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
-                    Box {
-                    HeaderBackdrop(list.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
-                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("Cached songs", "On this phone", null, list, cover = {
                             PlaylistCover("Cached songs", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
@@ -279,10 +274,9 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
                         )
-                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                    }
+                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
                 }
                 if (list.isEmpty()) {
@@ -415,9 +409,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
             LazyColumn(state = listState, contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
-                    Box {
-                        HeaderBackdrop(songs.firstOrNull()?.thumbnailUrl.artworkAt(HEADER_ART_PX), Modifier.matchParentSize().pinnedToTop(band), into = tint)
-                        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 78.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars), horizontalAlignment = Alignment.CenterHorizontally) {
                             PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
                                 PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                             })
@@ -429,11 +421,10 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                                 onSave = null,
                                 searching = searching,
                                 onSearch = { if (searching) search.close() else search.openFilter() },
-                                modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
                             )
-                            com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                            com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                         }
-                    }
                 }
                 if (songs.isEmpty()) {
                     item {
