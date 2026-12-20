@@ -329,14 +329,16 @@ private fun MinimizeChrome(c: ChromeContent, inline: Boolean, progress: () -> Fl
                     h = { t -> lerp(CHROME_MINI_HEIGHT, MINI_ROW, t) },
                 ),
             )
-            // The dock, contracting to the left into a circle.
+            // The dock, contracting to the left into a circle. Open it sits
+            // centred with Search; folded it lands on the band's left edge
+            // (the old minimized placement), Search on the right edge.
             DockPill(
                 c, fullDock, inline, progress, anchor = MINI_ROW / 2,
-                Modifier.placed(progress, x = { groupLeft }, bottom = { 0.dp }, w = { t -> lerp(fullDock, MINI_ROW, t) }, h = row),
+                Modifier.placed(progress, x = { t -> lerp(groupLeft, band.left, t) }, bottom = { 0.dp }, w = { t -> lerp(fullDock, MINI_ROW, t) }, h = row),
             )
             SearchOrb(
                 c.searchSelected,
-                Modifier.placed(progress, x = { t -> groupLeft + lerp(fullDock + SEARCH_GAP, band.width - row(t), t) }, bottom = { 0.dp }, w = row, h = row),
+                Modifier.placed(progress, x = { t -> lerp(groupLeft + fullDock + SEARCH_GAP, band.left + band.width - row(t), t) }, bottom = { 0.dp }, w = row, h = row),
             ) {
                 c.onSearch()
             }
