@@ -111,14 +111,14 @@ internal val LENS_SHAPE = RoundedCornerShape(50)
 internal val DOCK_INSET = 8.dp
 
 /** The chrome's own side padding, so the band can be centred on the screen. */
-private val CHROME_SIDE = 24.dp
+private val CHROME_SIDE = 12.dp
 
 /**
  * How much of the screen's width the dock and the now-playing card take.
  * Both sit in a band of this share of the width, centred, and the rest of
  * the width is left to the page.
  */
-private const val BAND_SHARE = 1f
+private const val BAND_SHARE = 0.75f
 
 // Krypton Player's floating capsule dock values (Mochy-calibrated): matte
 // obsidian frost under cool hairline, white translucent highlight pill.
