@@ -81,7 +81,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import com.grayguava.legato.ui.icons.SfIcons
-import com.grayguava.legato.ui.theme.InterText
+import com.grayguava.legato.ui.theme.Inter
 
 private const val MAX_DB = 12f
 /** The graph's frequency span, on a log axis. */
@@ -285,7 +285,7 @@ private fun ResponseGraph(eq: EqualizerSettings, shown: List<Float>, onBand: (In
         listOf(30.0 to "30", 100.0 to "100", 300.0 to "300", 1_000.0 to "1k", 3_000.0 to "3k", 10_000.0 to "10k").forEach { (hz, text) ->
             val x = xOf(hz, w)
             drawLine(grid, Offset(x, 0f), Offset(x, h), 1.dp.toPx())
-            val laid = measurer.measure(text, androidx.compose.ui.text.TextStyle(fontFamily = InterText, fontSize = 10.sp, color = label))
+            val laid = measurer.measure(text, androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = 10.sp, color = label))
             drawText(laid, topLeft = Offset(x + 3.dp.toPx(), h - laid.size.height))
         }
         // The curve, and the glow from it down to the 0 dB line.

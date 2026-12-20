@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.settings.SEED_COLOR
 import com.materialkolor.PaletteStyle
@@ -151,41 +152,42 @@ public fun ColorScheme.animated(): ColorScheme {
 
 private val baseType = Typography()
 
-private fun TextStyle.scaled(weight: FontWeight? = null, spacing: Float? = null, family: FontFamily? = null) =
-    copy(fontFamily = family ?: fontFamily, fontWeight = weight ?: fontWeight, letterSpacing = spacing?.sp ?: letterSpacing)
-
 /*
- * The styles as SF Pro would set them: the display, headline and title styles
- * in the Display cut, everything smaller in the plain cut. The letter
- * spacing of the small styles is SF Pro Text's — Apple sets text under
- * 20 pt looser than its display faces, so the small styles open up — while
- * the large styles keep the tighter spacing SF Pro Display is drawn with.
+ * Mochy's stock Inter treatment: one bundled family, SemiBold and -0.05em
+ * tracking across the Material roles. Explicit fontWeight values at
+ * individual call sites still select heavier or lighter faces from the same
+ * family; there is no user font choice.
  */
+private fun mochyStyle(base: TextStyle): TextStyle = base.copy(
+    fontFamily = Inter,
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = (-0.05).em,
+)
 public val AppTypography: Typography = Typography(
-    displayLarge = baseType.displayLarge.scaled(FontWeight.Bold, -1.2f, InterDisplay),
-    displayMedium = baseType.displayMedium.scaled(FontWeight.Bold, -1f, InterDisplay),
-    displaySmall = baseType.displaySmall.scaled(FontWeight.Bold, -0.6f, InterDisplay),
-    headlineLarge = baseType.headlineLarge.scaled(FontWeight.Bold, -0.4f, InterDisplay),
-    headlineMedium = baseType.headlineMedium.scaled(FontWeight.SemiBold, -0.3f, InterDisplay),
-    headlineSmall = baseType.headlineSmall.scaled(FontWeight.SemiBold, -0.2f, InterDisplay),
-    titleLarge = baseType.titleLarge.scaled(FontWeight.SemiBold, -0.1f, InterDisplay),
-    titleMedium = baseType.titleMedium.scaled(FontWeight.Medium, 0.1f, InterText),
-    titleSmall = baseType.titleSmall.scaled(FontWeight.Medium, 0.2f, InterText),
-    bodyLarge = baseType.bodyLarge.scaled(spacing = 0.1f, family = InterText),
-    bodyMedium = baseType.bodyMedium.scaled(spacing = 0.2f, family = InterText),
-    bodySmall = baseType.bodySmall.scaled(spacing = 0.3f, family = InterText),
-    labelLarge = baseType.labelLarge.scaled(FontWeight.Medium, 0.2f, InterText),
-    labelMedium = baseType.labelMedium.scaled(FontWeight.Medium, 0.3f, InterText),
-    labelSmall = baseType.labelSmall.scaled(FontWeight.Medium, 0.4f, InterText),
+    displayLarge = mochyStyle(baseType.displayLarge),
+    displayMedium = mochyStyle(baseType.displayMedium),
+    displaySmall = mochyStyle(baseType.displaySmall),
+    headlineLarge = mochyStyle(baseType.headlineLarge),
+    headlineMedium = mochyStyle(baseType.headlineMedium),
+    headlineSmall = mochyStyle(baseType.headlineSmall),
+    titleLarge = mochyStyle(baseType.titleLarge),
+    titleMedium = mochyStyle(baseType.titleMedium),
+    titleSmall = mochyStyle(baseType.titleSmall),
+    bodyLarge = mochyStyle(baseType.bodyLarge),
+    bodyMedium = mochyStyle(baseType.bodyMedium),
+    bodySmall = mochyStyle(baseType.bodySmall),
+    labelLarge = mochyStyle(baseType.labelLarge),
+    labelMedium = mochyStyle(baseType.labelMedium),
+    labelSmall = mochyStyle(baseType.labelSmall),
 )
 
 /** Large, heavy lyric lines, read at a glance from arm's length. */
 public val LyricsTextStyle: TextStyle = TextStyle(
-    fontFamily = InterDisplay,
+    fontFamily = Inter,
     fontSize = 34.sp,
     lineHeight = 41.sp,
-    fontWeight = FontWeight.ExtraBold,
-    letterSpacing = (-0.6).sp,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = (-0.05).em,
 )
 
 public val AppShapes: Shapes = Shapes(

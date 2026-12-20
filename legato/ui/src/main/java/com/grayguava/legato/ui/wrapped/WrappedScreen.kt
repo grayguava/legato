@@ -81,8 +81,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import com.grayguava.legato.ui.theme.Inter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -571,7 +571,7 @@ private fun DrawScope.drawArt(art: Art, look: Look, grow: Float, t: Float, path:
 
 private fun display(size: TextUnit, color: Color) = TextStyle(
     color = color,
-    fontFamily = FontFamily.Serif,
+    fontFamily = Inter,
     fontWeight = FontWeight.Normal,
     fontSize = size,
     lineHeight = size * 1.02f,

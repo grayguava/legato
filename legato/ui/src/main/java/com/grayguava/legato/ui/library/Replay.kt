@@ -84,7 +84,7 @@ import com.grayguava.legato.ui.components.Artwork
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
-import com.grayguava.legato.ui.theme.InterDisplay
+import com.grayguava.legato.ui.theme.Inter
 
 /** Which stretch of listening Replay covers: this calendar week, month or year, or all of it. */
 internal enum class ReplayRange(val label: String, val word: String, val opening: String) {
@@ -199,9 +199,9 @@ private fun ExperienceCard(face: CardFace, index: Int, name: String, since: Stri
             Icon(painterResource(R.drawable.ic_launcher_monochrome), null, Modifier.size(40.dp).offset(x = 8.dp), tint = Color.White)
         }
         Spacer(Modifier.weight(1f))
-        Text(face.value, color = Color.White, style = TextStyle(fontFamily = InterDisplay,
+        Text(face.value, color = Color.White, style = TextStyle(fontFamily = Inter,
             fontSize = if (face.value.length > 14) 26.sp else 34.sp,
-            fontWeight = FontWeight.ExtraBold, lineHeight = 32.sp, shadow = lift), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            fontWeight = FontWeight.Bold, lineHeight = 32.sp, shadow = lift), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(face.label, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.Bottom) {
