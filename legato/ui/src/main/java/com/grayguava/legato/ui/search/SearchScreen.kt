@@ -3,6 +3,7 @@ package com.grayguava.legato.ui.search
 import com.grayguava.legato.library.toSong
 import com.grayguava.legato.ui.label
 import com.grayguava.legato.ui.components.menuClickable
+import com.grayguava.legato.ui.icons.SfIcons
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -96,7 +97,6 @@ import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.MessageState
 import com.grayguava.legato.ui.components.SongListItem
 import com.grayguava.legato.ui.components.SongRowPlaceholder
-import com.grayguava.legato.ui.components.glass
 
 /** Asks the search page to put the cursor in its bar: the search button tapped while it's open. */
 public object SearchFocus {
@@ -151,29 +151,24 @@ public fun SearchScreen(
         TextField(
             value = query,
             onValueChange = vm::onQueryChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .glass(androidx.compose.foundation.shape.CircleShape)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
+                .height(50.dp)
                 .focusRequester(field)
                 .onFocusChanged { focused = it.isFocused },
             singleLine = true,
-            shape = CircleShape,
+            shape = RoundedCornerShape(10.dp),
             placeholder = { Text(source.placeholder) },
-            leadingIcon = {
-                IconButton(
-                    onClick = { field.requestFocus(); keyboard?.show() },
-                    modifier = Modifier.size(48.dp),
-                ) { Icon(Icons.Filled.Search, "Search", Modifier.size(24.dp)) }
-            },
+            leadingIcon = { Icon(SfIcons.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    IconButton(onClick = { vm.onQueryChange("") }) { Icon(Icons.Filled.Close, "Clear") }
+                    IconButton(onClick = { vm.onQueryChange("") }) { Icon(SfIcons.Close, "Clear") }
                 }
             },
             colors = TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { submit(query) }),
