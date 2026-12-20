@@ -34,10 +34,11 @@ as `UpdateError.SIGNATURE`. That is the expected outcome, not a bug.
 - `LEGATO_KEY_ALIAS`
 - `LEGATO_KEY_PASSWORD`
 
-With none of them, a release build falls back to the debug key. It installs, but
-it can neither update a published release nor be updated by one. CI decodes the
-key from repository secrets in `.github/scripts/release/sign-env.sh`; the key
-itself is not in the tree.
+With none of them, a local release build falls back to the debug key. It
+installs, but it can neither update a published release nor be updated by one.
+CI never gets that far: `.github/scripts/release/sign-env.sh` requires all
+four secrets and fails the build without them, so a published apk is never
+debug-signed. The key itself is not in the tree.
 
 The release build shrinks unused code and resources and renames nothing, because
 stream resolution reaches NewPipe, Rhino and Ktor by reflection. See
@@ -52,8 +53,14 @@ or by hand from the Actions tab.
    already exists.
 2. **Test** runs `./gradlew testDebugUnitTest`.
 3. **Release** decodes the key, builds `:legato:app:assembleRelease`, verifies
-   the signatures, and collects the assets.
+   the signatures and the asset checksums, and collects the assets.
 4. It creates a **draft** release with the apks attached.
+
+When a person publishes the draft, `.github/workflows/discord-release.yml`
+announces it on Discord. It triggers on the release being published, not on
+the draft being created, so the post never precedes the draft going live.
+The announcement posts the release notes with the Internal and Docs sections
+(and any section that only says nothing) stripped out.
 
 Nothing rewrites the README on publish. Its badges point at the releases pages,
 and shieldcn reads the latest version and the download count from GitHub itself.
@@ -77,12 +84,13 @@ beats clever — "stacked stones for Chill, a bolt for Energize" says more than
 Write each line the way you would say it out loud: what changed on screen,
 not the class that changed. The commit and the diff hold the detail.
 
-The template carries only sections the app renders (Highlights, Features,
-Fixes, Improvements). Internal, Docs and Security are hidden by the notes
-parser (`base/update/ReleaseNotes.kt`), so machinery changes — dependency
-bumps, refactors, migrations — are recorded in the commit history instead of
-the notes. If one ever needs a user-facing line, it goes under whichever
-rendered heading fits.
+The template also carries Internal, Docs and Security sections, for the
+GitHub release page. The in-app notes parser (`base/update/ReleaseNotes.kt`)
+hides Internal, Docs and Security, and the Discord announcement skips
+Internal and Docs, so machinery changes — dependency bumps, refactors,
+migrations — are recorded under Internal for the release page without
+reaching phones. If one ever needs a user-facing line, it goes under
+whichever rendered heading fits.
 
 ## Assets
 
