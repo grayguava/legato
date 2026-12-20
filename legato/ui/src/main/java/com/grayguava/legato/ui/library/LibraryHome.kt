@@ -159,8 +159,6 @@ public class LibraryNav(
     public val playlist: (String) -> Unit,
     public val browse: (String) -> Unit,
     public val wrapped: () -> Unit = {},
-    /** Every playlist, from Show all. */
-    public val allPlaylists: () -> Unit = {},
     /** An album or playlist downloaded as a whole, by its id. */
     public val downloaded: (String) -> Unit = {},
 )
@@ -294,14 +292,13 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
     )
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val rows = rememberPlaylistRows(nav)
-    // The pinned ones, then the most played, past the account's own Liked Music:
-    // the pink thumb card is the one Liked entry, here and in See all alike.
+    // Every playlist sits on this page: pinned first, then the rest by
+    // most-played order, past the account's own Liked Music (its pink card).
     val others = remember(rows) { rows.withoutLiked() }
     val top = remember(others, libraryUi.pinnedPlaylists) {
         val pinned = others.filter { it.pin in libraryUi.pinnedPlaylists }
-        (pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }).take(5)
+        pinned + others.filter { it !in pinned }.sortedByDescending { it.plays }
     }
-    val showAll = others.size > 5
     // The top playlists, as cards under the collections.
 
     val page: @Composable () -> Unit = { LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -402,29 +399,15 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                         LikedCover(Modifier.fillMaxSize())
                     }
                     top.forEach { row -> PlaylistListRow(row) }
-                    if (showAll) {
-                        PlaylistRowShell("All playlists", "${others.size} playlists", { nav.allPlaylists() }, null) {
-                            Box(
-                                Modifier.fillMaxSize().background(
-                                    Brush.linearGradient(listOf(Color(0xFF76767E), Color(0xFF35353A))),
-                                ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(SfIcons.ChevronForward, null, Modifier.size(24.dp), tint = Color.White)
-                            }
-                        }
-                    }
                 }
             } else {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // New and Liked lead the grid at card size, like every other
-                // card; then five playlists, three to a row, and past five
-                // the sixth card is the way to all of them.
+                // card; then every playlist, three to a row.
                 val cards: List<@Composable () -> Unit> = buildList {
                     add { NewPlaylistCard(signedIn) { naming = true } }
                     add { LikedCard(liked.size, nav.liked) }
                     top.forEach { row -> add { PlaylistCard(row) } }
-                    if (showAll) add { SeeAllPlaylistsCard { nav.allPlaylists() } }
                 }
                 cards.chunked(3).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -446,138 +429,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing && pulled, onRefresh = { pulled = true; refresh() }, modifier = Modifier.fillMaxSize()) { page() }
     } else {
         page()
-    }
-}
-
-/** The orders "Show all" can put playlists in. Pinned ones stay first in each. */
-private enum class PlaylistOrder(val label: String) {
-    LIBRARY("Where they're from"), PLAYED("Most played"), NEWEST("Newest first"), NAME("A to Z"), SONGS("Most songs");
-
-    fun sort(rows: List<LibraryPlaylistRow>): List<LibraryPlaylistRow> = when (this) {
-        LIBRARY -> rows
-        PLAYED -> rows.sortedByDescending { it.plays }
-        NEWEST -> rows.sortedByDescending { it.local?.createdAt ?: 0L }
-        NAME -> rows.sortedBy { it.title.lowercase() }
-        SONGS -> rows.sortedByDescending { it.local?.songs?.size ?: -1 }
-    }
-}
-
-/** Every playlist, three to a row (or as rows, if listed), from "See all" on Library. */
-@Composable
-public fun AllPlaylistsScreen(contentPadding: PaddingValues, nav: LibraryNav, onBack: () -> Unit) {
-    val pinned = AppSettings.ui.collectAsState().value.pinnedPlaylists
-    var order by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PlaylistOrder.LIBRARY) }
-    var sorting by remember { mutableStateOf(false) }
-    val view = LocalView.current
-    val sortAnchor = remember { MenuAnchor() }
-    val rows = rememberPlaylistRows(nav)
-    val library by AppSettings.library.collectAsState()
-    val asList = library.playlistsAsList
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val shown = remember(rows, order, pinned) {
-        val pool = rows.withoutLiked()
-        val top = pool.filter { it.pin in pinned }
-        top + order.sort(pool.filter { it !in top })
-    }
-    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-    // Behind it all, the cover of the first playlist in view, blurred across the top and running
-    // down into its colour; as the page scrolls, both follow the playlists on screen.
-    val byKey = remember(shown) { shown.associateBy { it.key } }
-    val coverUrl by remember(byKey, asList) {
-        androidx.compose.runtime.derivedStateOf {
-            val visibleKeys = if (asList) {
-                listState.layoutInfo.visibleItemsInfo.map { it.key }
-            } else {
-                gridState.layoutInfo.visibleItemsInfo.map { it.key }
-            }
-            visibleKeys.firstNotNullOfOrNull { key ->
-                byKey[key]?.let { it.url ?: it.local?.songs?.firstOrNull()?.thumbnailUrl }
-            }?.artworkAt(CARD_ART_PX)
-        }
-    }
-    val seed = com.grayguava.legato.ui.theme.rememberArtworkSeed(coverUrl)
-    val background = MaterialTheme.colorScheme.background
-    val accent by androidx.compose.animation.animateColorAsState(
-        seed?.let { androidx.compose.ui.graphics.lerp(background, it, 0.24f) } ?: background,
-        androidx.compose.animation.core.tween(800), label = "playlistsAccent",
-    )
-    // Looking through the playlists: the orders, the one in use ticked.
-    AnchoredMenu(sorting, sortAnchor, onClosed = { sorting = false }) { close ->
-        PlaylistOrder.entries.map { o ->
-            MenuItem.Choice(
-                icon = Icons.AutoMirrored.Filled.Sort,
-                label = o.label,
-                selected = o == order,
-                onPick = { close(); order = o },
-            )
-        }
-    }
-    // Sorting and the account in one glass pill, as on Library.
-    val headerActions: @Composable () -> Unit = {
-        Row(
-            Modifier.height(54.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.menuAnchor(sortAnchor, view)) {
-                IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort playlists") }
-            }
-            com.grayguava.legato.ui.components.AccountButton(nav.settings, plain = true)
-        }
-    }
-    com.grayguava.legato.ui.components.GlassBackground(
-        background = {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to accent, 0.6f to accent,
-                1f to androidx.compose.ui.graphics.lerp(background, accent, 0.45f))))
-            coverUrl?.let { CoverWash(it, accent, Modifier.fillMaxWidth().height(440.dp)) }
-        },
-    ) {
-    if (asList) {
-        androidx.compose.foundation.lazy.LazyColumn(
-            state = listState,
-            contentPadding = contentPadding,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        ) {
-            item(key = "header") {
-                PageHeader("Playlists", onBack = onBack, actions = headerActions)
-            }
-            items(shown.size, key = { shown[it].key }) { i -> PlaylistListRow(shown[i]) }
-        }
-    } else {
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        state = gridState,
-        // Three cards to a row, one playlist to a card.
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-    ) {
-        item(key = "header", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            PageHeader("Playlists", onBack = onBack, actions = headerActions)
-        }
-        items(shown.size, key = { shown[it].key }) { i -> PlaylistCard(shown[i], Modifier.animateItem()) }
-    }
-    }
-    }
-}
-
-/**
- * A cover blurred and spread wide, fading down into [into]. Before Android 12, which
- * can't blur, a tiny copy of it stretched to fill gives the same soft wash.
- */
-@Composable
-private fun CoverWash(url: String, into: Color, modifier: Modifier) {
-    Box(modifier.clipToBounds()) {
-        val blurs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-        androidx.compose.animation.Crossfade(url, animationSpec = androidx.compose.animation.core.tween(800), label = "coverWash") { u ->
-            Artwork(
-                if (blurs) u else u.artworkAt(24),
-                Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f; alpha = 0.8f }
-                    .then(if (blurs) Modifier.blur(70.dp) else Modifier),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-            )
-        }
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to into.copy(alpha = 0.1f), 0.6f to into.copy(alpha = 0.55f), 1f to into)))
     }
 }
 
@@ -617,29 +468,6 @@ private fun NewPlaylistCard(signedIn: Boolean, onClick: () -> Unit) {
 private fun LikedCard(count: Int, onClick: () -> Unit) {
     LibraryCard("Liked Music", if (count == 0) "Auto playlist" else "Auto playlist · $count songs", onClick) {
         LikedCover()
-    }
-}
-
-/** Every playlist past the ones on Library, as the grid's last card. */
-@Composable
-private fun SeeAllPlaylistsCard(onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().then(Modifier.menuClickable(onClick = onClick, onLongClick = null))) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(CARD_SHAPE)
-                .background(Brush.linearGradient(listOf(Color(0xFF76767E), Color(0xFF35353A)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(SfIcons.ChevronForward, null, Modifier.size(48.dp), tint = Color.White)
-                Text(
-                    "All playlists",
-                    Modifier.padding(top = 10.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
-                )
-            }
-        }
     }
 }
 

@@ -289,7 +289,6 @@ public fun AppRoot(vm: PlayerViewModel) {
         playlist = { id -> nav.navigate("playlist/${Uri.encode(id)}") },
         browse = { id -> nav.openBrowse(id) },
         wrapped = { nav.navigate("wrapped") },
-        allPlaylists = { nav.navigate("playlists") },
     ) }
     // Links opened from outside: a song plays with its radio, anything else opens its page.
     val incoming by Links.incoming.collectAsState()
@@ -538,7 +537,6 @@ public fun AppRoot(vm: PlayerViewModel) {
                     page("login/add") { entry ->
                         LoginScreen(addAccount = true, onDone = { if (nav.currentBackStackEntry == entry) nav.popBackStack() })
                     }
-                    page("playlists") { com.grayguava.legato.ui.library.AllPlaylistsScreen(content, libraryNav, onBack = { nav.popBackStack() }) }
                     page("playlist/{id}", listOf(navArgument("id") { type = NavType.StringType })) { e ->
                         LocalPlaylistScreen(e.arguments?.getString("id").orEmpty(), content, actions, onBack = { nav.popBackStack() })
                     }

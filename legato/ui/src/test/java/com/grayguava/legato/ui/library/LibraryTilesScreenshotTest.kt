@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Library's row of playlist tiles, the page of them all, and the app icon picker, as pictures. */
+/** Library's row of playlist tiles, and the app icon picker, as pictures. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
@@ -54,13 +54,8 @@ class LibraryTilesScreenshotTest {
     @Test fun libraryRow() {
         playlists()
         shoot("library-tiles") { LibraryScreen(PaddingValues(), SongActions(null, false, { _, _, _, _ -> }, {}, {}), nav) }
-        // Six playlists: three on Library, the fourth card takes you to all of them.
-        compose.onNodeWithText("All playlists").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test fun allPlaylists() {
-        playlists()
-        shoot("library-all-playlists") { AllPlaylistsScreen(PaddingValues(), nav, onBack = {}) }
+        // Six playlists: every one sits on Library itself now.
+        compose.onNodeWithText("Ghazals").performScrollTo().assertIsDisplayed()
     }
 
     private fun topWindow(): View? = runCatching {
