@@ -63,7 +63,7 @@ private val MOOD_PAD = 6.dp
 private const val MOOD_ASPECT = 194f / 265f
 
 /** A fifth rounder than a cover's corner, so the moods read as tiles. */
-private val MOOD_SHAPE = RoundedCornerShape(6.3.dp)
+private val MOOD_SHAPE = RoundedCornerShape(5.dp)
 
 /**
  * Home's Find your mood row: the first [MOOD_ROW_SIZE] moods, each a drawn

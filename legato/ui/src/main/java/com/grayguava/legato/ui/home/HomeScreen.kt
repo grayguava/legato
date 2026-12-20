@@ -378,7 +378,7 @@ internal fun arrangeHomeShelves(shelves: List<HomeShelf>): HomeSections {
  * A shelf of cards, or quick picks for a shelf of songs.
  */
 @Composable
-public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, modifier: Modifier = Modifier, songRows: Boolean = true, compact: Boolean = false, cardShape: Shape = MaterialTheme.shapes.medium) {
+public fun HomeShelfView(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit, modifier: Modifier = Modifier, songRows: Boolean = true, compact: Boolean = false, cardShape: Shape = MaterialTheme.shapes.small) {
     Box(modifier) {
         if (songRows && shelf.isQuickPicks()) {
             QuickPicks(shelf, onItemClick, compact = compact)

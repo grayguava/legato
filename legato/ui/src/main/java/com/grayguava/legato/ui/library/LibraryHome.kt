@@ -196,7 +196,7 @@ internal object LibraryPins {
 private const val YT_PLAYLISTS = "library:ytPlaylists"
 
 /** Covers and the icon tiles all sit on this square, matching Home's small shelf corners. */
-private val CARD_SHAPE = RoundedCornerShape(8.dp)
+private val CARD_SHAPE = RoundedCornerShape(5.dp)
 
 /**
  * Every playlist in Library, the pinned ones first in the order they were pinned,

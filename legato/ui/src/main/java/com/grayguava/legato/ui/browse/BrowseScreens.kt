@@ -418,11 +418,11 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (cover == null) Artwork(
             thumbnail.artworkAt(HEADER_ART_PX),
-            coverSize.shadow(24.dp, MaterialTheme.shapes.large),
-            shape = MaterialTheme.shapes.large,
+            coverSize.shadow(24.dp, MaterialTheme.shapes.small),
+            shape = MaterialTheme.shapes.small,
             placeholder = Icons.Filled.Album,
         )
-        else Box(coverSize.shadow(24.dp, MaterialTheme.shapes.large)) { cover() }
+        else Box(coverSize.shadow(24.dp, MaterialTheme.shapes.small)) { cover() }
         Text(
             title,
             style = MaterialTheme.typography.headlineSmall,
@@ -790,7 +790,7 @@ public fun CollectionScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 if (c == null) {
-                                    Placeholder(Modifier.size(260.dp), MaterialTheme.shapes.large)
+                                    Placeholder(Modifier.size(260.dp), MaterialTheme.shapes.small)
                                     Placeholder(Modifier.padding(top = 20.dp).width(200.dp).height(24.dp))
                                     Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
                                 } else {

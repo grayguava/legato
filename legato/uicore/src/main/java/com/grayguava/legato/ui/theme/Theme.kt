@@ -190,7 +190,7 @@ public val LyricsTextStyle: TextStyle = TextStyle(
 
 public val AppShapes: Shapes = Shapes(
     extraSmall = RoundedCornerShape(4.5.dp),
-    small = RoundedCornerShape(5.25.dp),
+    small = RoundedCornerShape(5.dp),
     medium = RoundedCornerShape(8.4.dp),
     large = RoundedCornerShape(12.6.dp),
     extraLarge = RoundedCornerShape(24.dp),
