@@ -423,12 +423,7 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
  */
 @Composable
 internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?, songs: List<com.grayguava.legato.base.model.Song>,
-    isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null, tint: Color = MaterialTheme.colorScheme.background) {
-    // Fade target is the page's cover tint (the same colour the page wash
-    // behind this header uses, from rememberCoverTint), so image, fade and
-    // page read as one continuous surface like Mochy's extracted-colour
-    // gradient instead of a band ending on plain background.
-    val background = tint
+    isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null) {
     val headerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
     Box(
         Modifier
@@ -436,35 +431,48 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
             .height(headerHeight)
             .clipToBounds(),
     ) {
-        if (cover == null) {
-            Artwork(
-                thumbnail.artworkAt(HEADER_ART_PX),
-                Modifier.fillMaxSize(),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-                placeholder = Icons.Filled.Album,
-            )
-        } else {
-            Box(Modifier.fillMaxSize()) { cover() }
+        // The artwork itself fades out over its lower stretch (the artist
+        // hero's PHOTO_FADE), letting the page wash behind show through,
+        // instead of a tint rectangle ending in a visible edge. The mask
+        // wraps only the artwork, so the title over the fade stays solid.
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black,
+                            0.5f to Color.Black,
+                            0.75f to Color.Black.copy(alpha = 0.55f),
+                            0.92f to Color.Black.copy(alpha = 0.18f),
+                            1.0f to Color.Transparent,
+                        ),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
+            if (cover == null) {
+                Artwork(
+                    thumbnail.artworkAt(HEADER_ART_PX),
+                    Modifier.fillMaxSize(),
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    placeholder = Icons.Filled.Album,
+                )
+            } else {
+                Box(Modifier.fillMaxSize()) { cover() }
+            }
         }
-        // Mochy's header gradient: a touch of shade at the very top for the
-        // system bars, clear through the middle, then into the cover tint
-        // the page wash behind this header already uses.
+        // Shade at the very top for the status bar, gone by a fifth down:
+        // Mochy's header gradient, so the cover's top edge never shows
+        // against the page behind it.
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
                     0.0f to Color.Black.copy(alpha = 0.25f),
                     0.2f to Color.Transparent,
-                    0.6f to Color.Transparent,
-                    0.85f to background.copy(alpha = 0.7f),
-                    1.0f to background,
                 ),
-            ),
-        )
-        // Extra foot wash so the title band reads solid over bright covers,
-        // matching Mochy's stronger lower fade.
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(0.62f to Color.Transparent, 1.0f to background.copy(alpha = 0.45f)),
             ),
         )
         Column(
@@ -831,8 +839,9 @@ public fun CollectionScreen(
                 ) {
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                     item(key = "header") {
+                        // No status-bar inset here: the heading cover runs from y=0.
                         Column(
-                            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
+                            Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                                 if (c == null) {
@@ -841,7 +850,7 @@ public fun CollectionScreen(
                                     Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
                                 } else {
                                     PlaylistHeading(
-                                        c.title, c.subtitle, art, c.songs, isAlbum, tint = tint,
+                                        c.title, c.subtitle, art, c.songs, isAlbum,
                                         cover = if (isLikedPage) {
                                             { LikedCover() }
                                         } else {

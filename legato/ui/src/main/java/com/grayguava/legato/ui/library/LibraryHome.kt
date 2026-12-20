@@ -922,10 +922,10 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     LazyColumn(state = listState, contentPadding = contentPadding,
         modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
         item(key = "header") {
-            Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     com.grayguava.legato.ui.browse.PlaylistHeading(playlist.name,
                         if (playlist.synced) "YouTube Music" else "On this phone",
-                        null, songs, tint = tint, cover = {
+                        null, songs, cover = {
                             com.grayguava.legato.ui.components.PlaylistCover(playlist.name, songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
                     val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
