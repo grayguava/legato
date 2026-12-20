@@ -125,13 +125,48 @@ public object LiquidGlass {
 
     /** Unlit tab/orb icon alpha over the obsidian glass. */
     public const val DOCK_UNLIT_ALPHA: Float = 0.70f
+
+    // ---- Smoke (default frosted) look: numbers for the middle layer ----
+    /** Smoke blur radius, in dp. */
+    public const val SMOKE_BLUR: Float = 34f
+
+    /** Smoke film alpha over the theme surface colour. */
+    public const val SMOKE_TINT_ALPHA: Float = 0.62f
+
+    /** Smoke grain strength (0 disables). */
+    public const val SMOKE_NOISE: Float = 0.04f
+
+    /** Smoke saturation lift applied to what's behind. */
+    public const val SMOKE_SATURATION: Float = 1.1f
+
+    // ---- Liquid look fallbacks (Haze/no-backdrop paths) ----
+    /** Liquid film alpha where the backdrop lens is unavailable. */
+    public const val LIQUID_TINT_ALPHA: Float = 0.30f
+
+    /** Liquid blur radius where the backdrop lens is unavailable, in dp. */
+    public const val LIQUID_BLUR: Float = 20f
+
+    /** Liquid saturation lift where the backdrop lens is unavailable. */
+    public const val LIQUID_SATURATION: Float = 2.0f
+
+    /** Hairline edge alpha around every glass surface. */
+    public const val EDGE_ALPHA: Float = 0.10f
+
+    /** Hairline edge width around every glass surface. */
+    public val EDGE_WIDTH: Dp = 0.75.dp
+
+    /** Solid fallback fill when a surface has nothing to blur (Static mode). */
+    public val SOLID_FILL: Color = Color(0xFF1C1C1E)
+
+    /** Menu panel film alpha in Liquid mode (dims so text stays readable). */
+    public const val MENU_FILM_ALPHA: Float = 0.42f
 }
 
 /**
- * The charcoal iOS panels use. The dock and menus keep it for their solid
- * Static fill, where there is no blur to colour them.
+ * The charcoal iOS panels use: the shared solid fill ([LiquidGlass.SOLID_FILL]),
+ * kept under its old name for the dock and menus' Static fills.
  */
-public val iosPanelFill: Color = Color(0xFF1C1C1E)
+public val iosPanelFill: Color = LiquidGlass.SOLID_FILL
 
 /**
  * Glass for floating controls, by the app's glass layer ([GlassMode]):
@@ -157,10 +192,10 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     val mode = glassMode()
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
-    val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = LiquidGlass.EDGE_ALPHA)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val liquid = mode == GlassMode.LIQUID
-    val look = if (liquid) LIQUID_LOOK else SMOKE_LOOK
+    val look = Glass.tokensFor(mode)
     // A caller's own see-through tint wins; otherwise the look colours the glass.
     val colour = if (tint.alpha < 1f) tint else if (liquid) tint else smokeTint(tint, dark)
     if (backdrop != null && liquidGlassOn()) {
@@ -209,7 +244,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
             },
             shadow = { Shadow.Default },
             onDrawSurface = { drawRect(film) },
-        ).border(0.75.dp, edge, shape)
+        ).border(LiquidGlass.EDGE_WIDTH, edge, shape)
     }
     val base = this.clip(shape)
     val filled = if (haze == null || mode == GlassMode.STATIC) {
@@ -225,7 +260,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
             ),
         )
     }
-    return filled.border(0.75.dp, edge, shape)
+    return filled.border(LiquidGlass.EDGE_WIDTH, edge, shape)
 }
 
 /**
@@ -236,15 +271,14 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
  */
 @Composable
 public fun glassHazeStyle(backgroundColor: Color = MaterialTheme.colorScheme.background): HazeStyle {
-    val liquid = liquidGlassOn()
-    val look = if (liquid) LIQUID_LOOK else SMOKE_LOOK
+    val tokens = Glass.tokensFor(glassMode())
     val surface = MaterialTheme.colorScheme.surfaceContainerHigh
-    val film = if (liquid) surface else smokeTint(surface, MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
+    val film = if (liquidGlassOn()) surface else smokeTint(surface, MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
     return HazeStyle(
         backgroundColor = backgroundColor,
-        tint = HazeTint(film.copy(alpha = look.tintAlpha)),
-        blurRadius = if (liquid) LiquidGlass.BLUR.dp else look.blur,
-        noiseFactor = look.noise,
+        tint = HazeTint(film.copy(alpha = tokens.tintAlpha)),
+        blurRadius = tokens.blur,
+        noiseFactor = tokens.noise,
     )
 }
 
@@ -311,23 +345,55 @@ public fun GlassBackground(
     }
 }
 
-/** The numbers behind a glass look. */
-internal data class GlassLook(
+/**
+ * The numbers behind one glass layer: blur radius, film alpha, grain and
+ * saturation lift. Exactly one set is live at a time, chosen by the
+ * Appearance mode — the single place every glass surface (dock, menus,
+ * buttons, panels) resolves its look from, via [Glass.tokensFor].
+ */
+internal data class GlassTokens(
     val blur: Dp,
     val tintAlpha: Float,
     val noise: Float,
     val saturation: Float,
 )
 
-/** The app's glass: dark smoked glass with deep contrast. */
-internal val SMOKE_LOOK = GlassLook(34.dp, 0.62f, 0.04f, 1.1f)
-
 /**
- * Apple's Liquid Glass. The blur stays light, so what's behind reads as
- * itself, bent at the edges, rather than a frosted smear; the saturation
- * lift (the last figure) keeps the colours glowing through the film.
+ * The app's one glass token resolver. [Modifier.glass], [glassHazeStyle],
+ * the top-edge frost, menus and the dock all read their numbers from here,
+ * picked by the Appearance mode in effect:
+ *
+ * - [GlassMode.LIQUID]: the lens figures in [LiquidGlass] (light blur,
+ *   thin film, no grain, strong saturation lift).
+ * - [GlassMode.DEFAULT]: dark smoked glass with deep contrast (heavy blur,
+ *   strong film, a little grain).
+ * - [GlassMode.STATIC]: no blur at all; surfaces are solid fills.
+ *
+ * Tune a layer once here (or in [LiquidGlass]) and every surface in that
+ * layer moves with it.
  */
-internal val LIQUID_LOOK = GlassLook(20.dp, 0.30f, 0f, 2.0f)
+internal object Glass {
+    fun tokensFor(mode: GlassMode): GlassTokens = when (mode) {
+        GlassMode.LIQUID -> GlassTokens(
+            blur = LiquidGlass.BLUR.dp,
+            tintAlpha = LiquidGlass.LIQUID_TINT_ALPHA,
+            noise = 0f,
+            saturation = LiquidGlass.LIQUID_SATURATION,
+        )
+        GlassMode.DEFAULT -> GlassTokens(
+            blur = LiquidGlass.SMOKE_BLUR.dp,
+            tintAlpha = LiquidGlass.SMOKE_TINT_ALPHA,
+            noise = LiquidGlass.SMOKE_NOISE,
+            saturation = LiquidGlass.SMOKE_SATURATION,
+        )
+        GlassMode.STATIC -> GlassTokens(
+            blur = 0.dp,
+            tintAlpha = 1f,
+            noise = 0f,
+            saturation = 1f,
+        )
+    }
+}
 
 /** The colour smoke washes the glass with, from the surface [base]. */
 internal fun smokeTint(base: Color, dark: Boolean): Color =

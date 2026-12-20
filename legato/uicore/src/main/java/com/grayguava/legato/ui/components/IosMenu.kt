@@ -216,7 +216,7 @@ public fun MenuPanelHost(
  */
 @Composable
 public fun Modifier.menuPanel(): Modifier =
-    glass(MenuShape, solid = iosPanelFill, liquidFilm = iosPanelFill.copy(alpha = 0.42f)).clip(MenuShape)
+    glass(MenuShape, solid = LiquidGlass.SOLID_FILL, liquidFilm = LiquidGlass.SOLID_FILL.copy(alpha = LiquidGlass.MENU_FILM_ALPHA)).clip(MenuShape)
 
 /** A hairline between groups, inset from the panel's edges with air either side. */@Composable
 public fun MenuSeparatorLine() {
