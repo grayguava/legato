@@ -180,7 +180,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -214,6 +214,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                         SongListItem(
                             song = song,
                             onClick = { actions.playAll(shown, i, false, "On this phone") },
+                            modifier = Modifier.padding(horizontal = 24.dp),
                             isCurrent = song.videoId == actions.currentVideoId,
                             isPlaying = actions.isPlaying,
                             onPlayNext = { actions.playNext(song) },
@@ -274,7 +275,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -294,6 +295,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     SongListItem(
                         song = song,
                         onClick = { actions.playAll(shown, i, false, "Cached songs") },
+                        modifier = Modifier.padding(horizontal = 24.dp),
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },
@@ -421,7 +423,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                                 onSave = null,
                                 searching = searching,
                                 onSearch = { if (searching) search.close() else search.openFilter() },
-                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
                             )
                             com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                         }
@@ -441,6 +443,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     SongListItem(
                         song = song,
                         onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
+                        modifier = Modifier.padding(horizontal = 24.dp),
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },
