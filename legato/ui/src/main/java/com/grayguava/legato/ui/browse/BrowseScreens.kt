@@ -961,7 +961,7 @@ public fun CollectionScreen(
                             SongListItem(
                                 song = song,
                                 onClick = { pageActions.playAll(shown, i, false, c.title) },
-                                modifier = Modifier.fillMaxWidth(0.9f),
+                                modifier = Modifier.fillMaxWidth(0.95f),
                                 isCurrent = song.videoId == pageActions.currentVideoId,
                                 isPlaying = pageActions.isPlaying,
                                 leading = if (isAlbum) {

@@ -214,7 +214,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                         SongListItem(
                             song = song,
                             onClick = { actions.playAll(shown, i, false, "On this phone") },
-                            modifier = Modifier.fillMaxWidth(0.9f),
+                            modifier = Modifier.fillMaxWidth(0.95f),
                             isCurrent = song.videoId == actions.currentVideoId,
                             isPlaying = actions.isPlaying,
                             onPlayNext = { actions.playNext(song) },
@@ -295,7 +295,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     SongListItem(
                         song = song,
                         onClick = { actions.playAll(shown, i, false, "Cached songs") },
-                        modifier = Modifier.fillMaxWidth(0.9f),
+                        modifier = Modifier.fillMaxWidth(0.95f),
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },
@@ -443,7 +443,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     SongListItem(
                         song = song,
                         onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                        modifier = Modifier.fillMaxWidth(0.9f),
+                        modifier = Modifier.fillMaxWidth(0.95f),
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },

@@ -1002,7 +1002,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             SongListItem(
                 song = song,
                 onClick = { actions.playAll(shown, i, false, playlist.name) },
-                modifier = Modifier.fillMaxWidth(0.9f).animateItem(),
+                modifier = Modifier.fillMaxWidth(0.95f).animateItem(),
                 isCurrent = song.videoId == actions.currentVideoId,
                 isPlaying = actions.isPlaying,
                 onPlayNext = { actions.playNext(song) },
