@@ -158,6 +158,14 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
                 if (q.isEmpty()) _live.value = emptyList()
                 return@collectLatest
             }
+            // A pasted shared link resolves to the song it names; the query
+            // becomes that song's title and artist and the search runs on it.
+            Youtube.musicLinks.linkIn(q)?.takeIf { it == q }?.let { link ->
+                runCatching { Youtube.musicLinks.resolve(link) }.getOrNull()?.let { named ->
+                    _query.value = "${named.title} ${named.artist}".trim()
+                    return@collectLatest
+                }
+            }
             val key = "${SearchFilter.ALL}:${q.lowercase()}"
             val rows = recentSearches[key] ?: runCatching { MusicRepository.search(q, SearchFilter.ALL) }.getOrNull()?.also { recentSearches[key] = it }
             if (rows != null) _live.value = rows.take(LIVE_ROWS)
@@ -182,6 +190,26 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
     public fun submit(value: String) {
         val q = value.trim()
         if (q.isEmpty()) return
+        // A pasted shared link searches for the song it names, as a shared
+        // intent does; an unresolvable one falls through to a literal search.
+        val link = Youtube.musicLinks.linkIn(q)?.takeIf { it == q }
+        if (link != null) {
+            _query.value = q
+            viewModelScope.launch {
+                val named = runCatching { Youtube.musicLinks.resolve(link) }.getOrNull()
+                if (named != null) {
+                    val text = "${named.title} ${named.artist}".trim()
+                    _query.value = text
+                    _submitted.value = text
+                    AppSettings.addRecentSearch(text)
+                } else {
+                    _submitted.value = q
+                    AppSettings.addRecentSearch(q)
+                }
+                run()
+            }
+            return
+        }
         _query.value = q
         _submitted.value = q
         AppSettings.addRecentSearch(q)
