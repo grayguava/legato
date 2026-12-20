@@ -89,8 +89,8 @@ import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.share.ListShare
 import kotlin.math.roundToInt
 
-// BitChord's IosMenu (app/src/main/java/com/music/bitchord/ui/components/IosMenu.kt):
-// a frosted charcoal slab with iOS colours, grown out of the corner nearest the button.
+// BitChord's menu panel (app/src/main/java/com/music/bitchord/ui/components/IosMenu.kt):
+// a frosted charcoal slab grown out of the corner nearest the button.
 
 private val MenuLabel = Color.White.copy(alpha = 0.75f)
 private val MenuSecondary = Color.White.copy(alpha = 0.60f)
@@ -209,14 +209,18 @@ public fun MenuPanelHost(
 }
 
 /**
- * The app's own glass in the menu's shape: smoke with Dynamic blur, Liquid
- * Glass when chosen, a solid charcoal panel with Static. Same material as the
- * dock, so the modes match across the two. Liquid's film is dimmed so a menu
- * over a bright page keeps its text readable; Smoke is already dark enough.
+ * The dock's glass in the menu's shape: the same obsidian frost, top sheen
+ * and cool hairline the bottom dock draws with ([LiquidGlass.DOCK_BASE] and
+ * friends), so menus and dock read as one material in every Appearance
+ * mode. Static falls back to the dock's obsidian fill.
  */
 @Composable
 public fun Modifier.menuPanel(): Modifier =
-    glass(MenuShape, solid = LiquidGlass.SOLID_FILL, liquidFilm = LiquidGlass.SOLID_FILL.copy(alpha = LiquidGlass.MENU_FILM_ALPHA)).clip(MenuShape)
+    glass(
+        MenuShape,
+        tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA),
+        solid = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
+    ).clip(MenuShape)
 
 /** A hairline between groups, inset from the panel's edges with air either side. */@Composable
 public fun MenuSeparatorLine() {
