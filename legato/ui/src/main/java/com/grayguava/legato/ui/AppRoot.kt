@@ -310,7 +310,7 @@ public fun AppRoot(vm: PlayerViewModel) {
                 vm.player.connected.first { it }
                 val named = com.grayguava.legato.source.innertube.Youtube.musicLinks.resolve(link.url)
                 val match = named?.let { n ->
-                    runCatching { MusicRepository.search("${n.title} ${n.artist}".trim(), SearchFilter.SONGS) }.getOrDefault(emptyList())
+                    runCatching { MusicRepository.search(com.grayguava.legato.ui.search.resolvedLinkText(n.title, n.artist), SearchFilter.SONGS) }.getOrDefault(emptyList())
                         .firstNotNullOfOrNull { (it as? SearchResult.TopTrack)?.track?.toSong() ?: (it as? SearchResult.TrackRow)?.track?.toSong() }
                 }
                 when {

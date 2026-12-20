@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import com.grayguava.legato.source.innertube.Youtube
 import kotlinx.coroutines.Dispatchers
 
@@ -160,11 +161,9 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
             }
             // A pasted shared link resolves to the song it names; the query
             // becomes that song's title and artist and the search runs on it.
-            Youtube.musicLinks.linkIn(q)?.takeIf { it == q }?.let { link ->
-                runCatching { Youtube.musicLinks.resolve(link) }.getOrNull()?.let { named ->
-                    _query.value = "${named.title} ${named.artist}".trim()
-                    return@collectLatest
-                }
+            resolvedQueryFor(q)?.let { text ->
+                _query.value = text
+                return@collectLatest
             }
             val key = "${SearchFilter.ALL}:${q.lowercase()}"
             val rows = recentSearches[key] ?: runCatching { MusicRepository.search(q, SearchFilter.ALL) }.getOrNull()?.also { recentSearches[key] = it }
@@ -192,13 +191,11 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
         if (q.isEmpty()) return
         // A pasted shared link searches for the song it names, as a shared
         // intent does; an unresolvable one falls through to a literal search.
-        val link = Youtube.musicLinks.linkIn(q)?.takeIf { it == q }
-        if (link != null) {
+        if (Youtube.musicLinks.linkIn(q) == q || youtubeVideoId(q) != null) {
             _query.value = q
             viewModelScope.launch {
-                val named = runCatching { Youtube.musicLinks.resolve(link) }.getOrNull()
-                if (named != null) {
-                    val text = "${named.title} ${named.artist}".trim()
+                val text = resolvedQueryFor(q)
+                if (text != null) {
                     _query.value = text
                     _submitted.value = text
                     AppSettings.addRecentSearch(text)
@@ -214,6 +211,43 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
         _submitted.value = q
         AppSettings.addRecentSearch(q)
         run()
+    }
+
+    /**
+     * What [q] becomes when it is a pasted link: the resolved song's
+     * "title artist" for shared links, or the YouTube video's own title and
+     * artist for a watch link. Null when [q] is no link or won't resolve.
+     * Resolution is time-boxed so a dead fallback service cannot leave the
+     * search screen blank for minutes.
+     */
+    private suspend fun resolvedQueryFor(q: String): String? {
+        Youtube.musicLinks.linkIn(q)?.takeIf { it == q }?.let { link ->
+            val named = resolveLink(link)
+            if (named != null) return resolvedLinkText(named.title, named.artist)
+        }
+        youtubeVideoId(q)?.let { id ->
+            runCatching { MusicRepository.watchQueue(id).firstOrNull { it.videoId == id } }
+                .getOrNull()?.let { song -> return resolvedLinkText(song.title, song.artist) }
+        }
+        return null
+    }
+
+    private suspend fun resolveLink(link: String): com.grayguava.sourcegato.api.links.ResolvedLink? {
+        val started = System.nanoTime() / 1_000_000
+        val named = withTimeoutOrNull(LINK_TIMEOUT_MS) {
+            runCatching { Youtube.musicLinks.resolve(link) }.getOrNull()
+        }
+        com.grayguava.legato.base.DebugLog.d(
+            "SearchLink",
+            "resolve $link -> $named in ${System.nanoTime() / 1_000_000 - started}ms",
+        )
+        return named
+    }
+
+    private fun youtubeVideoId(q: String): String? {
+        if (!q.startsWith("http")) return null
+        if (!q.contains("youtube.com/") && !q.contains("youtu.be/")) return null
+        return Regex("""(?:[?&]v=|/shorts/|youtu\.be/)([\w-]{11})""").find(q)?.groupValues?.get(1)
     }
 
     public fun setFilter(filter: SearchFilter) {
@@ -265,6 +299,7 @@ public class SearchViewModel(application: android.app.Application) : androidx.li
 
     private companion object {
         const val LIVE_DEBOUNCE_MS = 380L
+        const val LINK_TIMEOUT_MS = 20_000L
         const val LIVE_ROWS = 12
         const val OTHER_DEBOUNCE_MS = 300L
         const val MAX_LIBRARY_ROWS = 100
@@ -286,5 +321,13 @@ public data class LibraryList(
     val playlistId: String? = null,
     val browseId: String? = null,
 )
+
+/** A resolved link as a search query: the title and first credited artist only.
+ * The full multi-artist credit string ranks poorly on YouTube Music and
+ * often loses the top result entirely. */
+internal fun resolvedLinkText(title: String, artist: String): String {
+    val first = artist.split(", ", " & ").firstOrNull()?.trim().orEmpty()
+    return if (first.isEmpty()) title.trim() else "$title $first".trim()
+}
 
 private const val MAX_LIBRARY_LISTS = 8
