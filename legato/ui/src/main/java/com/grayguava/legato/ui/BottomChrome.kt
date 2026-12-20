@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -61,6 +62,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.layout
@@ -82,8 +93,9 @@ import com.grayguava.legato.ui.components.liquidGlassOn
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** Room the chrome takes when shown, for content padding. */
-public val CHROME_TAB_HEIGHT: Dp = 60.8.dp
+/** Room the chrome takes when shown, for content padding. Styled after
+ * Krypton Player's floating capsule dock (64dp capsule, obsidian frost). */
+public val CHROME_TAB_HEIGHT: Dp = 64.dp
 public val CHROME_MINI_HEIGHT: Dp = 60.8.dp
 /** Height of the one-row minimized dock. */
 private val MINI_ROW = 56.dp
@@ -94,19 +106,30 @@ private const val ROOMY_TABS = 3
 private val CARD_GAP = 8.dp
 private val SEARCH_GAP = 10.dp
 
-internal val DOCK_SHAPE = RoundedCornerShape(30.dp)
-internal val LENS_SHAPE = RoundedCornerShape(26.dp)
-internal val DOCK_INSET = 6.dp
+internal val DOCK_SHAPE = RoundedCornerShape(50)
+internal val LENS_SHAPE = RoundedCornerShape(50)
+internal val DOCK_INSET = 8.dp
 
 /** The chrome's own side padding, so the band can be centred on the screen. */
-private val CHROME_SIDE = 12.dp
+private val CHROME_SIDE = 24.dp
 
 /**
  * How much of the screen's width the dock and the now-playing card take.
  * Both sit in a band of this share of the width, centred, and the rest of
  * the width is left to the page.
  */
-private const val BAND_SHARE = 0.75f
+private const val BAND_SHARE = 1f
+
+// Krypton Player's floating capsule dock values (Mochy-calibrated): matte
+// obsidian frost under cool hairline, white translucent highlight pill.
+private val CHROME_BASE = Color(0xFF101114)
+private val CHROME_OUTLINE = Color(0xFF2C2F3A).copy(alpha = 0.58f)
+private const val CHROME_FROST_ALPHA = 0.86f
+private const val CHROME_FALLBACK_ALPHA = 0.94f
+private val CHROME_HIGHLIGHT = Color.White.copy(alpha = 0.12f)
+private const val UNLIT_ALPHA = 0.70f
+private val NAV_LEAD = spring<Float>(dampingRatio = 0.86f, stiffness = 760f)
+private val NAV_TRAIL = spring<Float>(dampingRatio = 0.86f, stiffness = 390f)
 
 /**
  * The band the chrome sits in: [BAND_SHARE] of the screen's width, centred.
@@ -230,7 +253,7 @@ public fun BottomChrome(
     }
     val progress = animateFloatAsState(
         if (inline) 1f else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 300f, visibilityThreshold = 0.001f),
+        spring(dampingRatio = 0.86f, stiffness = 390f, visibilityThreshold = 0.001f),
         label = "dock",
     )
     chrome(inline, { progress.value }, modifier)
@@ -335,12 +358,13 @@ private fun DockPill(c: ChromeContent, full: Dp, folded: Boolean, fold: () -> Fl
     Box(
         modifier
             .dockShadow(pill)
-            .glass(pill, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = com.grayguava.legato.ui.components.iosPanelFill)
-            .dockHighlight(pill)
+            .glass(pill, tint = CHROME_BASE.copy(alpha = CHROME_FROST_ALPHA), solid = CHROME_BASE.copy(alpha = CHROME_FALLBACK_ALPHA))
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)))
+            .drawChromeOutline(pill)
             .clip(pill),
     ) {
         val (left, right) = rememberStretchingLens(resting, slot, c.reducedLens)
-        val lensAlpha by animateFloatAsState(if (shown != null) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "lensAlpha")
+        val lensAlpha by animateFloatAsState(if (shown != null) 1f else 0f, tween(200), label = "lensAlpha")
         Box(
             Modifier
                 .layout { measurable, constraints ->
@@ -364,10 +388,16 @@ private fun DockPill(c: ChromeContent, full: Dp, folded: Boolean, fold: () -> Fl
                     .fillMaxHeight()
                     .graphicsLayer { alpha = lensAlpha * (1f - fold()).coerceIn(0f, 1f) }
                     .clip(LENS_SHAPE)
-                    .background(Brush.verticalGradient(listOf(ink.lensTop, ink.lensBottom)))
-                    .border(1.dp, Brush.verticalGradient(listOf(ink.rimTop, ink.rimBottom)), LENS_SHAPE),
+                    .background(CHROME_HIGHLIGHT),
             )
-            Row(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxSize().navDragToSwitch(
+                    tabCount = c.tabs.size,
+                    selectedIndex = shown ?: -1,
+                    reduced = c.reducedLens,
+                    onPick = { index -> if (index in c.tabs.indices) c.onSelect(index) },
+                ),
+            ) {
                 c.tabs.forEachIndexed { i, tab ->
                     DockItem(
                         tab,
@@ -402,18 +432,19 @@ internal fun DockItem(tab: ChromeTab, selected: Boolean, modifier: Modifier, col
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        when {
-            pressed -> 0.9f
-            selected -> 1.06f
-            else -> 1f
-        },
-        spring(dampingRatio = 0.85f, stiffness = 320f),
+        if (pressed) 0.85f else 1f,
+        spring<Float>(dampingRatio = 0.82f, stiffness = 460f, visibilityThreshold = 0.001f),
         label = "dockScale",
+    )
+    val lit by animateFloatAsState(
+        if (selected) 1f else 0f,
+        tween(200),
+        label = "dockLit",
     )
     val ink = dockInk()
     val fg by animateColorAsState(
         if (selected) ink.on else ink.off,
-        tween(320, easing = FastOutSlowInEasing),
+        tween(200),
         label = "dockFg",
     )
     Column(
@@ -428,13 +459,24 @@ internal fun DockItem(tab: ChromeTab, selected: Boolean, modifier: Modifier, col
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Crossfade(selected, animationSpec = tween(280, easing = FastOutSlowInEasing), label = "dockIcon") { on ->
+        Box(contentAlignment = Alignment.Center) {
             Icon(
-                if (on) tab.selectedIcon else tab.icon,
+                tab.icon,
                 null,
                 tint = fg,
-                // With fewer tabs each has more room, and uses it.
-                modifier = Modifier.size(if (roomy) 21.75.dp else 18.75.dp).graphicsLayer {
+                modifier = Modifier.size(22.dp).graphicsLayer {
+                    alpha = UNLIT_ALPHA * (1f - lit) * (1f - 0.04f * collapse())
+                    val s = scale * (1f + 0.04f * collapse())
+                    scaleX = s
+                    scaleY = s
+                },
+            )
+            Icon(
+                tab.selectedIcon,
+                null,
+                tint = fg,
+                modifier = Modifier.size(if (roomy) 24.dp else 22.dp).graphicsLayer {
+                    alpha = lit
                     val s = scale * (1f + 0.04f * collapse())
                     scaleX = s
                     scaleY = s
@@ -452,15 +494,16 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "orbScale")
     val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, spring(stiffness = 500f), label = "orbFill")
     val ink = dockInk()
-    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else ink.search, label = "orbFg")
+    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = UNLIT_ALPHA), label = "orbFg")
     Box(
         modifier
             .sizeIn(maxWidth = CHROME_TAB_HEIGHT, maxHeight = CHROME_TAB_HEIGHT)
             .aspectRatio(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape)
-            .glass(CircleShape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = com.grayguava.legato.ui.components.iosPanelFill)
-            .dockHighlight(CircleShape)
+            .glass(CircleShape, tint = CHROME_BASE.copy(alpha = CHROME_FROST_ALPHA), solid = CHROME_BASE.copy(alpha = CHROME_FALLBACK_ALPHA))
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)))
+            .drawChromeOutline(CircleShape)
             .padding(DOCK_INSET)
             .clip(CircleShape)
             .background(fill)
@@ -468,9 +511,26 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
             .semantics { role = Role.Tab; this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.Search, "Search", tint = fg, modifier = Modifier.size(26.dp))
+        Icon(Icons.Rounded.Search, "Search", tint = fg, modifier = Modifier.size(22.dp))
     }
 }
+
+/** Krypton's cool hairline outline (1.5px stroke at 58% over obsidian), drawn inset by half its width. */
+@Composable
+internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    this.drawBehind {
+        val half = 1.5f / 2f
+        drawRoundRect(
+            color = CHROME_OUTLINE,
+            topLeft = Offset(half, half),
+            size = androidx.compose.ui.geometry.Size(
+                width = (size.width - 1.5f).coerceAtLeast(0f),
+                height = (size.height - 1.5f).coerceAtLeast(0f),
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius((size.height / 2f - half).coerceAtLeast(0f)),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f),
+        )
+    }
 
 /** A hairline of light along the top edge, fading down, so the glass reads as lit from above. */
 @Composable
@@ -513,7 +573,7 @@ internal fun dockInk(): DockInk {
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(
-        on = Color.White, off = Color.White.copy(alpha = 0.92f), search = Color.White,
+        on = Color.White, off = Color.White.copy(alpha = UNLIT_ALPHA), search = Color.White.copy(alpha = UNLIT_ALPHA),
         lensTop = Color.Black.copy(alpha = 0.36f), lensBottom = Color.Black.copy(alpha = 0.28f),
         rimTop = Color.White.copy(alpha = 0.24f), rimBottom = Color.White.copy(alpha = 0.04f),
         film = Color.Black.copy(alpha = if (dark) 0.14f else 0.28f),
@@ -526,6 +586,97 @@ internal fun Modifier.dockShadow(shape: androidx.compose.ui.graphics.Shape): Mod
     shadow(18.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.45f))
 
 /**
+ * Krypton's drag-to-switch: sliding sideways past touch slop drags the
+ * pill with tick haptics as tabs are crossed, and release picks the
+ * hovered tab. Presses without travel stay with the slots' own clicks.
+ */
+@Composable
+private fun Modifier.navDragToSwitch(
+    tabCount: Int,
+    selectedIndex: Int,
+    reduced: Boolean,
+    onPick: (Int) -> Unit,
+): Modifier {
+    if (tabCount <= 0) return this
+    val haptics = LocalHapticFeedback.current
+    val viewConfiguration = LocalViewConfiguration.current
+    val currentSelected = rememberUpdatedState(selectedIndex)
+    val currentPick = rememberUpdatedState(onPick)
+    val currentReduced = rememberUpdatedState(reduced)
+    return this.pointerInput(tabCount, haptics) {
+        coroutineScope {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val slotPx = size.width.toFloat() / tabCount
+            if (slotPx <= 0f) return@awaitEachGesture
+            fun tabAt(x: Float): Float = (x / slotPx - 0.5f).coerceIn(0f, (tabCount - 1).toFloat())
+            var dragging = false
+            var travel = 0f
+            var x = down.position.x
+            var hoveredTab = tabAt(x).roundToInt()
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                travel += change.positionChange().x
+                x = change.position.x
+                if (!dragging && kotlin.math.abs(travel) > viewConfiguration.touchSlop) {
+                    dragging = true
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                if (dragging) {
+                    change.consume()
+                    val pos = tabAt(x)
+                    val over = pos.roundToInt()
+                    if (over != hoveredTab) {
+                        hoveredTab = over
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    launch { LensDragState.dragTo(pos, currentReduced.value) }
+                }
+            }
+            if (dragging) {
+                val target = tabAt(x).roundToInt()
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (target == currentSelected.value) {
+                    launch { LensDragState.dragTo(target.toFloat(), currentReduced.value) }
+                }
+                currentPick.value(target)
+            }
+        }
+        }
+    }
+}
+
+/** The live lens edges, so the dock row's drag gesture can pull the pill. */
+internal object LensDragState {
+    @Volatile private var left: Animatable<Float, *>? = null
+    @Volatile private var right: Animatable<Float, *>? = null
+    @Volatile private var slotValue: Float = 0f
+
+    fun register(leftAnim: Animatable<Float, *>, rightAnim: Animatable<Float, *>, slot: Dp) {
+        left = leftAnim
+        right = rightAnim
+        slotValue = slot.value
+    }
+
+    internal suspend fun dragTo(indexFloat: Float, reduced: Boolean) {
+        val l = left ?: return
+        val r = right ?: return
+        val slot = slotValue
+        if (slot <= 0f) return
+        val toLeft = slot * indexFloat
+        val toRight = slot * (indexFloat + 1f)
+        val movingRight = toLeft > l.value
+        val (lead, follow) = lensSprings(reduced)
+        kotlinx.coroutines.coroutineScope {
+            launch { l.animateTo(toLeft, if (movingRight) follow else lead) }
+            r.animateTo(toRight, if (movingRight) lead else follow)
+        }
+    }
+}
+
+/**
  * The lens's two edges, which travel separately: the edge in the direction
  * of travel leads and the far edge follows, so the lens stretches toward the
  * new tab and settles into it rather than sliding over as one block. Both
@@ -535,6 +686,7 @@ internal fun Modifier.dockShadow(shape: androidx.compose.ui.graphics.Shape): Mod
 internal fun rememberStretchingLens(index: Int, slot: Dp, reduced: Boolean = false): Pair<() -> Dp, () -> Dp> {
     val left = remember { Animatable(slot.value * index) }
     val right = remember { Animatable(slot.value * (index + 1)) }
+    LensDragState.register(left, right, slot)
     LaunchedEffect(index, slot) {
         val toLeft = slot.value * index
         val toRight = slot.value * (index + 1)
@@ -552,6 +704,6 @@ internal fun lensSprings(reduced: Boolean): Pair<SpringSpec<Float>, SpringSpec<F
         // No overshoot, so the lens never wobbles.
         spring<Float>(dampingRatio = 1f, stiffness = 520f) to spring(dampingRatio = 1f, stiffness = 170f)
     } else {
-        // Underdamped edges: the front overshoots, the back catches up late and both wobble home.
-        spring<Float>(dampingRatio = 0.5f, stiffness = 480f) to spring(dampingRatio = 0.55f, stiffness = 190f)
+        // Krypton/Mochy asymmetric highlight: lead edge 0.86/760, trail 0.86/390.
+        NAV_LEAD to NAV_TRAIL
     }
