@@ -169,7 +169,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        PlaylistHeading("On this phone", "Local files", null, list, cover = {
+                        PlaylistHeading("On this phone", "Local files", null, list, band = band, cover = {
                             PlaylistCover("On this phone", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
                         ListPlayRow(
@@ -263,7 +263,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        PlaylistHeading("Cached songs", "On this phone", null, list, cover = {
+                        PlaylistHeading("Cached songs", "On this phone", null, list, band = band, cover = {
                             PlaylistCover("Cached songs", list.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
                         ListPlayRow(
@@ -410,7 +410,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                 modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            PlaylistHeading("Downloaded songs", "On this phone", null, songs, cover = {
+                            PlaylistHeading("Downloaded songs", "On this phone", null, songs, band = band, cover = {
                                 PlaylistCover("Downloaded songs", songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                             })
                             ListPlayRow(

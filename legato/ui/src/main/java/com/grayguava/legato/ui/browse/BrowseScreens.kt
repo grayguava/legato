@@ -413,9 +413,9 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
 
 /**
  * Shared playlist/album heading, Mochy-style: the cover runs from the very
- * top of the screen at 55% of its height, and the title and meta sit at its
- * bottom-left over the fade into the page tint. [cover] replaces the
- * artwork inside the same area (collages, Liked cover).
+ * top of the screen at 55% of its height, and the title and meta sit
+ * centred at its foot over the fade into the page tint. [cover] replaces
+ * the artwork inside the same area (collages, Liked cover).
  *
  * This heading owns the top of its page: callers place it as the first
  * content with no top padding of its own, so the cover starts at y=0 under
@@ -423,21 +423,27 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
  */
 @Composable
 internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?, songs: List<com.grayguava.legato.base.model.Song>,
-    isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null) {
+    isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null,
+    band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null) {
     val headerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
     Box(
         Modifier
             .fillMaxWidth()
-            .height(headerHeight)
-            .clipToBounds(),
+            .height(headerHeight),
     ) {
         // The artwork itself fades out over its lower stretch (the artist
         // hero's PHOTO_FADE), letting the page wash behind show through,
         // instead of a tint rectangle ending in a visible edge. The mask
         // wraps only the artwork, so the title over the fade stays solid.
+        // pinnedToTop keeps the cover fixed to the top of the screen when
+        // the page is pulled down past its top: swiping down from the top
+        // moves the title and list, never the cover's top edge.
         Box(
             Modifier
-                .matchParentSize()
+                .pinnedToTop(band)
+                .fillMaxWidth()
+                .height(headerHeight)
+                .clipToBounds()
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -477,10 +483,11 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         )
         Column(
             Modifier
-                .align(Alignment.BottomStart)
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 title,
@@ -489,6 +496,8 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
             // Who it's by, then what it is: "Playlist · 146 Tracks · 9h 48m".
             if (subtitle.isNotBlank()) {
@@ -497,6 +506,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                     subtitle,
                     explicit = isAlbum && songs.any { it.isExplicit == true },
                     style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -505,7 +515,8 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.padding(top = 2.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
             )
         }
     }
@@ -850,7 +861,7 @@ public fun CollectionScreen(
                                     Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
                                 } else {
                                     PlaylistHeading(
-                                        c.title, c.subtitle, art, c.songs, isAlbum,
+                                        c.title, c.subtitle, art, c.songs, isAlbum, band = band,
                                         cover = if (isLikedPage) {
                                             { LikedCover() }
                                         } else {

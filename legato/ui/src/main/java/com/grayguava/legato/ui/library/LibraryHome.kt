@@ -925,7 +925,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     com.grayguava.legato.ui.browse.PlaylistHeading(playlist.name,
                         if (playlist.synced) "YouTube Music" else "On this phone",
-                        null, songs, cover = {
+                        null, songs, band = band, cover = {
                             com.grayguava.legato.ui.components.PlaylistCover(playlist.name, songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
                         })
                     val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
