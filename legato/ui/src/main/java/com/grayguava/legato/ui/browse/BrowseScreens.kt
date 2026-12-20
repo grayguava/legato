@@ -850,7 +850,7 @@ public fun CollectionScreen(
                 com.grayguava.legato.ui.components.GlassBackground(
                     background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
                 ) {
-                LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band, horizontalAlignment = Alignment.CenterHorizontally) {
                     item(key = "header") {
                         // No status-bar inset here: the heading cover runs from y=0.
                         Column(
@@ -922,7 +922,7 @@ public fun CollectionScreen(
                                     }),
                                     searching = searching,
                                     onSearch = { if (searching) search.close() else search.openFilter() },
-                                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
+                                    modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
                                 )
                                 if (c != null && isLikedPage && signedIn) {
                                     PillSegmented(
@@ -961,7 +961,7 @@ public fun CollectionScreen(
                             SongListItem(
                                 song = song,
                                 onClick = { pageActions.playAll(shown, i, false, c.title) },
-                                modifier = Modifier.padding(horizontal = 24.dp),
+                                modifier = Modifier.fillMaxWidth(0.9f),
                                 isCurrent = song.videoId == pageActions.currentVideoId,
                                 isPlaying = pageActions.isPlaying,
                                 leading = if (isAlbum) {

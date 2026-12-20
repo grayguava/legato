@@ -920,7 +920,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
     ) {
     LazyColumn(state = listState, contentPadding = contentPadding,
-        modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+        modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band, horizontalAlignment = Alignment.CenterHorizontally) {
         item(key = "header") {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     com.grayguava.legato.ui.browse.PlaylistHeading(playlist.name,
@@ -966,7 +966,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                         }),
                         searching = searching,
                         onSearch = { if (searching) search.close() else search.openFilter() },
-                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp))
+                        modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp))
                     // The same row of tools as a YouTube Music playlist's page.
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))
                     if (status != null) status()
@@ -1002,7 +1002,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             SongListItem(
                 song = song,
                 onClick = { actions.playAll(shown, i, false, playlist.name) },
-                modifier = Modifier.padding(horizontal = 24.dp).animateItem(),
+                modifier = Modifier.fillMaxWidth(0.9f).animateItem(),
                 isCurrent = song.videoId == actions.currentVideoId,
                 isPlaying = actions.isPlaying,
                 onPlayNext = { actions.playNext(song) },

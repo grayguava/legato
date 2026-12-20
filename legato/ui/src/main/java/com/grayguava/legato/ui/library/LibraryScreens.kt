@@ -166,7 +166,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
         ) {
             LazyColumn(state = listState, contentPadding = contentPadding,
-                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band, horizontalAlignment = Alignment.CenterHorizontally) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("On this phone", "Local files", null, list, band = band, cover = {
@@ -180,7 +180,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
+                            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -214,7 +214,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                         SongListItem(
                             song = song,
                             onClick = { actions.playAll(shown, i, false, "On this phone") },
-                            modifier = Modifier.padding(horizontal = 24.dp),
+                            modifier = Modifier.fillMaxWidth(0.9f),
                             isCurrent = song.videoId == actions.currentVideoId,
                             isPlaying = actions.isPlaying,
                             onPlayNext = { actions.playNext(song) },
@@ -261,7 +261,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
         ) {
             LazyColumn(state = listState, contentPadding = contentPadding,
-                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band, horizontalAlignment = Alignment.CenterHorizontally) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlaylistHeading("Cached songs", "On this phone", null, list, band = band, cover = {
@@ -275,7 +275,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
+                            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -295,7 +295,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                     SongListItem(
                         song = song,
                         onClick = { actions.playAll(shown, i, false, "Cached songs") },
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.fillMaxWidth(0.9f),
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },
@@ -409,7 +409,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
             background = { Box(Modifier.fillMaxSize().coverWash(tint)) },
         ) {
             LazyColumn(state = listState, contentPadding = contentPadding,
-                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band) {
+                modifier = Modifier.fillMaxSize().then(if (searching) Modifier.imePadding() else Modifier), overscrollEffect = band, horizontalAlignment = Alignment.CenterHorizontally) {
                 item(key = "header") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             PlaylistHeading("Downloaded songs", "On this phone", null, songs, band = band, cover = {
@@ -423,7 +423,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                                 onSave = null,
                                 searching = searching,
                                 onSearch = { if (searching) search.close() else search.openFilter() },
-                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 36.dp),
+                                modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
                             )
                             com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                         }
@@ -443,7 +443,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                     SongListItem(
                         song = song,
                         onClick = { actions.playAll(shown, i, false, "Downloaded songs") },
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.fillMaxWidth(0.9f),
                         isCurrent = song.videoId == actions.currentVideoId,
                         isPlaying = actions.isPlaying,
                         onPlayNext = { actions.playNext(song) },
