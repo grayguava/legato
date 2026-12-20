@@ -107,6 +107,24 @@ public object LiquidGlass {
 
     /** Frost instead of a lens, in performance mode: a wider blur, no bend. */
     public const val FROST_BLUR: Float = 16f
+
+    /** The dock's matte obsidian film colour; translucent over the blur. */
+    public val DOCK_BASE: Color = Color(0xFF101114)
+
+    /** Dock tint alpha over the blurred backdrop (Krypton: 0.86, ours 10 points clearer). */
+    public const val DOCK_FROST_ALPHA: Float = 0.76f
+
+    /** Dock fill alpha where there is no backdrop to blur. */
+    public const val DOCK_FALLBACK_ALPHA: Float = 0.84f
+
+    /** The dock's cool hairline outline colour, at its alpha. */
+    public val DOCK_OUTLINE: Color = Color(0xFF2C2F3A).copy(alpha = 0.58f)
+
+    /** The open tab's highlight: translucent white over the obsidian. */
+    public val DOCK_HIGHLIGHT: Color = Color.White.copy(alpha = 0.12f)
+
+    /** Unlit tab/orb icon alpha over the obsidian glass. */
+    public const val DOCK_UNLIT_ALPHA: Float = 0.70f
 }
 
 /**

@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.ui.components.LocalBackdrop
+import com.grayguava.legato.ui.components.LiquidGlass
 import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.liquidGlassOn
 import kotlin.math.roundToInt
@@ -122,12 +123,6 @@ private const val BAND_SHARE = 0.75f
 
 // Krypton Player's floating capsule dock values (Mochy-calibrated): matte
 // obsidian frost under cool hairline, white translucent highlight pill.
-private val CHROME_BASE = Color(0xFF101114)
-private val CHROME_OUTLINE = Color(0xFF2C2F3A).copy(alpha = 0.58f)
-private const val CHROME_FROST_ALPHA = 0.76f
-private const val CHROME_FALLBACK_ALPHA = 0.84f
-private val CHROME_HIGHLIGHT = Color.White.copy(alpha = 0.12f)
-private const val UNLIT_ALPHA = 0.70f
 private val NAV_LEAD = spring<Float>(dampingRatio = 0.86f, stiffness = 760f)
 private val NAV_TRAIL = spring<Float>(dampingRatio = 0.86f, stiffness = 390f)
 
@@ -366,7 +361,7 @@ private fun DockPill(c: ChromeContent, full: Dp, folded: Boolean, fold: () -> Fl
     Box(
         modifier
             .dockShadow(pill)
-            .glass(pill, tint = CHROME_BASE.copy(alpha = CHROME_FROST_ALPHA), solid = CHROME_BASE.copy(alpha = CHROME_FALLBACK_ALPHA))
+            .glass(pill, tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA), solid = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
             .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)))
             .drawChromeOutline(pill)
             .clip(pill),
@@ -396,7 +391,7 @@ private fun DockPill(c: ChromeContent, full: Dp, folded: Boolean, fold: () -> Fl
                     .fillMaxHeight()
                     .graphicsLayer { alpha = lensAlpha * (1f - fold()).coerceIn(0f, 1f) }
                     .clip(LENS_SHAPE)
-                    .background(CHROME_HIGHLIGHT),
+                    .background(LiquidGlass.DOCK_HIGHLIGHT),
             )
             Row(
                 Modifier.fillMaxSize().navDragToSwitch(
@@ -473,7 +468,7 @@ internal fun DockItem(tab: ChromeTab, selected: Boolean, modifier: Modifier, col
                 null,
                 tint = fg,
                 modifier = Modifier.size(22.dp).graphicsLayer {
-                    alpha = UNLIT_ALPHA * (1f - lit) * (1f - 0.04f * collapse())
+                    alpha = LiquidGlass.DOCK_UNLIT_ALPHA * (1f - lit) * (1f - 0.04f * collapse())
                     val s = scale * (1f + 0.04f * collapse())
                     scaleX = s
                     scaleY = s
@@ -501,16 +496,16 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "orbScale")
-    val fill by animateColorAsState(if (selected) CHROME_HIGHLIGHT else Color.Transparent, spring(stiffness = 500f), label = "orbFill")
+    val fill by animateColorAsState(if (selected) LiquidGlass.DOCK_HIGHLIGHT else Color.Transparent, spring(stiffness = 500f), label = "orbFill")
     val ink = dockInk()
-    val fg by animateColorAsState(if (selected) Color.White else Color.White.copy(alpha = UNLIT_ALPHA), label = "orbFg")
+    val fg by animateColorAsState(if (selected) Color.White else Color.White.copy(alpha = LiquidGlass.DOCK_UNLIT_ALPHA), label = "orbFg")
     Box(
         modifier
             .sizeIn(maxWidth = CHROME_TAB_HEIGHT, maxHeight = CHROME_TAB_HEIGHT)
             .aspectRatio(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape)
-            .glass(CircleShape, tint = CHROME_BASE.copy(alpha = CHROME_FROST_ALPHA), solid = CHROME_BASE.copy(alpha = CHROME_FALLBACK_ALPHA))
+            .glass(CircleShape, tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA), solid = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
             .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)))
             .drawChromeOutline(CircleShape)
             .padding(DOCK_INSET)
@@ -530,7 +525,7 @@ internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shap
     this.drawBehind {
         val half = 1.5f / 2f
         drawRoundRect(
-            color = CHROME_OUTLINE,
+            color = LiquidGlass.DOCK_OUTLINE,
             topLeft = Offset(half, half),
             size = androidx.compose.ui.geometry.Size(
                 width = (size.width - 1.5f).coerceAtLeast(0f),
@@ -582,7 +577,7 @@ internal fun dockInk(): DockInk {
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(
-        on = Color.White, off = Color.White.copy(alpha = UNLIT_ALPHA), search = Color.White.copy(alpha = UNLIT_ALPHA),
+        on = Color.White, off = Color.White.copy(alpha = LiquidGlass.DOCK_UNLIT_ALPHA), search = Color.White.copy(alpha = LiquidGlass.DOCK_UNLIT_ALPHA),
         lensTop = Color.Black.copy(alpha = 0.36f), lensBottom = Color.Black.copy(alpha = 0.28f),
         rimTop = Color.White.copy(alpha = 0.24f), rimBottom = Color.White.copy(alpha = 0.04f),
         film = Color.Black.copy(alpha = if (dark) 0.14f else 0.28f),
