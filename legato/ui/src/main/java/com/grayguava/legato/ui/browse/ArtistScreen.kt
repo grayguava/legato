@@ -340,7 +340,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .offset(y = 40.dp)
+                    .offset(y = 24.dp)
                     .padding(top = photoHeight, start = 24.dp, end = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -383,7 +383,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
             onShuffle = { page?.let { actions.playAll(it.songs.map { t -> t.toSong() }, 0, true, it.name) } },
             onSmartShuffle = { page?.let { actions.smartShuffle(it.songs.map { t -> t.toSong() }, it.name) } },
             onSave = null,
-            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 76.dp, bottom = 36.dp),
+            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 60.dp, bottom = 36.dp),
         )
     }
 }
