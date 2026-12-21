@@ -38,7 +38,6 @@ internal fun signInUrl(addAccount: Boolean): String = if (addAccount) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 public fun LoginScreen(addAccount: Boolean = false, onDone: () -> Unit) {
-    var loading by remember { mutableStateOf(true) }
     var finished by remember { mutableStateOf(false) }
     // Google sometimes parks the flow on a page of its own (verify it's you, add a number)
     // after the session is already good. A Done button appears once the cookie can sign in,
@@ -92,10 +91,7 @@ public fun LoginScreen(addAccount: Boolean = false, onDone: () -> Unit) {
     }
 
     SignInPage(
-        service = "YouTube Music",
         title = if (addAccount) "Add account" else "Sign in",
-        gives = "Your playlists, liked songs, history and recommendations",
-        loading = loading,
         onBack = leave,
         onDone = if (ready) ({ finish() }) else null,
         unavailable = if (unavailable) {
@@ -112,7 +108,6 @@ public fun LoginScreen(addAccount: Boolean = false, onDone: () -> Unit) {
                 }.onFailure {
                     android.util.Log.w("LoginScreen", "No WebView for sign-in", it)
                     unavailable = true
-                    loading = false
                 }.getOrNull() ?: return@AndroidView android.view.View(context)
                 view.apply {
                     settings.javaScriptEnabled = true
@@ -141,14 +136,12 @@ public fun LoginScreen(addAccount: Boolean = false, onDone: () -> Unit) {
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                             if (!gone.get()) {
-                                loading = true
                                 lookForSession()
                             }
                         }
 
                         override fun onPageFinished(view: WebView, url: String?) {
                             if (gone.get()) return
-                            loading = false
                             lookForSession()
                             check(view, url)
                             for (wait in listOf(1_000L, 2_500L, 5_000L)) main.postDelayed({

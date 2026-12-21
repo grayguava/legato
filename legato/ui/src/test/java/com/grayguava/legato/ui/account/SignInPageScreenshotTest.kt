@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The sign-in page around a service's own page, with a stand-in where the web page goes. */
+/** The bare sign-in page: a top row over a stand-in where the web page goes. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
@@ -31,13 +31,7 @@ class SignInPageScreenshotTest {
         AppSettings.init(ApplicationProvider.getApplicationContext<android.app.Application>())
         compose.setContent {
             LegatoTheme() {
-                SignInPage(
-                    service = "YouTube Music",
-                    gives = "Your playlists, liked songs, history and recommendations",
-                    loading = true,
-                    onBack = {},
-                    hint = null,
-                ) { modifier ->
+                SignInPage(onBack = {}) { modifier ->
                     Box(modifier.background(Color(0xFFF4F4F4)), contentAlignment = Alignment.Center) { Text("Sign-in page", color = Color.Black) }
                 }
             }
@@ -47,7 +41,8 @@ class SignInPageScreenshotTest {
 
     @Test fun youTubeMusic() {
         show()
-        compose.onNodeWithText("YouTube Music").assertIsDisplayed()
+        compose.onNodeWithText("Sign in").assertIsDisplayed()
+        compose.onNodeWithText("Sign-in page").assertIsDisplayed()
         save("sign-in-youtube-music")
     }
 
