@@ -1,6 +1,5 @@
 ﻿package com.grayguava.legato.ui.browse
 
-import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.source.covers.ArtistPhotos
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -242,10 +242,11 @@ internal fun ArtistPageView(
 }
 
 /**
- * The page in the colours of the artist's photo: a deep shade of its main
- * colour behind everything (see [artistPageColor]), the accent from the same
- * colour, and the theme's own until the photo has been read or when Settings
- * turn it off. Eases between the two rather than snapping.
+ * The page in the colours of the artist's photo: the player's derived tone
+ * of its main colour behind everything (see [derivedTint]; the pale
+ * [artistPageColor] under a light theme), the accent from the same colour,
+ * and the theme's own until the photo has been read. Eases between the two
+ * rather than snapping.
  */
 @Composable
 private fun ArtistTint(photoUrl: String?, content: @Composable () -> Unit) {
@@ -255,8 +256,10 @@ private fun ArtistTint(photoUrl: String?, content: @Composable () -> Unit) {
     val dark = base.background.luminance() < 0.5f
     // Always built, so the composition keeps its shape when the seed arrives.
     val accents = rememberDynamicColorScheme(seedColor = seed ?: base.primary, isDark = dark, isAmoled = false, style = PaletteStyle.TonalSpot)
+    // The player's derived tone, built always so the composition keeps its shape.
+    val derived = derivedTint(seed ?: base.primary)
     val scheme = if (seed == null) base else {
-        val page = Color(artistPageColor(seed.toArgb(), dark))
+        val page = if (dark) derived else Color(artistPageColor(seed.toArgb(), dark))
         fun lift(f: Float) = lerp(page, base.onSurface, f)
         base.copy(
             primary = accents.primary,
@@ -298,27 +301,18 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
     val shown = photo
     // The clip only where moving pictures are welcome and data is free.
     val video = apple?.videoUrl?.takeIf { apple?.heroUrl == shown && !still && !AppSettings.onMeteredNetwork() }
-    val drift: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
-        if (!still && listState.firstVisibleItemIndex == 0) translationY = listState.firstVisibleItemScrollOffset * PARALLAX
-    }
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Square on a phone; on a wide window it would be a wall, so it stops growing.
-            val photoHeight = min(maxWidth, MAX_PHOTO_HEIGHT)
+            // 47% of the screen tall like a playlist cover; on a wide window it would be a wall, so it stops growing.
+            val photoHeight = min((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp, MAX_PHOTO_HEIGHT)
+            // The photo does not answer a pull-down at the top: counter-translated
+            // by the pull, it stays exactly where it is while the page moves.
             Box(
                 Modifier
-                    // Pulled down at the top, the photo stays at the top of the screen and grows to
-                    // fill the room.
-                    .pinnedToTop(band)
+                    .graphicsLayer { translationY = -(band?.pull ?: 0f) }
                     .fillMaxWidth()
                     .height(photoHeight)
-                    .clipToBounds()
-                    // The fade is drawn here, outside the moving photo, so it stays put while the photo drifts.
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(PHOTO_FADE, blendMode = BlendMode.DstIn)
-                    },
+                    .clipToBounds(),
             ) {
                 // A photo kept from an earlier visit shows before the rest of the page is back.
                 if (page == null && shown == null) {
@@ -326,41 +320,38 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                 } else {
                     Artwork(
                         shown,
-                        Modifier.fillMaxSize().graphicsLayer(drift),
+                        Modifier.fillMaxSize(),
                         shape = RectangleShape,
                         placeholder = Icons.Filled.Person,
                     )
-                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize().graphicsLayer(drift))
-                    // The lower part goes soft as it nears the page: a blurred copy of the
-                    // photo, faded in from about halfway down, under the fade to the page.
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && video == null) {
-                        Artwork(
-                            shown,
-                            Modifier
-                                .fillMaxSize()
-                                .graphicsLayer(drift)
-                                .blur(HERO_BLUR, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
-                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                .drawWithContent {
-                                    drawContent()
-                                    drawRect(BLUR_MASK, blendMode = BlendMode.DstIn)
-                                },
-                            shape = RectangleShape,
-                        )
-                    }
+                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize())
                 }
             }
-            // Keeps the status bar readable over a bright photo, in whichever way the theme draws it.
+            // One overlay gradient, like a playlist cover: shade for the status
+            // bar at the very top (in whichever way the theme draws it), clear
+            // through the middle, then the page colour progressing in to solid
+            // at the foot, where it meets the wash behind seamlessly.
             Box(
-                Modifier.graphicsLayer { translationY = -(band?.pull ?: 0f) }.fillMaxWidth().height(120.dp)
-                    .background(Brush.verticalGradient(listOf(background.copy(alpha = 0.5f), background.copy(alpha = 0f)))),
+                Modifier.graphicsLayer { translationY = -(band?.pull ?: 0f) }.fillMaxWidth().height(photoHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.25f),
+                            0.2f to Color.Transparent,
+                            0.55f to Color.Transparent,
+                            0.75f to background.copy(alpha = 0.35f),
+                            0.88f to background.copy(alpha = 0.65f),
+                            0.96f to background.copy(alpha = 0.9f),
+                            1.0f to background,
+                        ),
+                    ),
             )
-            // The name reads from the photo's fade, the counts just under it as
-            // they were at the bottom of the page: icons on one plain line.
+            // The name and counts sit past the photo's foot like a playlist's
+            // details, centred, icons on one plain line.
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = (photoHeight - NAME_OVERLAP).coerceAtLeast(0.dp), start = 24.dp, end = 24.dp),
+                    .offset(y = 40.dp)
+                    .padding(top = photoHeight, start = 24.dp, end = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (page == null) {
@@ -402,7 +393,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
             onShuffle = { page?.let { actions.playAll(it.songs.map { t -> t.toSong() }, 0, true, it.name) } },
             onSmartShuffle = { page?.let { actions.smartShuffle(it.songs.map { t -> t.toSong() }, it.name) } },
             onSave = null,
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 76.dp, bottom = 36.dp),
         )
     }
 }
@@ -424,12 +415,13 @@ private fun TopSongs(page: ArtistPage, actions: SongActions, onShowAll: (() -> U
             modifier = Modifier.fillMaxWidth(),
         ) {
             items(columns.size, key = { it }) { c ->
-                Column(Modifier.fillParentMaxWidth(if (columns.size > 1) COLUMN_WIDTH else 1f)) {
+                Column(Modifier.fillParentMaxWidth(if (columns.size > 1) COLUMN_WIDTH else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     columns[c].forEach { i ->
                         val song = songs[i]
                         SongListItem(
                             song = song,
                             onClick = { actions.playAll(songs, i, false, page.name) },
+                            modifier = Modifier.fillMaxWidth(0.95f),
                             isCurrent = song.videoId == actions.currentVideoId,
                             isPlaying = actions.isPlaying,
                             onPlayNext = { actions.playNext(song) },
@@ -562,10 +554,6 @@ private const val ARTIST_PHOTO_PX = 1080
 /** Decoded this small while it downloads for later: the file on disk is what matters, not the picture. */
 private const val ARTWORK_PREFETCH_PX = 64
 
-/** How far the photo drifts for each pixel scrolled. */
-private const val PARALLAX = 0.4f
-
-/** Where the photo melts into the page: solid for the top half, gone at the bottom edge. */
 /**
  * Apple's looping artist video, silent, over the photo: it fades in once its
  * first frame is drawn, so a slow start shows the photo rather than black,
@@ -609,23 +597,7 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** How soft the bottom of the artist's photo gets. */
-private val HERO_BLUR = 26.dp
-
-/** Where the blurred copy shows: nothing at the top, all of it near the bottom. */
-private val BLUR_MASK = Brush.verticalGradient(0.45f to Color.Transparent, 0.85f to Color.Black)
-
-private val PHOTO_FADE = Brush.verticalGradient(
-    0f to Color.Black,
-    0.45f to Color.Black,
-    0.7f to Color.Black.copy(alpha = 0.62f),
-    0.88f to Color.Black.copy(alpha = 0.18f),
-    1f to Color.Transparent,
-)
-
 private val MAX_PHOTO_HEIGHT = 480.dp
-/** How far up the name sits into the photo's fade. */
-private val NAME_OVERLAP = 76.dp
 private val LATEST_CARD_HEIGHT = 124.dp
 private val SHELF_CARD_WIDTH = 156.dp
 private const val SONGS_PER_COLUMN = 4

@@ -369,7 +369,7 @@ private fun likedTint(): Color = derivedTint(Color(0xFF8B7CF2))
 
 /** [seed]'s derived page tone: the player's backdrop base, `lerp(surface, primaryContainer, 0.7)`. */
 @Composable
-private fun derivedTint(seed: Color): Color {
+internal fun derivedTint(seed: Color): Color {
     val scheme = com.materialkolor.rememberDynamicColorScheme(
         seedColor = seed,
         isDark = true,
