@@ -60,7 +60,7 @@ internal fun SignInPage(
                 }
             }
             if (unavailable == null) {
-                web(Modifier.weight(1f).fillMaxWidth())
+                web(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
             } else {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
