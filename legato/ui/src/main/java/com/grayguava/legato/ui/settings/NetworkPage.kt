@@ -191,7 +191,7 @@ internal fun NetworkProbe.detail(): String = when {
 internal fun NetworkProbe.summary(): String =
     listOfNotNull(status?.toString(), detail()).joinToString(" · ")
 
-private data class ConnectionInfo(val transport: String, val metered: Boolean, val vpn: Boolean, val dns: String)
+private data class ConnectionInfo(val transport: String, val vpn: Boolean, val dns: String)
 
 private fun connectionInfo(context: Context): ConnectionInfo {
     val cm = context.getSystemService(ConnectivityManager::class.java)
@@ -206,13 +206,12 @@ private fun connectionInfo(context: Context): ConnectionInfo {
         else -> "Connected"
     }
     val vpn = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-    val metered = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) != true
     val pdns = if (Build.VERSION.SDK_INT >= 28) network?.let { cm.getLinkProperties(it) } else null
     val dns = when {
-        pdns?.isPrivateDnsActive == true -> "${pdns.privateDnsServerName} (Private DNS)"
+        pdns?.isPrivateDnsActive == true -> pdns.privateDnsServerName ?: pdns.dnsServers.firstOrNull()?.hostAddress ?: "Private DNS"
         else -> pdns?.dnsServers?.firstOrNull()?.hostAddress ?: "Network resolver"
     }
-    return ConnectionInfo(transport, metered, vpn, dns)
+    return ConnectionInfo(transport, vpn, dns)
 }
 
 /** The app's own network, as the same fact table the Updates page opens with. */
@@ -221,7 +220,7 @@ internal fun ConnectionRow() {
     val context = LocalContext.current
     val info = remember(context) { connectionInfo(context) }
     Column {
-        InfoRow("Connection type", "${info.transport}${if (info.metered) " (metered)" else ""}")
+        InfoRow("Connection type", info.transport)
         RowDivider(start = 20.dp)
         InfoRow("DNS", info.dns)
         RowDivider(start = 20.dp)
