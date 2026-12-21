@@ -147,7 +147,7 @@ public fun MoodScreen(
                     Row(
                         Modifier.fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(top = 64.dp, start = 24.dp, end = 24.dp),
+                            .padding(top = 84.dp, start = 24.dp, end = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (art != null) {
