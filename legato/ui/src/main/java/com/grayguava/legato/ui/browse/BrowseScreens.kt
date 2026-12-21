@@ -601,7 +601,7 @@ internal fun ListPlayRow(
     }
 }
 
-/** "Search this list", in a glass field under the buttons. Closing is the search button's own X. */
+/** "Search this list": the same field as Search and Settings, under the buttons. Closing is the search button's own X. */
 @Composable
 internal fun ListSearchField(
     query: String,
@@ -624,25 +624,27 @@ internal fun ListSearchField(
             keyboard?.show()
         }
     }
-    Row(
-        modifier.fillMaxWidth().height(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-            .glass(androidx.compose.foundation.shape.RoundedCornerShape(20.dp), solid = colors.surfaceContainerHigh).padding(horizontal = 16.dp)
+    androidx.compose.material3.TextField(
+        value = query,
+        onValueChange = onQuery,
+        modifier = modifier.fillMaxWidth().height(50.dp).focusRequester(focus)
             .onGloballyPositioned { if (!placed) placed = true },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(SfIcons.Search, null, tint = colors.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-            androidx.compose.foundation.text.BasicTextField(
-                query, onQuery,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.primary),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        }
-    }
+        singleLine = true,
+        placeholder = { Text(placeholder) },
+        leadingIcon = { Icon(SfIcons.Search, null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                androidx.compose.material3.IconButton(onClick = { onQuery("") }) { Icon(SfIcons.Close, "Clear") }
+            }
+        },
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        colors = androidx.compose.material3.TextFieldDefaults.colors(
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            focusedContainerColor = colors.surfaceContainer,
+            unfocusedContainerColor = colors.surfaceContainer,
+        ),
+    )
 }
 
 /** Where Liked Music's songs are shown from: this phone, or the account. */
