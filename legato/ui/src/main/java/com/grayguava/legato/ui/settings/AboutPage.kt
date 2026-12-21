@@ -93,7 +93,20 @@ internal fun AboutPage(onOpenUpdates: () -> Unit) {
     }
 
     if (diagnostics) {
-        DiagnosticsDialog { diagnostics = false }
+        // The export runs on this page's scope, not the dialog's: dismissing
+        // the dialog would cancel the dialog scope before the log is read.
+        DiagnosticsDialog(
+            onDismiss = { diagnostics = false },
+            onExport = { hours ->
+                scope.launch {
+                    val log = LogExport.recent(hours)
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Legato ${BuildConfig.VERSION_NAME} log")
+                        .putExtra(Intent.EXTRA_TEXT, log)
+                    context.startActivity(Intent.createChooser(send, "Share log"))
+                }
+            },
+        )
     }
 }
 
@@ -108,7 +121,7 @@ private enum class DiagTab(val label: String) {
  * (1/3/6/12 hours) and shares it; Manage only measures and clears.
  */
 @Composable
-private fun DiagnosticsDialog(onDismiss: () -> Unit) {
+private fun DiagnosticsDialog(onDismiss: () -> Unit, onExport: (Int) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(DiagTab.Export) }
@@ -169,13 +182,7 @@ private fun DiagnosticsDialog(onDismiss: () -> Unit) {
                 DiagTab.Export -> SheetButton(
                     "Export",
                     onClick = {
-                        scope.launch {
-                            val log = LogExport.recent(hours)
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, "Legato ${BuildConfig.VERSION_NAME} log")
-                                .putExtra(Intent.EXTRA_TEXT, log)
-                            context.startActivity(Intent.createChooser(send, "Share log"))
-                        }
+                        onExport(hours)
                         onDismiss()
                     },
                 )
