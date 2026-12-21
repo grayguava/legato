@@ -348,17 +348,24 @@ public fun SongListItem(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                song.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    song.title,
+                    Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+                if (song.isExplicit == true) {
+                    Spacer(Modifier.width(6.dp))
+                    ExplicitBadge()
+                }
+            }
             SubtitleLine(
                 listOfNotNull(song.artist.takeIf { it.isNotBlank() }, song.durationText).joinToString(" • "),
-                explicit = song.isExplicit == true,
+                explicit = false,
             )
         }
         trailing()
@@ -553,18 +560,28 @@ public fun ItemCard(
             onLoaded = onArtLoaded,
         )
         Spacer(Modifier.height(8.dp))
-        Text(
-            title,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = if (round) TextAlign.Center else TextAlign.Start,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (subtitle.isNotBlank() || explicit) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = if (round) Arrangement.Center else Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                Modifier.weight(1f, fill = false),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = if (round) TextAlign.Center else TextAlign.Start,
+            )
+            if (explicit) {
+                Spacer(Modifier.width(6.dp))
+                ExplicitBadge()
+            }
+        }
+        if (subtitle.isNotBlank()) {
             SubtitleLine(
                 subtitle,
-                explicit = explicit,
+                explicit = false,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = if (round) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.fillMaxWidth(),

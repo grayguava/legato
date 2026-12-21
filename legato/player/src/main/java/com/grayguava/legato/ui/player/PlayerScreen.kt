@@ -1305,21 +1305,27 @@ private fun RowScope.TitleRow(song: Song, liked: Boolean, onLike: () -> Unit, on
             viewAlbum != null -> ({ viewAlbum.invoke(song) })
             else -> null
         }
-        MarqueeText(
-            song.title,
-            Modifier.fillMaxWidth().then(if (openAlbum != null) Modifier.clickable(onClickLabel = "Open album", onClick = openAlbum) else Modifier),
-            style = when {
-                apple -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                compact -> MaterialTheme.typography.titleLarge
-                else -> MaterialTheme.typography.headlineSmall
-            }.let { it.copy(fontSize = it.fontSize * 0.85f) },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MarqueeText(
+                song.title,
+                Modifier.weight(1f, fill = false).then(if (openAlbum != null) Modifier.clickable(onClickLabel = "Open album", onClick = openAlbum) else Modifier),
+                style = when {
+                    apple -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    compact -> MaterialTheme.typography.titleLarge
+                    else -> MaterialTheme.typography.headlineSmall
+                }.let { it.copy(fontSize = it.fontSize * 0.85f) },
+            )
+            if (song.isExplicit == true) {
+                Spacer(Modifier.width(6.dp))
+                com.grayguava.legato.ui.components.ExplicitBadge()
+            }
+        }
         // Each artist's name opens their own page.
         val named = menu?.viewArtistNamed?.takeIf { !song.videoId.startsWith("local:") }
         com.grayguava.legato.ui.components.ArtistLinks(
             song.artist,
             onArtist = named?.let { open -> { name: String -> open(song, name) } },
-            explicit = song.isExplicit == true,
+            explicit = false,
             style = if (apple) MaterialTheme.typography.titleLarge.let { it.copy(fontSize = it.fontSize * 0.64f, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else MaterialTheme.typography.titleMedium,
         )

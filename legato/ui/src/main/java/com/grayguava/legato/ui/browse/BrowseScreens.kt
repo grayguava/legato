@@ -458,16 +458,26 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+                if (isAlbum && songs.any { it.isExplicit == true }) {
+                    Spacer(Modifier.width(6.dp))
+                    com.grayguava.legato.ui.components.ExplicitBadge(color = Color.White.copy(alpha = 0.8f))
+                }
+            }
             // Kind once, then who it's by and when: "Album · Artist · 2024".
             // The upstream subtitle carries the kind somewhere in it (first
             // in playlists, between artist and year in albums), so every
@@ -480,7 +490,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 Spacer(Modifier.height(4.dp))
                 com.grayguava.legato.ui.components.SubtitleLine(
                     (listOf(kind) + rest).joinToString(" · "),
-                    explicit = isAlbum && songs.any { it.isExplicit == true },
+                    explicit = false,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
