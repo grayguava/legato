@@ -641,8 +641,8 @@ internal fun ListSearchField(
         colors = androidx.compose.material3.TextFieldDefaults.colors(
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            focusedContainerColor = colors.surfaceContainer,
-            unfocusedContainerColor = colors.surfaceContainer,
+            focusedContainerColor = colors.surfaceContainer.copy(alpha = 0.7f),
+            unfocusedContainerColor = colors.surfaceContainer.copy(alpha = 0.7f),
         ),
     )
 }
@@ -922,7 +922,7 @@ public fun CollectionScreen(
                                     )
                                 }
                                 // Searching opens under the controls, on the page itself.
-                                PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+                                PlaylistSearchField(search, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 44.dp))
 
                         }
                     }

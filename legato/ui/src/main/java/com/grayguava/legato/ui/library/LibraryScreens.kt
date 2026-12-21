@@ -181,7 +181,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             onSearch = { if (searching) search.close() else search.openFilter() },
                             modifier = Modifier.fillMaxWidth(0.9f).padding(top = 76.dp, bottom = 36.dp),
                         )
-                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 44.dp))
                     }
                 }
                 when {
@@ -275,7 +275,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             onSearch = { if (searching) search.close() else search.openFilter() },
                             modifier = Modifier.fillMaxWidth(0.9f).padding(top = 76.dp, bottom = 36.dp),
                         )
-                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+                        com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 44.dp))
                     }
                 }
                 if (list.isEmpty()) {
@@ -422,7 +422,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                                 onSearch = { if (searching) search.close() else search.openFilter() },
                                 modifier = Modifier.fillMaxWidth(0.9f).padding(top = 76.dp, bottom = 36.dp),
                             )
-                            com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+                            com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 44.dp))
                         }
                 }
                 if (songs.isEmpty()) {

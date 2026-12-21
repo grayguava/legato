@@ -970,7 +970,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     tools(Modifier.fillMaxWidth().padding(bottom = 12.dp))
                     if (status != null) status()
                     // Searching opens under the controls, on the page itself.
-                    com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
+                    com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 44.dp))
             }
         }
         if (songs.isEmpty()) {
