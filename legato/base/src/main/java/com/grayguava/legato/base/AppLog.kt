@@ -32,4 +32,14 @@ public object AppLog {
 
     @Synchronized
     public fun snapshot(): List<String> = lines.toList()
+
+    /** Forgets every kept line (the diagnostics clear). */
+    @Synchronized
+    public fun clear() {
+        lines.clear()
+    }
+
+    /** Bytes the kept lines take, for the diagnostics size. */
+    @Synchronized
+    public fun sizeBytes(): Long = lines.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
 }

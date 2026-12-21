@@ -1,34 +1,52 @@
 package com.grayguava.legato.ui.settings
 
 import android.content.Intent
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.grayguava.legato.library.LogExport
 import com.grayguava.legato.ui.BuildConfig
+import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GroupCard
 import com.grayguava.legato.ui.components.NavRow
+import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.ui.components.RowDivider
+import com.grayguava.legato.ui.components.SheetButton
 import com.grayguava.legato.ui.components.Support
 import com.grayguava.legato.ui.icons.SfIcons
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The app's own page: the repository, its version and the log to send with a report. */
 @Composable
 internal fun AboutPage(onOpenUpdates: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var diagnostics by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(16.dp))
@@ -60,22 +78,98 @@ internal fun AboutPage(onOpenUpdates: () -> Unit) {
             )
             RowDivider()
             NavRow(
-                "Export diagnostics",
-                {
-                    scope.launch {
-                        val log = LogExport.recent()
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_SUBJECT, "Legato ${BuildConfig.VERSION_NAME} log")
-                            .putExtra(Intent.EXTRA_TEXT, log)
-                        context.startActivity(Intent.createChooser(send, "Share log"))
-                    }
-                },
-                summary = "Share this app's recent log for troubleshooting",
+                "App diagnostics",
+                { diagnostics = true },
+                summary = "Export or clear this app's log",
                 icon = SfIcons.Bug,
             )
         }
         Spacer(Modifier.height(24.dp))
     }
+
+    if (diagnostics) {
+        DiagnosticsDialog { diagnostics = false }
+    }
+}
+
+private enum class DiagTab(val label: String) {
+    Export("Export"),
+    Manage("Manage"),
+}
+
+/**
+ * Export or clear the app's log, in a popup like the playlist privacy one:
+ * a segmented switch up top. Export picks how far back the log goes
+ * (1/3/6/12 hours) and shares it; Manage only measures and clears.
+ */
+@Composable
+private fun DiagnosticsDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf(DiagTab.Export) }
+    var hours by remember { mutableStateOf(1) }
+    var logBytes by remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(tab) {
+        if (tab == DiagTab.Manage) {
+            logBytes = withContext(Dispatchers.IO) { LogExport.logSizeBytes() }
+        }
+    }
+    FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("App diagnostics") },
+        text = {
+            Column {
+                PillSegmented(DiagTab.entries, tab, { it.label }, { tab = it })
+                when (tab) {
+                    DiagTab.Export -> {
+                        PillSegmented(listOf(1, 3, 6, 12), hours, { "$it h" }, { hours = it }, Modifier.padding(top = 12.dp))
+                        Text(
+                            if (hours == 1) "Log lines from the last hour." else "Log lines from the last $hours hours.",
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        )
+                    }
+                    DiagTab.Manage -> {
+                        Text(
+                            if (logBytes < 0) "Measuring log size…" else "Log data on this phone: ${Formatter.formatShortFileSize(context, logBytes)}",
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        )
+                        TextButton(
+                            onClick = {
+                                scope.launch(Dispatchers.IO) { LogExport.clearLogs() }
+                                logBytes = 0
+                            },
+                            enabled = logBytes > 0,
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        ) { Text("Clear log", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            when (tab) {
+                DiagTab.Export -> SheetButton(
+                    "Export",
+                    onClick = {
+                        scope.launch {
+                            val log = LogExport.recent(hours)
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, "Legato ${BuildConfig.VERSION_NAME} log")
+                                .putExtra(Intent.EXTRA_TEXT, log)
+                            context.startActivity(Intent.createChooser(send, "Share log"))
+                        }
+                        onDismiss()
+                    },
+                )
+                DiagTab.Manage -> SheetButton("Done", onClick = onDismiss)
+            }
+        },
+        dismissButton = if (tab == DiagTab.Export) {
+            { SheetButton("Cancel", onClick = onDismiss, closes = true) }
+        } else null,
+    )
 }
 
 /** The Discord mark, drawn from its own 24 dp path. */
