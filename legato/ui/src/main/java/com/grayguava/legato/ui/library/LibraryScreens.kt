@@ -180,7 +180,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
+                            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 64.dp, bottom = 36.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -275,7 +275,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
                             onSave = null,
                             searching = searching,
                             onSearch = { if (searching) search.close() else search.openFilter() },
-                            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
+                            modifier = Modifier.fillMaxWidth(0.9f).padding(top = 64.dp, bottom = 36.dp),
                         )
                         com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                     }
@@ -423,7 +423,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
                                 onSave = null,
                                 searching = searching,
                                 onSearch = { if (searching) search.close() else search.openFilter() },
-                                modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
+                                modifier = Modifier.fillMaxWidth(0.9f).padding(top = 64.dp, bottom = 36.dp),
                             )
                             com.grayguava.legato.ui.browse.PlaylistSearchField(search, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp))
                         }

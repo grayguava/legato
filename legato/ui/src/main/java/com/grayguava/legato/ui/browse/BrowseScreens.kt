@@ -450,9 +450,11 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                     drawRect(
                         Brush.verticalGradient(
                             0.0f to Color.Black,
-                            0.5f to Color.Black,
-                            0.75f to Color.Black.copy(alpha = 0.55f),
-                            0.92f to Color.Black.copy(alpha = 0.18f),
+                            0.45f to Color.Black,
+                            0.65f to Color.Black.copy(alpha = 0.72f),
+                            0.8f to Color.Black.copy(alpha = 0.42f),
+                            0.9f to Color.Black.copy(alpha = 0.18f),
+                            0.97f to Color.Black.copy(alpha = 0.05f),
                             1.0f to Color.Transparent,
                         ),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
@@ -468,6 +470,35 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 )
             } else {
                 Box(Modifier.fillMaxSize()) { cover() }
+            }
+            // A blurred copy takes over as the sharp cover fades (the artist
+            // hero's trick), so the dissolve progresses softly through the
+            // lower stretch instead of banding into visible lines.
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .blur(26.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                Brush.verticalGradient(0.45f to Color.Transparent, 0.85f to Color.Black),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                ) {
+                    if (cover == null) {
+                        Artwork(
+                            thumbnail.artworkAt(HEADER_ART_PX),
+                            Modifier.fillMaxSize(),
+                            shape = androidx.compose.ui.graphics.RectangleShape,
+                            placeholder = Icons.Filled.Album,
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize()) { cover() }
+                    }
+                }
             }
         }
         // Shade at the very top for the status bar, gone by a fifth down:
@@ -486,7 +517,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = 16.dp)
+                .offset(y = 28.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -927,7 +958,7 @@ public fun CollectionScreen(
                                     }),
                                     searching = searching,
                                     onSearch = { if (searching) search.close() else search.openFilter() },
-                                    modifier = Modifier.fillMaxWidth(0.9f).padding(top = 52.dp, bottom = 36.dp),
+                                    modifier = Modifier.fillMaxWidth(0.9f).padding(top = 64.dp, bottom = 36.dp),
                                 )
                                 if (c != null && isLikedPage && signedIn) {
                                     PillSegmented(
