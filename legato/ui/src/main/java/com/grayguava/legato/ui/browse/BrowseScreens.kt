@@ -112,6 +112,7 @@ import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.GlassBackButton
+import com.grayguava.legato.ui.components.GlassIconButton
 import com.grayguava.legato.ui.components.LikedCover
 import com.grayguava.legato.ui.components.AnchoredMenu
 import com.grayguava.legato.ui.components.MenuAnchor
@@ -754,17 +755,6 @@ public fun CollectionScreen(
             add(MenuItem.Row(Icons.Filled.Refresh, "Refresh") { close(); loader.reload() })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { close(); c.songs.asReversed().forEach { pageActions.playNext(it) } })
             add(MenuItem.Row(Icons.AutoMirrored.Filled.QueueMusic, "Add to queue") { close(); c.songs.forEach { pageActions.addToQueue(it) } })
-            if (!isLikedMusic(c.browseId)) {
-                add(MenuItem.Separator)
-                add(MenuItem.Row(Icons.Filled.Share, "Share") {
-                    close()
-                    com.grayguava.legato.ui.share.ListShare.shareList(
-                        context, c.title, c.browseId,
-                        com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")),
-                        c.subtitle,
-                    )
-                })
-            }
             if (editable) {
                 add(MenuItem.Separator)
                 add(MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete playlist") { close(); deleting = true })
@@ -801,16 +791,31 @@ public fun CollectionScreen(
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         CollapsingBar(onBack) {
-            // Order and more in one glass pill.
-            Row(
-                Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            // Sort, share and more as their own glass circles.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
-                    androidx.compose.material3.IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
+                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
+                }
+                if (loaded != null && !isLikedMusic(loaded!!.browseId)) {
+                    GlassIconButton(
+                        SfIcons.Share, "Share",
+                        {
+                            val c = loaded!!
+                            if (own != null) {
+                                own.share()
+                            } else {
+                                com.grayguava.legato.ui.share.ListShare.shareList(
+                                    context, c.title, c.browseId,
+                                    com.grayguava.legato.ui.share.ListShare.coversFor(c.thumbnailUrl, c.songs, album = c.browseId.startsWith("MPRE")),
+                                    c.subtitle,
+                                )
+                            }
+                        },
+                        size = 48.dp,
+                    )
                 }
                 Box(Modifier.menuAnchor(moreAnchor, view)) {
-                    androidx.compose.material3.IconButton(onClick = { moreOpen = true }, enabled = loaded != null) { Icon(Icons.Filled.MoreHoriz, "More") }
+                    GlassIconButton(Icons.Filled.MoreHoriz, "More", { if (loaded != null) moreOpen = true }, size = 48.dp)
                 }
             }
         }

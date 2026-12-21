@@ -389,12 +389,12 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         CollapsingBar(onBack) {
-            Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
-                    IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
+                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
                 }
                 Box(Modifier.menuAnchor(moreAnchor, view)) {
-                    IconButton(onClick = { moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+                    GlassIconButton(Icons.Rounded.MoreHoriz, "More", { moreOpen = true }, size = 48.dp)
                 }
             }
         }

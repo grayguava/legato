@@ -873,7 +873,6 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             add(MenuItem.Row(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") { close(); songs.forEach { actions.addToQueue(it) } })
             add(MenuItem.Separator)
             add(MenuItem.Row(Icons.Rounded.Edit, "Rename") { close(); renaming = true })
-            if (canShare) add(MenuItem.Row(Icons.Rounded.Share, "Share") { close(); share() })
             add(MenuItem.Row(Icons.Rounded.PushPin, if (pinned) "Unpin from Library" else "Pin to the top of Library") { close(); LibraryPins.toggle(playlist.id) })
             add(MenuItem.Row(Icons.Rounded.DeleteOutline, "Delete") { close(); deleting = true })
         }
@@ -903,12 +902,15 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     }
     com.grayguava.legato.ui.components.GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         com.grayguava.legato.ui.browse.CollapsingBar(onBack) {
-            Row(Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
-                    IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
+                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
+                }
+                if (canShare) {
+                    GlassIconButton(SfIcons.Share, "Share", share, size = 48.dp)
                 }
                 Box(Modifier.menuAnchor(moreAnchor, view)) {
-                    IconButton(onClick = { moreOpen = true }) { Icon(Icons.Rounded.MoreHoriz, "More") }
+                    GlassIconButton(Icons.Rounded.MoreHoriz, "More", { moreOpen = true }, size = 48.dp)
                 }
             }
         }
