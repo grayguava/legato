@@ -627,7 +627,7 @@ internal fun ListSearchField(
     androidx.compose.material3.TextField(
         value = query,
         onValueChange = onQuery,
-        modifier = modifier.fillMaxWidth().height(50.dp).focusRequester(focus)
+        modifier = modifier.fillMaxWidth().height(56.dp).focusRequester(focus)
             .onGloballyPositioned { if (!placed) placed = true },
         singleLine = true,
         placeholder = { Text(placeholder) },

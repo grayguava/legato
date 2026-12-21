@@ -288,7 +288,7 @@ public fun SettingsScreen(
                                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 ),
-                                modifier = Modifier.weight(1f).height(50.dp),
+                                modifier = Modifier.weight(1f).height(56.dp),
                             )
                         }
                     }

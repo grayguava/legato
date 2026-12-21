@@ -152,7 +152,7 @@ public fun SearchScreen(
             value = query,
             onValueChange = vm::onQueryChange,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-                .height(50.dp)
+                .height(56.dp)
                 .focusRequester(field)
                 .onFocusChanged { focused = it.isFocused },
             singleLine = true,
