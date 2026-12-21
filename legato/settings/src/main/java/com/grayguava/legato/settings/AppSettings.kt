@@ -290,7 +290,7 @@ public data class InterfaceSettings(
     val reduceAnimation: Boolean = false,
     /** Solid fills instead of frosted glass; [glassModeChoice] wins when set. */
     val reduceBlur: Boolean = false,
-    val hideVolumeBar: Boolean = true,
+    val hideVolumeBar: Boolean = false,
     val hideSongStatus: Boolean = false,
     /** Show the current lyric above the controls, independently of the player layout. */
     val lyricsPreview: Boolean = true,
