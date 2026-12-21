@@ -477,7 +477,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = 28.dp)
+                .offset(y = 40.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -918,7 +918,7 @@ public fun CollectionScreen(
                                     }),
                                     searching = searching,
                                     onSearch = { if (searching) search.close() else search.openFilter() },
-                                    modifier = Modifier.fillMaxWidth(0.9f).padding(top = 64.dp, bottom = 36.dp),
+                                    modifier = Modifier.fillMaxWidth(0.9f).padding(top = 76.dp, bottom = 36.dp),
                                 )
                                 if (c != null && isLikedPage && signedIn) {
                                     PillSegmented(
