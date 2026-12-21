@@ -75,12 +75,30 @@ internal fun UpdatesPage() {
                 icon = SfIcons.Restart,
                 enabled = false,
             )
-            is UpdatePhase.Available -> NavRow(
-                "Download v${current.release.version}",
-                { UpdateStore.download() },
-                summary = "${size(current.apk.bytes)} - you choose when to install it",
-                icon = SfIcons.Download,
-            )
+            is UpdatePhase.Available -> {
+                NavRow(
+                    "Download v${current.release.version}",
+                    { UpdateStore.download() },
+                    summary = "${size(current.apk.bytes)} - you choose when to install it",
+                    icon = SfIcons.Download,
+                )
+                RowDivider()
+                NavRow(
+                    "Get the apk directly",
+                    {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(current.apk.url),
+                                ),
+                            )
+                        }
+                    },
+                    summary = "Opens the file in your browser, bypassing Legato's installer",
+                    icon = SfIcons.Download,
+                )
+            }
             is UpdatePhase.Downloading -> SettingRow(
                 "Downloading ${current.release.version}",
                 summary = "${size(current.done)} of ${size(current.total)}",
