@@ -6,10 +6,8 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,15 +20,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.grayguava.legato.base.Http
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.CoverSettings
 import com.grayguava.legato.settings.CoverSource
 import com.grayguava.legato.settings.LyricsSettings
 import com.grayguava.legato.settings.LyricsSource
+import com.grayguava.legato.ui.components.GroupCard
+import com.grayguava.legato.ui.components.GroupLabel
+import com.grayguava.legato.ui.components.RowDivider
 import com.grayguava.legato.ui.components.SettingRow
 import com.grayguava.legato.ui.icons.SfIcons
 import java.util.concurrent.TimeUnit
@@ -70,9 +69,21 @@ internal fun checkGroups(lyrics: LyricsSettings, covers: CoverSettings): List<Ch
         "Audio sources",
         listOf(
             CheckTarget("YouTube Music API", "https://music.youtube.com"),
+            CheckTarget("YouTube", "https://www.youtube.com"),
             CheckTarget("Audio streams", "https://redirector.googlevideo.com"),
             CheckTarget("Thumbnails", "https://i.ytimg.com"),
             CheckTarget("Artist images", "https://yt3.ggpht.com"),
+            CheckTarget("GitHub raw", "https://raw.githubusercontent.com"),
+        ),
+    ),
+    CheckGroup(
+        "Song info & links",
+        listOf(
+            CheckTarget("Apple Music", "https://itunes.apple.com"),
+            CheckTarget("Apple catalog", "https://amp-api.music.apple.com"),
+            CheckTarget("MusicBrainz", "https://musicbrainz.org"),
+            CheckTarget("Deezer", "https://api.deezer.com"),
+            CheckTarget("UniTune", "https://api.unitune.art"),
         ),
     ),
     CheckGroup(
@@ -102,6 +113,8 @@ internal fun checkGroups(lyrics: LyricsSettings, covers: CoverSettings): List<Ch
             CheckTarget("Google sign-in", "https://gds.google.com"),
             CheckTarget("SponsorBlock", "https://sponsor.ajay.app"),
             CheckTarget("Lyrics translation", "https://translate.googleapis.com"),
+            CheckTarget("JioSaavn radio", "https://www.jiosaavn.com"),
+            CheckTarget("Liked Music cover", "https://www.gstatic.com"),
         ),
     ),
 ).filter { it.targets.isNotEmpty() }
@@ -125,7 +138,7 @@ private fun coverUrl(source: CoverSource): String = when (source) {
     CoverSource.APPLE -> "https://itunes.apple.com"
     CoverSource.YOUTUBE_MUSIC -> "https://i.ytimg.com"
     CoverSource.DEEZER -> "https://api.deezer.com"
-    CoverSource.COVER_ART_ARCHIVE -> "https://musicbrainz.org"
+    CoverSource.COVER_ART_ARCHIVE -> "https://coverartarchive.org"
 }
 
 /** Resolve and ask, off the UI thread; names go through the app's own DNS, so the answer is the one music will get. */
@@ -226,7 +239,7 @@ internal fun NetworkCheckRow() {
     var results by remember { mutableStateOf<List<NetworkProbe>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val groups = remember(lyrics, covers) { checkGroups(lyrics, covers) }
-    val total = groups.sumOf { it.targets.size }
+    val total = groups.flatMap { it.targets }.distinctBy { it.url }.size
     SettingRow(
         title = "Service check",
         summary = "Reach the services music needs, by category",
@@ -240,7 +253,7 @@ internal fun NetworkCheckRow() {
                         results = emptyList()
                         scope.launch {
                             results = coroutineScope {
-                                groups.flatMap { group -> group.targets.map { target -> async { probe(target) } } }.awaitAll()
+                                groups.flatMap { it.targets }.distinctBy { it.url }.map { target -> async { probe(target) } }.awaitAll()
                             }
                             running = false
                         }
@@ -256,12 +269,11 @@ internal fun NetworkCheckRow() {
     )
 }
 
-/** The check's answers as one table: the same columns in every group, one line per host. */
+/** The check's answers as grouped settings cards: one card per group, one row per host. */
 @Composable
 internal fun ServiceCheckTable(groups: List<CheckGroup>, results: List<NetworkProbe>, modifier: Modifier = Modifier) {
     val reachable = results.count { it.ok }
-    // A step down from body text, so four columns fit a phone without clipping the usual values.
-    val cell = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)
+    val byUrl = results.associateBy { it.target.url }
     Column(modifier) {
         Text(
             "$reachable of ${results.size} hosts reachable.",
@@ -269,50 +281,24 @@ internal fun ServiceCheckTable(groups: List<CheckGroup>, results: List<NetworkPr
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         groups.forEach { group ->
-            val rows = results.filter { it.target in group.targets }
+            val rows = group.targets.mapNotNull { target -> byUrl[target.url]?.let { target to it } }
             if (rows.isEmpty()) return@forEach
-            Column(Modifier.padding(top = 16.dp)) {
-                Text(
-                    group.title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                // Same widths in every group, so the columns line up down the page.
-                rows.forEach { r ->
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                        Text(
-                            r.target.label,
-                            style = cell,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(0.27f),
-                        )
-                        Text(
-                            r.target.host,
-                            style = cell,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(0.33f).padding(start = 6.dp),
-                        )
-                        Text(
-                            r.statusText(),
-                            style = cell,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.weight(0.08f).padding(start = 6.dp),
-                        )
-                        Text(
-                            r.detail(),
-                            style = cell,
-                            color = if (r.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(0.32f).padding(start = 6.dp),
-                        )
-                    }
+            GroupLabel(group.title, Modifier.padding(top = 16.dp))
+            GroupCard(Modifier.padding(top = 4.dp)) {
+                rows.forEachIndexed { i, (target, r) ->
+                    if (i > 0) RowDivider()
+                    SettingRow(
+                        title = target.label,
+                        summary = target.host,
+                        trailing = {
+                            Text(
+                                r.summary(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (r.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                maxLines = 2,
+                            )
+                        },
+                    )
                 }
             }
         }

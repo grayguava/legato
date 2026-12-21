@@ -18,7 +18,7 @@ class NetworkCheckTest {
 
     @Test fun theGroupsRunFromAudioToMiscellaneous() {
         val titles = checkGroups(LyricsSettings(), CoverSettings()).map { it.title }
-        assertEquals(listOf("Audio sources", "Lyrics sources", "Cover art sources", "Updates", "Miscellaneous"), titles)
+        assertEquals(listOf("Audio sources", "Song info & links", "Lyrics sources", "Cover art sources", "Updates", "Miscellaneous"), titles)
     }
 
     @Test fun updateHostsAreChecked() {
