@@ -94,26 +94,24 @@ whichever rendered heading fits.
 
 ## Assets
 
-One apk per architecture plus the universal one, named by
-`.github/scripts/release/assets.sh`:
+Two apks, named by `.github/scripts/release/assets.sh`:
 
 ```
-legato_<version>_arm64-v8a.apk
-legato_<version>_armeabi-v7a.apk
-legato_<version>_x86_64.apk
-legato_<version>_universal.apk
+arm64-v8a.apk
+universal.apk
 ```
+
+The armeabi-v7a and x86_64 builds are dropped; a phone without arm64 gets the
+universal apk, which is the updater's fallback. Names are bare and constant
+across releases, so `/releases/latest/download/arm64-v8a.apk` always downloads
+the newest build. The updater accepts bare names first and the old versioned
+`legato_<version>_<arch>.apk` form as legacy, marked `TODO(legacy-assets)` in
+`base/update/Release.kt` — remove that branch once bare names have shipped for
+a few releases.
 
 Each apk has one checksum asset beside it, `<apk>.sha256`, holding that apk's
 SHA-256. Nothing else is attached. `verify-checksums.sh` checks the set after a
 build; run it locally if you want to see what the updater will compare against.
-
-Asset names are moving to bare `<arch>.apk` (for example `arm64-v8a.apk`), so
-`/releases/latest/download/arm64-v8a.apk` always downloads the newest build for
-that architecture. The updater accepts both namings, bare first; the versioned
-form is marked `TODO(legacy-assets)` in `base/update/Release.kt` — remove that
-branch once bare names have shipped for a few releases. Until CI switches,
-published assets keep the versioned names above.
 
 ## What the updater reads
 

@@ -62,13 +62,13 @@ android {
         }
     }
 
-    // One APK per processor type, so each is a third of the size, plus one
-    // that runs anywhere.
+    // arm64-v8a plus universal only: the other architectures are dropped, and
+    // a phone without arm64 falls back to the universal apk in the updater.
     splits {
         abi {
             isEnable = !providers.gradleProperty("universalOnly").map { it.toBoolean() }.getOrElse(false)
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            include("arm64-v8a")
             isUniversalApk = true
         }
     }
