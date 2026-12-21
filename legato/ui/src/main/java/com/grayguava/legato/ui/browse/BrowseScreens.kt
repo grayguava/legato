@@ -791,11 +791,8 @@ public fun CollectionScreen(
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         CollapsingBar(onBack) {
-            // Sort, share and more as their own glass circles.
+            // Share, sort and more as their own glass circles.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.menuAnchor(sortAnchor, view)) {
-                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
-                }
                 if (loaded != null && !isLikedMusic(loaded!!.browseId)) {
                     GlassIconButton(
                         SfIcons.Share, "Share",
@@ -813,6 +810,9 @@ public fun CollectionScreen(
                         },
                         size = 48.dp,
                     )
+                }
+                Box(Modifier.menuAnchor(sortAnchor, view)) {
+                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
                 }
                 Box(Modifier.menuAnchor(moreAnchor, view)) {
                     GlassIconButton(Icons.Filled.MoreHoriz, "More", { if (loaded != null) moreOpen = true }, size = 48.dp)

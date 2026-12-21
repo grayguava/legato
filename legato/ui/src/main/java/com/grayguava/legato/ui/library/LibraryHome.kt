@@ -903,11 +903,11 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
     com.grayguava.legato.ui.components.GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
         com.grayguava.legato.ui.browse.CollapsingBar(onBack) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.menuAnchor(sortAnchor, view)) {
-                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
-                }
                 if (canShare) {
                     GlassIconButton(SfIcons.Share, "Share", share, size = 48.dp)
+                }
+                Box(Modifier.menuAnchor(sortAnchor, view)) {
+                    GlassIconButton(Icons.AutoMirrored.Filled.Sort, "Sort", { sortOpen = true }, size = 48.dp)
                 }
                 Box(Modifier.menuAnchor(moreAnchor, view)) {
                     GlassIconButton(Icons.Rounded.MoreHoriz, "More", { moreOpen = true }, size = 48.dp)
