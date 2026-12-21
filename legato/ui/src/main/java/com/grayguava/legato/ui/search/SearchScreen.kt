@@ -409,15 +409,25 @@ private fun TopResult(song: Song, onPlay: () -> Unit, isCurrent: Boolean = false
             Artwork(song.thumbnailUrl.artworkAt(CARD_ART_PX), Modifier.size(84.dp), MaterialTheme.shapes.medium)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Top result", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f))
-                Text(
-                    song.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    // The song that's playing reads in the accent, as it does in the rows.
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
-                )
-                com.grayguava.legato.ui.components.SubtitleLine(song.artist, explicit = song.isExplicit == true, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        song.title,
+                        Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        // The song that's playing reads in the accent, as it does in the rows.
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
+                    )
+                    if (song.isExplicit == true) {
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                        com.grayguava.legato.ui.components.ExplicitBadge(
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            fontSize = MaterialTheme.typography.titleLarge.fontSize,
+                        )
+                    }
+                }
+                com.grayguava.legato.ui.components.SubtitleLine(song.artist, explicit = false, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             FilledIconButton(onClick = onPlay, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.PlayArrow, "Play") }
         }

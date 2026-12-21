@@ -792,8 +792,14 @@ private fun MiniRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Artwork(s.thumbnailUrl.artworkAt(ROW_ART_PX), Modifier.size(44.dp).then(landing), CircleShape)
                     Column(Modifier.padding(start = 12.dp)) {
-                        Text(s.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        com.grayguava.legato.ui.components.SubtitleLine(s.artist, explicit = s.isExplicit == true, style = MaterialTheme.typography.bodySmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(s.title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            if (s.isExplicit == true) {
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+                                com.grayguava.legato.ui.components.ExplicitBadge(fontSize = MaterialTheme.typography.titleSmall.fontSize)
+                            }
+                        }
+                        com.grayguava.legato.ui.components.SubtitleLine(s.artist, explicit = false, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

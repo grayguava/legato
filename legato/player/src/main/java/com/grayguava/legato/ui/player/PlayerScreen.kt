@@ -1305,19 +1305,20 @@ private fun RowScope.TitleRow(song: Song, liked: Boolean, onLike: () -> Unit, on
             viewAlbum != null -> ({ viewAlbum.invoke(song) })
             else -> null
         }
+        val titleStyle = when {
+            apple -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+            compact -> MaterialTheme.typography.titleLarge
+            else -> MaterialTheme.typography.headlineSmall
+        }.let { it.copy(fontSize = it.fontSize * 0.85f) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             MarqueeText(
                 song.title,
                 Modifier.weight(1f, fill = false).then(if (openAlbum != null) Modifier.clickable(onClickLabel = "Open album", onClick = openAlbum) else Modifier),
-                style = when {
-                    apple -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    compact -> MaterialTheme.typography.titleLarge
-                    else -> MaterialTheme.typography.headlineSmall
-                }.let { it.copy(fontSize = it.fontSize * 0.85f) },
+                style = titleStyle,
             )
             if (song.isExplicit == true) {
                 Spacer(Modifier.width(6.dp))
-                com.grayguava.legato.ui.components.ExplicitBadge()
+                com.grayguava.legato.ui.components.ExplicitBadge(fontSize = titleStyle.fontSize)
             }
         }
         // Each artist's name opens their own page.

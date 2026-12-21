@@ -153,20 +153,23 @@ public fun Artwork(
 }
 
 /**
- * YouTube Music's explicit mark: a small square "E" in front of a subtitle,
- * the way the official apps show it. Read out as "Explicit".
+ * YouTube Music's explicit mark: a small square "E" trailing a title, the
+ * way the official apps show it. Read out as "Explicit". [fontSize] is the
+ * title's font size: the badge scales with it (never under 15dp), so it
+ * stays proportional beside a 28sp playlist heading and a 14sp card title.
  */
 @Composable
-public fun ExplicitBadge(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+public fun ExplicitBadge(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize: androidx.compose.ui.unit.TextUnit = 14.sp) {
+    val glyph = fontSize * 0.66f
     Box(
         modifier
-            .size(15.dp)
+            .size(maxOf(fontSize.value * 1.15f, 15f).dp)
             .clip(RoundedCornerShape(3.dp))
             .background(color.copy(alpha = 0.22f))
             .semantics { contentDescription = "Explicit" },
         contentAlignment = Alignment.Center,
     ) {
-        Text("E", color = color, fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)))
+        Text("E", color = color, fontSize = glyph, lineHeight = glyph, fontWeight = FontWeight.Bold, style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)))
     }
 }
 
@@ -360,7 +363,7 @@ public fun SongListItem(
                 )
                 if (song.isExplicit == true) {
                     Spacer(Modifier.width(6.dp))
-                    ExplicitBadge()
+                    ExplicitBadge(fontSize = MaterialTheme.typography.bodyLarge.fontSize)
                 }
             }
             SubtitleLine(
@@ -575,7 +578,7 @@ public fun ItemCard(
             )
             if (explicit) {
                 Spacer(Modifier.width(6.dp))
-                ExplicitBadge()
+                ExplicitBadge(fontSize = MaterialTheme.typography.titleSmall.fontSize)
             }
         }
         if (subtitle.isNotBlank()) {

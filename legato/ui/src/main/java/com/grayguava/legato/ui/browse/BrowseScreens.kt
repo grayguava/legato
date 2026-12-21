@@ -475,7 +475,10 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 )
                 if (isAlbum && songs.any { it.isExplicit == true }) {
                     Spacer(Modifier.width(6.dp))
-                    com.grayguava.legato.ui.components.ExplicitBadge(color = Color.White.copy(alpha = 0.8f))
+                    com.grayguava.legato.ui.components.ExplicitBadge(
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = MaterialTheme.typography.headlineMedium.fontSize,
+                    )
                 }
             }
             // Kind once, then who it's by and when: "Album · Artist · 2024".
