@@ -155,6 +155,11 @@ internal fun CollapsingBar(
     val haze = LocalHazeState.current
     val page = MaterialTheme.colorScheme.background
     val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val frostScale = com.grayguava.legato.ui.components.glassInputScale(
+        with(androidx.compose.ui.platform.LocalDensity.current) {
+            com.grayguava.legato.ui.components.glassHazeStyle(page).blurRadius.toPx()
+        },
+    )
     var tall by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Box {
         if (frost > 0f) {
@@ -175,6 +180,7 @@ internal fun CollapsingBar(
                             }
                         } else {
                             Modifier.hazeEffect(haze, com.grayguava.legato.ui.components.glassHazeStyle(page)) {
+                                inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(frostScale)
                                 alpha = frost
                                 progressive = HazeProgressive.verticalGradient(
                                     easing = androidx.compose.animation.core.EaseIn,

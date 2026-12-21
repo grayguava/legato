@@ -51,6 +51,7 @@ public fun TopEdgeFrost(modifier: Modifier = Modifier) {
     val page = MaterialTheme.colorScheme.background
     val liquid = LocalBackdrop.current != null && liquidGlassOn()
     val blur = Glass.tokensFor(glassMode()).blur
+    val frostScale = glassInputScale(with(androidx.compose.ui.platform.LocalDensity.current) { blur.toPx() })
     val height = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
     Box(
         modifier
@@ -62,7 +63,7 @@ public fun TopEdgeFrost(modifier: Modifier = Modifier) {
                     tints = emptyList()
                     blurRadius = blur
                     noiseFactor = 0f
-                    inputScale = HazeInputScale.Fixed(0.5f)
+                    inputScale = HazeInputScale.Fixed(frostScale)
                     progressive = HazeProgressive.verticalGradient(easing = EaseOutCubic, startIntensity = 1f, endIntensity = 0f)
                 },
             )

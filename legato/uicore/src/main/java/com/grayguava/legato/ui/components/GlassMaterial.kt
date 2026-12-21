@@ -34,6 +34,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -74,6 +75,18 @@ public fun backdropBlurOn(): Boolean = backdropBlurSupported && blurOn()
 
 @Composable
 public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == GlassMode.LIQUID
+
+/**
+ * How far below full resolution a haze surface samples its source, by blur
+ * radius in px (Mochy's table): a wide blur hides the lost detail, so
+ * quarter size gives the same glass for a sixteenth of the pixels; small
+ * radii keep full resolution. Pure, so haze effect scopes can call it.
+ */
+public fun glassInputScale(blurPx: Float): Float = when {
+    blurPx >= 64f -> 0.25f
+    blurPx >= 16f -> 0.5f
+    else -> 1f
+}
 
 /**
  * BitChord's Liquid Glass figures, baked in: Apple-matched defaults. The
@@ -196,6 +209,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val liquid = mode == GlassMode.LIQUID
     val look = Glass.tokensFor(mode)
+    val hazeScale = glassInputScale(with(androidx.compose.ui.platform.LocalDensity.current) { look.blur.toPx() })
     // A caller's own see-through tint wins; otherwise the look colours the glass.
     val colour = if (tint.alpha < 1f) tint else if (liquid) tint else smokeTint(tint, dark)
     if (backdrop != null && liquidGlassOn()) {
@@ -258,7 +272,9 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
                 blurRadius = look.blur,
                 noiseFactor = look.noise,
             ),
-        )
+        ) {
+            inputScale = HazeInputScale.Fixed(hazeScale)
+        }
     }
     return filled.border(LiquidGlass.EDGE_WIDTH, edge, shape)
 }
@@ -294,17 +310,22 @@ public fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScop
     val haze = rememberHazeState()
     val backdrop = rememberLayerBackdrop()
     val sampled = backdropBlurOn()
+    // Liquid Glass refracts the backdrop recording, so the page is captured
+    // once: no haze source under it (the bar's frost takes its solid
+    // gradient fallback there). Recording the same scrolling page twice —
+    // once per system — was the detail pages' scroll cost.
+    val liquid = liquidGlassOn()
     Box(modifier) {
         Box(
             Modifier.fillMaxSize()
                 .then(if (sampled) Modifier.layerBackdrop(backdrop) else Modifier)
                 // Inside the recording, so the glass never sees through to the sharp page.
                 .background(MaterialTheme.colorScheme.background)
-                .hazeSource(haze),
+                .then(if (liquid) Modifier else Modifier.hazeSource(haze)),
             content = content,
         )
         CompositionLocalProvider(
-            LocalHazeState provides haze.takeIf { mode != GlassMode.STATIC },
+            LocalHazeState provides haze.takeIf { mode != GlassMode.STATIC && !liquid },
             LocalBackdrop provides backdrop.takeIf { sampled },
         ) { overlay() }
     }
