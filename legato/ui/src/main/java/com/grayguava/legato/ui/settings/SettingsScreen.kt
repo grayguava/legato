@@ -1114,6 +1114,9 @@ private fun settingsSections(
         Section(
             "Network",
             listOf(
+                Entry("Connection", "dns resolver vpn private dns wifi mobile network") {
+                    ConnectionRow()
+                },
                 Entry("IPv4 only", "ipv4 ipv6 broken network dns connect") {
                     ToggleRow(
                         "IPv4 only",
@@ -1122,9 +1125,6 @@ private fun settingsSections(
                         summary = "Connect over IPv4, for networks whose IPv6 doesn't connect. Not the sign-in page; it resolves in Chromium.",
                         icon = SfIcons.Server,
                     )
-                },
-                Entry("Connection", "dns resolver vpn private dns wifi mobile network") {
-                    ConnectionRow()
                 },
                 Entry("Service check", "dns test diagnose blocked hosts reachability ping service update github") {
                     NetworkCheckRow()

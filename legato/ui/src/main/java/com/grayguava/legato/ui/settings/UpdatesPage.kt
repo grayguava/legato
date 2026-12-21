@@ -192,7 +192,7 @@ internal fun UpdatesPage() {
 
 /** One line of a settings table: a name on the left, its value on the right. */
 @Composable
-private fun InfoRow(label: String, value: String, summary: String? = null) {
+internal fun InfoRow(label: String, value: String, summary: String? = null) {
     SettingRow(
         label,
         summary = summary,

@@ -5,18 +5,12 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,8 +23,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.Http
 import com.grayguava.legato.settings.AppSettings
@@ -38,8 +33,6 @@ import com.grayguava.legato.settings.CoverSettings
 import com.grayguava.legato.settings.CoverSource
 import com.grayguava.legato.settings.LyricsSettings
 import com.grayguava.legato.settings.LyricsSource
-import com.grayguava.legato.ui.components.GroupCard
-import com.grayguava.legato.ui.components.GroupLabel
 import com.grayguava.legato.ui.components.RowDivider
 import com.grayguava.legato.ui.components.SettingRow
 import com.grayguava.legato.ui.icons.SfIcons
@@ -219,20 +212,18 @@ private fun connectionInfo(context: Context): ConnectionInfo {
     return ConnectionInfo(transport, metered, vpn, dns)
 }
 
-/** The app's own network: type, DNS and VPN, one labelled line each. */
+/** The app's own network, as the same fact table the Updates page opens with. */
 @Composable
 internal fun ConnectionRow() {
     val context = LocalContext.current
     val info = remember(context) { connectionInfo(context) }
-    SettingRow(
-        title = "Connection",
-        icon = SfIcons.ConnectedApp,
-        below = {
-            Text("Connection type: ${info.transport}${if (info.metered) " (metered)" else ""}", style = MaterialTheme.typography.bodyMedium)
-            Text("DNS: ${info.dns}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-            Text("VPN enabled: ${if (info.vpn) "Yes" else "No"}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-        },
-    )
+    Column {
+        InfoRow("Connection type", "${info.transport}${if (info.metered) " (metered)" else ""}")
+        RowDivider(start = 20.dp)
+        InfoRow("DNS", info.dns)
+        RowDivider(start = 20.dp)
+        InfoRow("VPN enabled", if (info.vpn) "Yes" else "No")
+    }
 }
 
 @Composable
@@ -241,8 +232,6 @@ internal fun NetworkCheckRow() {
     val covers by AppSettings.covers.collectAsState()
     var running by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<NetworkProbe>>(emptyList()) }
-    var expanded by remember { mutableStateOf(false) }
-    val chevron by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "serviceChevron")
     val scope = rememberCoroutineScope()
     val groups = remember(lyrics, covers) { checkGroups(lyrics, covers) }
     val total = groups.flatMap { it.targets }.distinctBy { it.url }.size
@@ -250,47 +239,47 @@ internal fun NetworkCheckRow() {
         title = "Service check",
         summary = "Reach the services music needs, by category",
         icon = SfIcons.ServiceCheck,
-        onClick = if (results.isNotEmpty()) ({ expanded = !expanded }) else null,
-        trailing = if (results.isNotEmpty()) {
-            { Icon(SfIcons.ChevronDown, null, Modifier.graphicsLayer { rotationZ = chevron }) }
-        } else null,
-        belowStart = 0.dp,
-        below = {
-            Column(Modifier) {
-                TextButton(onClick = {
-                    if (!running) {
-                        running = true
-                        results = emptyList()
-                        scope.launch {
-                            results = coroutineScope {
-                                groups.flatMap { it.targets }.distinctBy { it.url }.map { target -> async { probe(target) } }.awaitAll()
+        trailing = {
+            if (results.isEmpty()) {
+                TextButton(
+                    onClick = {
+                        if (!running) {
+                            running = true
+                            results = emptyList()
+                            scope.launch {
+                                results = coroutineScope {
+                                    groups.flatMap { it.targets }.distinctBy { it.url }.map { target -> async { probe(target) } }.awaitAll()
+                                }
+                                running = false
                             }
-                            expanded = true
-                            running = false
                         }
-                    }
-                }, enabled = !running) {
+                    },
+                    enabled = !running,
+                ) {
                     Text(if (running) "Checking $total hosts" else "Run check")
                 }
-                AnimatedVisibility(
-                    visible = expanded && results.isNotEmpty(),
-                    enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                    exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
-                ) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        ServiceCheckTable(groups, results, Modifier.fillMaxWidth(0.9f).padding(top = 4.dp))
-                    }
+            } else {
+                TextButton(onClick = { results = emptyList() }) { Text("Hide results") }
+            }
+        },
+        belowStart = 0.dp,
+        below = {
+            if (results.isNotEmpty()) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ServiceCheckTable(groups, results, Modifier.fillMaxWidth(0.9f).padding(top = 4.dp))
                 }
             }
         },
     )
 }
 
-/** The check's answers as grouped settings cards: one card per group, one row per host. */
+/** The check's answers as one compact table: the same columns in every group, one line per host. */
 @Composable
 internal fun ServiceCheckTable(groups: List<CheckGroup>, results: List<NetworkProbe>, modifier: Modifier = Modifier) {
     val reachable = results.count { it.ok }
     val byUrl = results.associateBy { it.target.url }
+    // A step down from body text, so four columns fit a phone without clipping the usual values.
+    val cell = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)
     Column(modifier) {
         Text(
             "$reachable of ${results.size} hosts reachable.",
@@ -300,22 +289,48 @@ internal fun ServiceCheckTable(groups: List<CheckGroup>, results: List<NetworkPr
         groups.forEach { group ->
             val rows = group.targets.mapNotNull { target -> byUrl[target.url]?.let { target to it } }
             if (rows.isEmpty()) return@forEach
-            GroupLabel(group.title, Modifier.padding(top = 16.dp))
-            GroupCard(Modifier.padding(top = 4.dp)) {
-                rows.forEachIndexed { i, (target, r) ->
-                    if (i > 0) RowDivider()
-                    SettingRow(
-                        title = target.label,
-                        summary = target.host,
-                        trailing = {
-                            Text(
-                                r.summary(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (r.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                                maxLines = 2,
-                            )
-                        },
-                    )
+            Column(Modifier.padding(top = 16.dp)) {
+                Text(
+                    group.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                // Same widths in every group, so the columns line up down the page.
+                rows.forEach { (target, r) ->
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text(
+                            target.label,
+                            style = cell,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(0.27f),
+                        )
+                        Text(
+                            target.host,
+                            style = cell,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(0.33f).padding(start = 6.dp),
+                        )
+                        Text(
+                            r.statusText(),
+                            style = cell,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.weight(0.08f).padding(start = 6.dp),
+                        )
+                        Text(
+                            r.detail(),
+                            style = cell,
+                            color = if (r.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(0.32f).padding(start = 6.dp),
+                        )
+                    }
                 }
             }
         }
