@@ -337,10 +337,12 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         Brush.verticalGradient(
                             0.0f to Color.Black.copy(alpha = 0.25f),
                             0.2f to Color.Transparent,
-                            0.55f to Color.Transparent,
-                            0.75f to background.copy(alpha = 0.35f),
-                            0.88f to background.copy(alpha = 0.65f),
-                            0.96f to background.copy(alpha = 0.9f),
+                            0.45f to Color.Transparent,
+                            0.6f to background.copy(alpha = 0.12f),
+                            0.72f to background.copy(alpha = 0.28f),
+                            0.82f to background.copy(alpha = 0.48f),
+                            0.9f to background.copy(alpha = 0.68f),
+                            0.96f to background.copy(alpha = 0.88f),
                             1.0f to background,
                         ),
                     ),
@@ -415,13 +417,12 @@ private fun TopSongs(page: ArtistPage, actions: SongActions, onShowAll: (() -> U
             modifier = Modifier.fillMaxWidth(),
         ) {
             items(columns.size, key = { it }) { c ->
-                Column(Modifier.fillParentMaxWidth(if (columns.size > 1) COLUMN_WIDTH else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillParentMaxWidth(if (columns.size > 1) COLUMN_WIDTH else 1f)) {
                     columns[c].forEach { i ->
                         val song = songs[i]
                         SongListItem(
                             song = song,
                             onClick = { actions.playAll(songs, i, false, page.name) },
-                            modifier = Modifier.fillMaxWidth(0.95f),
                             isCurrent = song.videoId == actions.currentVideoId,
                             isPlaying = actions.isPlaying,
                             onPlayNext = { actions.playNext(song) },
@@ -431,6 +432,10 @@ private fun TopSongs(page: ArtistPage, actions: SongActions, onShowAll: (() -> U
                 }
             }
         }
+        // Same separator every shelf below gets, so the gap before Albums
+        // matches the gap between shelves instead of sitting tight under
+        // the last top song.
+        HorizontalShelfLine()
     }
 }
 
