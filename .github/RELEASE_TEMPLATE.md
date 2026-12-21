@@ -32,6 +32,9 @@
 - The YouTube Music sign-in page is bare now: the usual top row, then Google's own page edge to edge underneath it, with none of Legato's framing around it.
 - Updates gained a Get the apk directly row under Download, opening the release file in your browser when the built-in installer fails.
 - About gained a Join Discord row under Star on GitHub, and Export diagnostics is now App diagnostics: Export shares the log from the last 1, 3, 6 or 12 hours, and Manage shows how much log is kept, with a Clear log option beside Cancel.
+- Playlist top actions are separate glass circles now, in share, sort, menu order, and Share has left the menu.
+- In-list playlist search uses the same field as Search and Settings, slightly translucent so the page colour shows through, with equal space above and below it; all search fields are a proper 56dp tall so their text is no longer clipped.
+- Mood and genre headers clear the floating back button by a proper margin, and the explicit E trails song, album and player titles instead of sitting beside the artist name.
 
 ### Docs
 
