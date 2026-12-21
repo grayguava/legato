@@ -344,18 +344,24 @@ internal fun Modifier.fadeOutAtFoot(): Modifier = this
     }
 
 /**
- * The page's colour taken from a cover: its own colour laid lightly over the
- * background. A dark cover's colour is lifted to a mid tone first, and a
- * black-and-white one (which has no colour to read) gets a soft grey, so
- * neither leaves the page plain black.
+ * The page's colour taken from a cover, derived the way the player derives
+ * its own: the background of a dark vibrant scheme seeded by the cover's
+ * dominant colour, at the player's darkening. No seed yet keeps the plain
+ * background.
  */
 @Composable
 internal fun rememberCoverTint(url: String?): Color {
     val background = MaterialTheme.colorScheme.background
     val seed = com.grayguava.legato.ui.theme.rememberArtworkSeed(url)
-    val loaded = !url.isNullOrBlank()
+    val scheme = com.materialkolor.rememberDynamicColorScheme(
+        seedColor = seed ?: background,
+        isDark = true,
+        isAmoled = true,
+        style = com.materialkolor.PaletteStyle.Vibrant,
+    )
+    val loaded = !url.isNullOrBlank() && seed != null
     val tint by androidx.compose.animation.animateColorAsState(
-        if (loaded) androidx.compose.ui.graphics.lerp(background, coverTone(seed, background.luminance() < 0.5f), 0.32f) else background,
+        if (loaded) scheme.background else background,
         label = "coverTint",
     )
     return tint
@@ -363,21 +369,12 @@ internal fun rememberCoverTint(url: String?): Color {
 
 /** Liked Music's wash, taken from its fixed cover, so the page needs no artwork of its own. */
 @Composable
-private fun likedTint(): Color {
-    val background = MaterialTheme.colorScheme.background
-    return androidx.compose.ui.graphics.lerp(
-        background,
-        coverTone(Color(0xFF8B7CF2), background.luminance() < 0.5f),
-        0.32f,
-    )
-}
-
-/** [seed] at a tone that reads on the page: a mid tone on a dark page, a light one on a light page; grey without a seed. */
-internal fun coverTone(seed: Color?, dark: Boolean): Color {
-    val hct = com.materialkolor.hct.Hct.fromInt((seed ?: Color(0xFF808080)).toArgb())
-    val tone = if (dark) hct.tone.coerceIn(42.0, 62.0) else hct.tone.coerceIn(70.0, 88.0)
-    return Color(com.materialkolor.hct.Hct.from(hct.hue, if (seed == null) 0.0 else hct.chroma, tone).toInt())
-}
+private fun likedTint(): Color = com.materialkolor.rememberDynamicColorScheme(
+    seedColor = Color(0xFF8B7CF2),
+    isDark = true,
+    isAmoled = true,
+    style = com.materialkolor.PaletteStyle.Vibrant,
+).background
 
 /**
  * The cover's colour behind the whole page, not just its header: even down the
@@ -424,42 +421,29 @@ internal fun listMeta(songs: List<com.grayguava.legato.base.model.Song>): String
 @Composable
 internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?, songs: List<com.grayguava.legato.base.model.Song>,
     isAlbum: Boolean = false, cover: (@Composable () -> Unit)? = null,
-    band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null) {
+    band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null,
+    tint: Color = MaterialTheme.colorScheme.background) {
     val headerHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp
     Box(
         Modifier
             .fillMaxWidth()
             .height(headerHeight),
     ) {
-        // The artwork itself fades out over its lower stretch (the artist
-        // hero's PHOTO_FADE), letting the page wash behind show through,
-        // instead of a tint rectangle ending in a visible edge. The mask
-        // wraps only the artwork, so the title over the fade stays solid.
         // The cover does not answer a pull-down at the top at all: it is
         // counter-translated by the pull, so it stays exactly where it is
         // (no zoom or grow) while the title and list move over the wash.
+        // The artwork stays fully opaque under one overlay gradient: shade
+        // for the status bar at the very top, clear through the middle so
+        // the square cover's own lettering stays visible, then the page
+        // tint progressing in over the lower stretch to solid at the foot,
+        // where it meets the wash behind seamlessly. Fading the artwork
+        // itself out instead let the wash start suddenly mid-cover.
         Box(
             Modifier
                 .graphicsLayer { translationY = -(band?.pull ?: 0f) }
                 .fillMaxWidth()
                 .height(headerHeight)
-                .clipToBounds()
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black,
-                            0.45f to Color.Black,
-                            0.65f to Color.Black.copy(alpha = 0.72f),
-                            0.8f to Color.Black.copy(alpha = 0.42f),
-                            0.9f to Color.Black.copy(alpha = 0.18f),
-                            0.97f to Color.Black.copy(alpha = 0.05f),
-                            1.0f to Color.Transparent,
-                        ),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                    )
-                },
+                .clipToBounds(),
         ) {
             if (cover == null) {
                 Artwork(
@@ -471,39 +455,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
             } else {
                 Box(Modifier.fillMaxSize()) { cover() }
             }
-            // A blurred copy takes over as the sharp cover fades (the artist
-            // hero's trick), so the dissolve progresses softly through the
-            // lower stretch instead of banding into visible lines.
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .blur(26.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
-                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            drawRect(
-                                Brush.verticalGradient(0.45f to Color.Transparent, 0.85f to Color.Black),
-                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                            )
-                        },
-                ) {
-                    if (cover == null) {
-                        Artwork(
-                            thumbnail.artworkAt(HEADER_ART_PX),
-                            Modifier.fillMaxSize(),
-                            shape = androidx.compose.ui.graphics.RectangleShape,
-                            placeholder = Icons.Filled.Album,
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize()) { cover() }
-                    }
-                }
-            }
         }
-        // Shade at the very top for the status bar, gone by a fifth down:
-        // Mochy's header gradient, so the cover's top edge never shows
-        // against the page behind it.
         Box(
             Modifier.matchParentSize()
                 .graphicsLayer { translationY = -(band?.pull ?: 0f) }
@@ -511,6 +463,11 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                     Brush.verticalGradient(
                         0.0f to Color.Black.copy(alpha = 0.25f),
                         0.2f to Color.Transparent,
+                        0.55f to Color.Transparent,
+                        0.75f to tint.copy(alpha = 0.35f),
+                        0.88f to tint.copy(alpha = 0.65f),
+                        0.96f to tint.copy(alpha = 0.9f),
+                        1.0f to tint,
                     ),
                 ),
         )
@@ -899,7 +856,7 @@ public fun CollectionScreen(
                                     Placeholder(Modifier.padding(top = 8.dp).width(140.dp).height(16.dp))
                                 } else {
                                     PlaylistHeading(
-                                        c.title, c.subtitle, art, c.songs, isAlbum, band = band,
+                                        c.title, c.subtitle, art, c.songs, isAlbum, band = band, tint = tint,
                                         cover = if (isLikedPage) {
                                             { LikedCover() }
                                         } else {

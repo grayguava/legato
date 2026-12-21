@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.materialkolor.hct.Hct
 import com.grayguava.legato.settings.AppSettings
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -25,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** An album or playlist page's colours: never plain black for a dark cover, and no line where the header ends. */
+/** No line where a playlist page's header ends. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
@@ -33,19 +32,6 @@ class CoverWashTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     @Before fun setUp() = AppSettings.init(ApplicationProvider.getApplicationContext())
-
-    @Test fun darkAndColourlessCoversGetAToneThatReads() {
-        // A black-and-white cover has no colour to read: a mid grey, not black.
-        val grey = Hct.fromInt(coverTone(null, dark = true).toArgbCompat())
-        assertTrue("grey tone ${grey.tone}", grey.tone >= 41.0 && grey.chroma < 2.0)
-        // A near-black brown is lifted to a mid tone and keeps its hue.
-        val brown = Color(0xFF2A1A10)
-        val lifted = Hct.fromInt(coverTone(brown, dark = true).toArgbCompat())
-        assertTrue("lifted tone ${lifted.tone}", lifted.tone >= 41.0)
-        assertTrue("hue kept", kotlin.math.abs(lifted.hue - Hct.fromInt(brown.toArgbCompat()).hue) < 12)
-        // A bright cover stays as it is, within the range.
-        assertTrue(Hct.fromInt(coverTone(Color(0xFFE08A2A), dark = true).toArgbCompat()).tone <= 63.0)
-    }
 
     @Test fun theHeaderMeltsIntoTheWashWithNoLine() {
         val tint = Color(0xFF2B2B2D)
@@ -73,6 +59,4 @@ class CoverWashTest {
         // And the foot of the page isn't plain black.
         assertTrue("foot ${lum(bitmap.height - 2)}", lum(bitmap.height - 2) > 0.008f)
     }
-
-    private fun Color.toArgbCompat(): Int = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 }
