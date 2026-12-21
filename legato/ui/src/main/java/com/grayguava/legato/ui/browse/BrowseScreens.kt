@@ -345,23 +345,19 @@ internal fun Modifier.fadeOutAtFoot(): Modifier = this
 
 /**
  * The page's colour taken from a cover, derived the way the player derives
- * its own: the background of a dark vibrant scheme seeded by the cover's
- * dominant colour, at the player's darkening. No seed yet keeps the plain
- * background.
+ * its backdrop base tone: most of the way from a dark vibrant scheme's
+ * surface to its primary container, seeded by the cover's dominant colour.
+ * The scheme's own background is near black even amoled, which read as no
+ * derivation at all; this tone carries the art's colour at the player's
+ * darkening. No seed yet keeps the plain background.
  */
 @Composable
 internal fun rememberCoverTint(url: String?): Color {
     val background = MaterialTheme.colorScheme.background
     val seed = com.grayguava.legato.ui.theme.rememberArtworkSeed(url)
-    val scheme = com.materialkolor.rememberDynamicColorScheme(
-        seedColor = seed ?: background,
-        isDark = true,
-        isAmoled = true,
-        style = com.materialkolor.PaletteStyle.Vibrant,
-    )
     val loaded = !url.isNullOrBlank() && seed != null
     val tint by androidx.compose.animation.animateColorAsState(
-        if (loaded) scheme.background else background,
+        if (loaded && seed != null) derivedTint(seed) else background,
         label = "coverTint",
     )
     return tint
@@ -369,12 +365,19 @@ internal fun rememberCoverTint(url: String?): Color {
 
 /** Liked Music's wash, taken from its fixed cover, so the page needs no artwork of its own. */
 @Composable
-private fun likedTint(): Color = com.materialkolor.rememberDynamicColorScheme(
-    seedColor = Color(0xFF8B7CF2),
-    isDark = true,
-    isAmoled = true,
-    style = com.materialkolor.PaletteStyle.Vibrant,
-).background
+private fun likedTint(): Color = derivedTint(Color(0xFF8B7CF2))
+
+/** [seed]'s derived page tone: the player's backdrop base, `lerp(surface, primaryContainer, 0.7)`. */
+@Composable
+private fun derivedTint(seed: Color): Color {
+    val scheme = com.materialkolor.rememberDynamicColorScheme(
+        seedColor = seed,
+        isDark = true,
+        isAmoled = true,
+        style = com.materialkolor.PaletteStyle.Vibrant,
+    )
+    return androidx.compose.ui.graphics.lerp(scheme.surface, scheme.primaryContainer, 0.7f)
+}
 
 /**
  * The cover's colour behind the whole page, not just its header: even down the
