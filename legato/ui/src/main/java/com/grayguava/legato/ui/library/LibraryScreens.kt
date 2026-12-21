@@ -156,8 +156,7 @@ public fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions,
         if (q.isEmpty()) list else list.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar("On this phone", listState, onBack, forceCollapsed = searching,
-            artworkBehind = list.any { it.thumbnailUrl != null })
+        CollapsingBar(onBack)
     }) {
         // Like any other playlist: the cover and wash come from its songs.
         val tint = rememberCoverTint(list.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
@@ -251,8 +250,7 @@ public fun CachedSongsScreen(contentPadding: PaddingValues, actions: SongActions
         if (q.isEmpty()) list else list.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar("Cached songs", listState, onBack, forceCollapsed = searching,
-            artworkBehind = list.any { it.thumbnailUrl != null })
+        CollapsingBar(onBack)
     }) {
         // Like any other playlist: the cover and wash come from its songs.
         val tint = rememberCoverTint(list.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
@@ -390,8 +388,7 @@ public fun DownloadedSongsScreen(contentPadding: PaddingValues, actions: SongAct
         )
     }
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar("Downloaded songs", listState, onBack, forceCollapsed = searching,
-            artworkBehind = songs.any { it.thumbnailUrl != null }) {
+        CollapsingBar(onBack) {
             Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }

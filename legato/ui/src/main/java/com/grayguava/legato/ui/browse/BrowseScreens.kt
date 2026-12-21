@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -136,91 +137,44 @@ public class SongActions(
     public val smartShuffle: (List<Song>, String?) -> Unit = { songs, source -> playAll(songs, 0, true, source) },
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Floating top controls over a detail page: a plain page-colour fade under
+ * the status bar (no blur strip, nothing sampled, no title on scroll), the
+ * glass back button and the caller's actions. Nothing here reads the list
+ * state, so scrolling under this bar costs nothing — each button provides
+ * its own glass over whatever passes beneath it.
+ */
 @Composable
 internal fun CollapsingBar(
-    title: String,
-    listState: LazyListState,
     onBack: () -> Unit,
-    forceCollapsed: Boolean = false,
-    artworkBehind: Boolean = true,
+    modifier: Modifier = Modifier,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
-    val scrolled by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val collapsed = forceCollapsed || scrolled
-    // Once the header scrolls away the bar frosts in: the list under it is
-    // blurred and washed with the page colour, and the frost thins out over
-    // a short tail below the bar instead of stopping at a hard line.
-    val frost by androidx.compose.animation.core.animateFloatAsState(if (collapsed) 1f else 0f, androidx.compose.animation.core.tween(260), label = "frost")
-    val haze = LocalHazeState.current
     val page = MaterialTheme.colorScheme.background
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
-    val frostScale = com.grayguava.legato.ui.components.glassInputScale(
-        with(androidx.compose.ui.platform.LocalDensity.current) {
-            com.grayguava.legato.ui.components.glassHazeStyle(page).blurRadius.toPx()
-        },
-    )
-    var tall by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    Box {
-        if (frost > 0f) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .layout { measurable, constraints ->
-                        // Drawn taller than the bar by the tail; the bar's own size is unchanged.
-                        val h = constraints.maxHeight + FROST_TAIL.roundToPx()
-                        val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
-                        layout(constraints.maxWidth, constraints.maxHeight) { p.place(0, 0) }
-                    }
-                    .onSizeChanged { tall = it.height }
-                    .then(
-                        if (haze == null) {
-                            Modifier.graphicsLayer { alpha = frost }.drawBehind {
-                                drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0.96f), 0.7f to page.copy(alpha = 0.9f), 1f to page.copy(alpha = 0f)))
-                            }
-                        } else {
-                            Modifier.hazeEffect(haze, com.grayguava.legato.ui.components.glassHazeStyle(page)) {
-                                inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(frostScale)
-                                alpha = frost
-                                progressive = HazeProgressive.verticalGradient(
-                                    easing = androidx.compose.animation.core.EaseIn,
-                                    startY = tall - FROST_TAIL.value * density * 1.6f,
-                                    startIntensity = 1f,
-                                    endY = tall.toFloat(),
-                                    endIntensity = 0f,
-                                )
-                            }
-                        },
-                    ),
-            )
-        }
-        TopAppBar(
-            title = {
-                androidx.compose.animation.AnimatedVisibility(
-                    collapsed,
-                    enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
-                    exit = androidx.compose.animation.fadeOut(),
-                ) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            },
-            navigationIcon = { GlassBackButton(onBack, Modifier.padding(start = 8.dp)) },
-            actions = {
-                actions()
-                Spacer(Modifier.width(8.dp))
-            },
-            // White over the cover, where grey sank into its colours; the page's
-            // own text colour once the bar has frosted over the list.
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                actionIconContentColor = androidx.compose.animation.animateColorAsState(
-                    if (collapsed || !artworkBehind) MaterialTheme.colorScheme.onSurface else Color.White, androidx.compose.animation.core.tween(260), label = "barIcons",
-                ).value,
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(modifier.fillMaxWidth()) {
+        // Top fade only: keeps the status bar readable over bright covers
+        // and scrolled rows, gone well above the buttons' foot.
+        Box(
+            Modifier.fillMaxWidth().height(statusTop + 96.dp).background(
+                Brush.verticalGradient(
+                    0f to page.copy(alpha = 0.55f),
+                    0.55f to page.copy(alpha = 0.28f),
+                    1f to page.copy(alpha = 0f),
+                ),
             ),
         )
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassBackButton(onBack)
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
     }
 }
-
-/** How far below the collapsed bar its frost reaches as it fades out. */
-private val FROST_TAIL = 22.dp
 
 @Composable
 private fun PlayShuffleButtons(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, onSmartShuffle: (() -> Unit)? = null) {
@@ -844,7 +798,7 @@ public fun CollectionScreen(
     }
 
     GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        CollapsingBar(title, listState, onBack, forceCollapsed = searching, artworkBehind = isLikedPage || loaded?.thumbnailUrl != null) {
+        CollapsingBar(onBack) {
             // Order and more in one glass pill.
             Row(
                 Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp),

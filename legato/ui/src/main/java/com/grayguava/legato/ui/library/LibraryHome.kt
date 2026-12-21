@@ -902,8 +902,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
         })
     }
     com.grayguava.legato.ui.components.GlassPage(Modifier.fillMaxSize().dismissPlaylistSearch(search), overlay = {
-        com.grayguava.legato.ui.browse.CollapsingBar(playlist.name, listState, onBack, forceCollapsed = searching,
-            artworkBehind = songs.any { it.thumbnailUrl != null }) {
+        com.grayguava.legato.ui.browse.CollapsingBar(onBack) {
             Row(Modifier.height(48.dp).glass(androidx.compose.foundation.shape.CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.menuAnchor(sortAnchor, view)) {
                     IconButton(onClick = { sortOpen = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }

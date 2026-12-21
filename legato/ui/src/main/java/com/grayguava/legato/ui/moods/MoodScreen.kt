@@ -120,8 +120,7 @@ public fun MoodScreen(
     GlassPage(
         Modifier.fillMaxSize(),
         overlay = {
-            // The bar titles the page only once the header has scrolled away.
-            CollapsingBar(title, listState, onBack, artworkBehind = tint != null)
+            CollapsingBar(onBack)
         },
     ) {
         GlassBackground(

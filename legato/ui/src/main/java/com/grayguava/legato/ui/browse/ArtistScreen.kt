@@ -133,7 +133,7 @@ public fun ArtistScreen(
     when (val s = state) {
         is UiState.Error -> {
             val listState = rememberLazyListState()
-            GlassPage(Modifier.fillMaxSize(), overlay = { CollapsingBar("", listState, onBack) }) {
+            GlassPage(Modifier.fillMaxSize(), overlay = { CollapsingBar(onBack) }) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { ErrorState(s.message, { loader.reload() }) }
             }
         }
@@ -192,7 +192,7 @@ internal fun ArtistPageView(
         GlassPage(
             Modifier.fillMaxSize(),
             overlay = {
-                CollapsingBar(page?.name.orEmpty(), listState, onBack) {
+                CollapsingBar(onBack) {
                     GlassIconButton(
                         SfIcons.Share,
                         "Share",

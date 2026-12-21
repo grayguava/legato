@@ -33,16 +33,15 @@ import org.robolectric.annotation.GraphicsMode
 class CollapsingBarScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
-    /** Scrolled past the header, the bar shows the title over a strip that fades out below it. */
+    /** Scrolled past the header, only the top fade and the glass buttons show — no title, no blur strip. */
     @Test fun collapsedBar() {
-        // Robolectric can't run Haze's blur, so this draws the reduced-blur wash and checks the layout.
         AppSettings.init(ApplicationProvider.getApplicationContext())
         AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
         val hues = listOf(0xFFE0457B, 0xFF3A7BD5, 0xFF2BB673, 0xFFF2A93B)
         compose.setContent {
             MaterialTheme(darkColorScheme()) {
                 val list = rememberLazyListState(initialFirstVisibleItemIndex = 2, initialFirstVisibleItemScrollOffset = 60)
-                GlassPage(Modifier.fillMaxSize(), overlay = { CollapsingBar("Late night drive", list, onBack = {}) }) {
+                GlassPage(Modifier.fillMaxSize(), overlay = { CollapsingBar(onBack = {}) }) {
                     LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                         items(20) { i ->
                             Box(Modifier.fillMaxWidth().height(72.dp).padding(8.dp).background(Color(hues[i % 4].toInt()))) {
