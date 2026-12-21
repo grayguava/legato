@@ -92,11 +92,11 @@ internal val SETTINGS_CATEGORIES = listOf(
         "covers", "Cover sources", "Where album covers come from, in the order they're tried", SfIcons.Album,
         emptyList(),
     ),
+    // Reached from the App group on the main page: a fact table on top (like
+    // Updates), then routing and diagnostics, drawn as its own page.
     SettingsCategory(
         "network", "Network", "Connection, DNS and what the app can reach", SfIcons.Network,
-        listOf(
-            "Connection" to listOf("IPv4 only", "Connection", "Service check"),
-        ),
+        emptyList(),
     ),
     SettingsCategory(
         "look", "Appearance", "Glass and how the app looks", SfIcons.Palette,

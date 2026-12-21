@@ -33,8 +33,11 @@ import com.grayguava.legato.settings.CoverSettings
 import com.grayguava.legato.settings.CoverSource
 import com.grayguava.legato.settings.LyricsSettings
 import com.grayguava.legato.settings.LyricsSource
+import com.grayguava.legato.ui.components.GroupCard
+import com.grayguava.legato.ui.components.GroupLabel
 import com.grayguava.legato.ui.components.RowDivider
 import com.grayguava.legato.ui.components.SettingRow
+import com.grayguava.legato.ui.components.ToggleRow
 import com.grayguava.legato.ui.icons.SfIcons
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -223,6 +226,34 @@ internal fun ConnectionRow() {
         InfoRow("DNS", info.dns)
         RowDivider(start = 20.dp)
         InfoRow("VPN enabled", if (info.vpn) "Yes" else "No")
+    }
+}
+
+/**
+ * The Network page, shaped like Updates: the connection facts as a table
+ * card on top, then routing and diagnostics below in their own cards.
+ */
+@Composable
+internal fun NetworkPage() {
+    val net by AppSettings.network.collectAsState()
+    Column(Modifier.fillMaxWidth()) {
+        GroupCard(Modifier.padding(top = 24.dp)) {
+            ConnectionRow()
+        }
+        GroupLabel("Routing")
+        GroupCard {
+            ToggleRow(
+                "IPv4 only",
+                net.ipv4Only,
+                { v -> AppSettings.updateNetwork { it.copy(ipv4Only = v) } },
+                summary = "Connect over IPv4, for networks whose IPv6 doesn't connect. Not the sign-in page; it resolves in Chromium.",
+                icon = SfIcons.Server,
+            )
+        }
+        GroupLabel("Diagnostics")
+        GroupCard {
+            NetworkCheckRow()
+        }
     }
 }
 

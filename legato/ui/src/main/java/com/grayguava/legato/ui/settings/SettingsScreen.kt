@@ -251,6 +251,8 @@ public fun SettingsScreen(
                         item(key = "updates") { UpdatesPage() }
                     } else if (page.key == "about") {
                         item(key = "about") { AboutPage(onOpenUpdates = { openKey = "updates" }) }
+                    } else if (page.key == "network") {
+                        item(key = "network") { NetworkPage() }
                     } else {
                         placed.filter { it.category == page }.groupBy { it.group }.forEach { (group, rows) ->
                             item(key = "label:$group") {
@@ -1114,20 +1116,13 @@ private fun settingsSections(
         Section(
             "Network",
             listOf(
-                Entry("Connection", "dns resolver vpn private dns wifi mobile network") {
-                    ConnectionRow()
-                },
-                Entry("IPv4 only", "ipv4 ipv6 broken network dns connect") {
-                    ToggleRow(
-                        "IPv4 only",
-                        net.ipv4Only,
-                        { v -> AppSettings.updateNetwork { it.copy(ipv4Only = v) } },
-                        summary = "Connect over IPv4, for networks whose IPv6 doesn't connect. Not the sign-in page; it resolves in Chromium.",
-                        icon = SfIcons.Server,
+                Entry("Network", "dns resolver vpn private dns wifi mobile network ipv4 ipv6 service check diagnose hosts ping") {
+                    NavRow(
+                        "Network",
+                        { onOpenPage("network") },
+                        summary = "Connection, DNS and what the app can reach",
+                        icon = SfIcons.Network,
                     )
-                },
-                Entry("Service check", "dns test diagnose blocked hosts reachability ping service update github") {
-                    NetworkCheckRow()
                 },
             ),
         ),
