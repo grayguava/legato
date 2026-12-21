@@ -412,6 +412,31 @@ internal fun listMeta(songs: List<com.grayguava.legato.base.model.Song>): String
 }
 
 /**
+ * A cover's overlay: shade for the status bar at the very top, clear through
+ * the middle, then [tint] progressing in over the lower stretch to solid at
+ * the foot. The tint's alpha follows a smoothstep sampled at [FADE_STEPS]
+ * points instead of a few hand-picked stops, so the progression has no
+ * slope-change lines where stops used to meet and the art-to-tint blend
+ * stays even all the way down.
+ */
+internal fun headingOverlayBrush(tint: Color): Brush {
+    val stops = mutableListOf(
+        0.0f to Color.Black.copy(alpha = 0.25f),
+        0.2f to Color.Transparent,
+    )
+    for (step in 0..FADE_STEPS) {
+        val t = step / FADE_STEPS.toFloat()
+        val eased = t * t * (3f - 2f * t)
+        stops += (FADE_START + (1f - FADE_START) * t) to tint.copy(alpha = eased)
+    }
+    return Brush.verticalGradient(colorStops = stops.toTypedArray())
+}
+
+/** Where the tint starts progressing in, and how finely it is sampled. */
+private const val FADE_START = 0.4f
+private const val FADE_STEPS = 24
+
+/**
  * Shared playlist/album heading, Mochy-style: the cover runs from the very
  * top of the screen at 47% of its height, and the title and meta sit
  * centred at its foot over the fade into the page tint. [cover] replaces
@@ -462,17 +487,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
         Box(
             Modifier.matchParentSize()
                 .graphicsLayer { translationY = -(band?.pull ?: 0f) }
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.25f),
-                        0.2f to Color.Transparent,
-                        0.55f to Color.Transparent,
-                        0.75f to tint.copy(alpha = 0.35f),
-                        0.88f to tint.copy(alpha = 0.65f),
-                        0.96f to tint.copy(alpha = 0.9f),
-                        1.0f to tint,
-                    ),
-                ),
+                .background(headingOverlayBrush(tint)),
         )
         Column(
             Modifier
@@ -493,11 +508,13 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 modifier = Modifier.fillMaxWidth(),
             )
             // Kind once, then who it's by and when: "Album · Artist · 2024".
-            // The upstream subtitle may already lead with the kind, so it is
-            // dropped before re-adding it; the counts line below has none.
+            // The upstream subtitle carries the kind somewhere in it (first
+            // in playlists, between artist and year in albums), so every
+            // kind part is dropped before re-adding it once at the front;
+            // the counts line below has none.
             val kind = if (isAlbum) "Album" else "Playlist"
             val parts = subtitle.split(Regex("\\s*[·•]\\s*")).map { it.trim() }.filter { it.isNotEmpty() }
-            val rest = if (parts.firstOrNull().equals(kind, ignoreCase = true)) parts.drop(1) else parts
+            val rest = parts.filterNot { it.equals(kind, ignoreCase = true) }
             if (rest.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 com.grayguava.legato.ui.components.SubtitleLine(

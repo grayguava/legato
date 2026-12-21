@@ -333,19 +333,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
             // at the foot, where it meets the wash behind seamlessly.
             Box(
                 Modifier.graphicsLayer { translationY = -(band?.pull ?: 0f) }.fillMaxWidth().height(photoHeight)
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.25f),
-                            0.2f to Color.Transparent,
-                            0.45f to Color.Transparent,
-                            0.6f to background.copy(alpha = 0.12f),
-                            0.72f to background.copy(alpha = 0.28f),
-                            0.82f to background.copy(alpha = 0.48f),
-                            0.9f to background.copy(alpha = 0.68f),
-                            0.96f to background.copy(alpha = 0.88f),
-                            1.0f to background,
-                        ),
-                    ),
+                    .background(headingOverlayBrush(background)),
             )
             // The name and counts sit past the photo's foot like a playlist's
             // details, centred, icons on one plain line.
