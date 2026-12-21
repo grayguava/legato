@@ -9,15 +9,15 @@ class ListMetaTest {
 
     @Test fun countsTracksAndTheirTotalLength() {
         val songs = List(146) { song("4:01") }
-        // 146 × 241 s = 35 186 s: 9 h 46 m.
-        assertEquals("Playlist · 146 Tracks · 9h 46m", listMeta("Playlist", songs))
+        // 146 songs of 241 s = 35 186 s: 9 h 46 m.
+        assertEquals("146 Tracks · 9h 46m", listMeta(songs))
     }
 
     @Test fun underAnHourReadsInMinutes() {
-        assertEquals("Album · 3 Tracks · 9 min", listMeta("Album", listOf(song("3:00"), song("3:10"), song("3:00"))))
+        assertEquals("3 Tracks · 9 min", listMeta(listOf(song("3:00"), song("3:10"), song("3:00"))))
     }
 
     @Test fun unknownLengthsAreLeftOut() {
-        assertEquals("Playlist · 1 Track", listMeta("Playlist", listOf(song(null))))
+        assertEquals("1 Track", listMeta(listOf(song(null))))
     }
 }

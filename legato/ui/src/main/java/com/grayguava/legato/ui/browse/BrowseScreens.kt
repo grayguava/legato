@@ -398,8 +398,8 @@ internal enum class ListOrder(val label: String) {
     Z_TO_A("Alphabetical (Z to A)"),
 }
 
-/** "Playlist · 146 Tracks · 9h 48m": the kind, how many songs, and how long they run where that's known. */
-internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.Song>): String {
+/** "146 Tracks · 9h 48m": how many songs, and how long they run where that's known. */
+internal fun listMeta(songs: List<com.grayguava.legato.base.model.Song>): String {
     val count = "${songs.size} ${if (songs.size == 1) "Track" else "Tracks"}"
     val total = songs.sumOf { it.durationMillis() } / 1000
     val length = when {
@@ -408,7 +408,7 @@ internal fun listMeta(kind: String, songs: List<com.grayguava.legato.base.model.
         total >= 60 -> "${total / 60} min"
         else -> "${total}s"
     }
-    return listOfNotNull(kind, count, length).joinToString(" · ")
+    return listOfNotNull(count, length).joinToString(" · ")
 }
 
 /**
@@ -501,11 +501,16 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-            // Who it's by, then what it is: "Playlist · 146 Tracks · 9h 48m".
-            if (subtitle.isNotBlank()) {
+            // Kind once, then who it's by and when: "Album · Artist · 2024".
+            // The upstream subtitle may already lead with the kind, so it is
+            // dropped before re-adding it; the counts line below has none.
+            val kind = if (isAlbum) "Album" else "Playlist"
+            val parts = subtitle.split(Regex("\\s*[·•]\\s*")).map { it.trim() }.filter { it.isNotEmpty() }
+            val rest = if (parts.firstOrNull().equals(kind, ignoreCase = true)) parts.drop(1) else parts
+            if (rest.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 com.grayguava.legato.ui.components.SubtitleLine(
-                    subtitle,
+                    (listOf(kind) + rest).joinToString(" · "),
                     explicit = isAlbum && songs.any { it.isExplicit == true },
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -513,7 +518,7 @@ internal fun PlaylistHeading(title: String, subtitle: String, thumbnail: String?
                 )
             }
             Text(
-                listMeta(if (isAlbum) "Album" else "Playlist", songs),
+                listMeta(songs),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 color = Color.White.copy(alpha = 0.8f),
