@@ -5,9 +5,18 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,7 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.Http
@@ -184,7 +195,7 @@ internal fun NetworkProbe.detail(): String = when {
 internal fun NetworkProbe.summary(): String =
     listOfNotNull(status?.toString(), detail()).joinToString(" · ")
 
-private data class ConnectionInfo(val transport: String, val metered: Boolean, val vpn: Boolean, val privateDns: String, val privateDnsActive: Boolean)
+private data class ConnectionInfo(val transport: String, val metered: Boolean, val vpn: Boolean, val dns: String)
 
 private fun connectionInfo(context: Context): ConnectionInfo {
     val cm = context.getSystemService(ConnectivityManager::class.java)
@@ -201,32 +212,25 @@ private fun connectionInfo(context: Context): ConnectionInfo {
     val vpn = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     val metered = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) != true
     val pdns = if (Build.VERSION.SDK_INT >= 28) network?.let { cm.getLinkProperties(it) } else null
-    val privateDnsActive = pdns?.isPrivateDnsActive ?: false
-    val privateDns = pdns?.privateDnsServerName ?: "off"
-    return ConnectionInfo(transport, metered, vpn, privateDns, privateDnsActive)
+    val dns = when {
+        pdns?.isPrivateDnsActive == true -> "${pdns.privateDnsServerName} (Private DNS)"
+        else -> pdns?.dnsServers?.firstOrNull()?.hostAddress ?: "Network resolver"
+    }
+    return ConnectionInfo(transport, metered, vpn, dns)
 }
 
-/** The app's own network: connection state, private DNS, what the resolver gave us for the hosts it talks to. */
+/** The app's own network: type, DNS and VPN, one labelled line each. */
 @Composable
 internal fun ConnectionRow() {
     val context = LocalContext.current
     val info = remember(context) { connectionInfo(context) }
-    val transport = info.transport
-    val summary = buildList {
-        add(transport)
-        if (info.metered) add("metered")
-        if (info.vpn) add("VPN on")
-    }.filterNotNull().distinct().joinToString(" · ")
     SettingRow(
         title = "Connection",
-        summary = summary.ifBlank { null },
         icon = SfIcons.ConnectedApp,
         below = {
-            Text(
-                if (info.privateDnsActive) "Private DNS: ${info.privateDns} · names go to it" else "Private DNS: off · names go to the network's own resolver",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("Connection type: ${info.transport}${if (info.metered) " (metered)" else ""}", style = MaterialTheme.typography.bodyMedium)
+            Text("DNS: ${info.dns}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+            Text("VPN enabled: ${if (info.vpn) "Yes" else "No"}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
         },
     )
 }
@@ -237,6 +241,8 @@ internal fun NetworkCheckRow() {
     val covers by AppSettings.covers.collectAsState()
     var running by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<NetworkProbe>>(emptyList()) }
+    var expanded by remember { mutableStateOf(false) }
+    val chevron by animateFloatAsState(if (expanded) 180f else 0f, tween(200), label = "serviceChevron")
     val scope = rememberCoroutineScope()
     val groups = remember(lyrics, covers) { checkGroups(lyrics, covers) }
     val total = groups.flatMap { it.targets }.distinctBy { it.url }.size
@@ -244,6 +250,10 @@ internal fun NetworkCheckRow() {
         title = "Service check",
         summary = "Reach the services music needs, by category",
         icon = SfIcons.ServiceCheck,
+        onClick = if (results.isNotEmpty()) ({ expanded = !expanded }) else null,
+        trailing = if (results.isNotEmpty()) {
+            { Icon(SfIcons.ChevronDown, null, Modifier.graphicsLayer { rotationZ = chevron }) }
+        } else null,
         belowStart = 0.dp,
         below = {
             Column(Modifier) {
@@ -255,14 +265,21 @@ internal fun NetworkCheckRow() {
                             results = coroutineScope {
                                 groups.flatMap { it.targets }.distinctBy { it.url }.map { target -> async { probe(target) } }.awaitAll()
                             }
+                            expanded = true
                             running = false
                         }
                     }
                 }, enabled = !running) {
                     Text(if (running) "Checking $total hosts" else "Run check")
                 }
-                if (results.isNotEmpty()) {
-                    ServiceCheckTable(groups, results, Modifier.padding(top = 4.dp))
+                AnimatedVisibility(
+                    visible = expanded && results.isNotEmpty(),
+                    enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                    exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
+                ) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        ServiceCheckTable(groups, results, Modifier.fillMaxWidth(0.9f).padding(top = 4.dp))
+                    }
                 }
             }
         },
