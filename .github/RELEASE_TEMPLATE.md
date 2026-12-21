@@ -29,6 +29,9 @@
 - Playlist and album headings state the kind once: Album · Artist · Year on one line, tracks and duration on the next, with no repeated words.
 - Cover fades follow a calculated smooth progression into the page tint, and the tint itself is derived from the artwork the way the player derives its colours, so a square cover's own lettering stays visible through the fade.
 - Artist page sections are evenly spaced, with the same separator under Top songs as under every shelf below it.
+- The YouTube Music sign-in page is bare now: the usual top row, then Google's own page edge to edge underneath it, with none of Legato's framing around it.
+- Updates gained a Get the apk directly row under Download, opening the release file in your browser when the built-in installer fails.
+- About gained a Join Discord row under Star on GitHub, and Export diagnostics is now App diagnostics: Export shares the log from the last 1, 3, 6 or 12 hours, and Manage shows how much log is kept, with a Clear log option beside Cancel.
 
 ### Docs
 
