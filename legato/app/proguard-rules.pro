@@ -16,3 +16,10 @@
 # :legato:source's consumer-rules.pro.
 -dontobfuscate
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable,Exceptions
+# Room database impls (WorkManager's WorkDatabase_Impl included) are created
+# reflectively by name at startup; Room's own consumer rule keeps the class
+# but not its constructors, and current R8 removes the unused no-arg one,
+# crashing first launch. Keep every RoomDatabase constructor.
+-keep class * extends androidx.room.RoomDatabase {
+    <init>(...);
+}
