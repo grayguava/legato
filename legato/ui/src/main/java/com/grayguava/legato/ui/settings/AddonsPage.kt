@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,11 +55,13 @@ import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.sourcegato.addons.AddonProbeResult
 import com.grayguava.sourcegato.api.addons.AddonManifest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
-/** An addon row's height, in dp; the drag maths moves rows by exactly this much. */
+/** An addon row's headline height, in dp; picker rows measure taller (see heights). */
 private val ADDON_ROW = 68.dp
 
 /**
@@ -75,11 +78,28 @@ internal fun AddonsPage() {
     var probing by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<AddonEntry?>(null) }
+    var manifests by remember { mutableStateOf<Map<String, AddonManifest>>(emptyMap()) }
 
     fun updateEntry(base: String, transform: (AddonEntry) -> AddonEntry) {
         AppSettings.updateAddons { s ->
             s.copy(sources = s.sources.map { if (AddonService.normalizeUrl(it.baseUrl) == base) transform(it) else it })
         }
+    }
+
+    // Manifests drive the per-row quality pickers; probed once per list shape.
+    LaunchedEffect(addons.sources) {
+        val found = withContext(Dispatchers.IO) {
+            coroutineScope {
+                addons.sources.map { entry ->
+                    async {
+                        val result = AddonService.probe(entry.baseUrl, entry.pickedQuality)
+                        val key = AddonService.normalizeUrl(entry.baseUrl)
+                        (result as? AddonProbeResult.Healthy)?.manifest?.let { key to it }
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+        }
+        manifests = found
     }
 
     Column(Modifier.fillMaxWidth()) {
@@ -120,6 +140,7 @@ internal fun AddonsPage() {
                                     AppSettings.updateAddons { s ->
                                         s.copy(sources = s.sources + AddonEntry(baseUrl = base, name = result.manifest.name))
                                     }
+                                    manifests = manifests + (base to result.manifest)
                                     url = ""
                                 }
                                 is AddonProbeResult.Rejected -> problem = result.reason
@@ -159,7 +180,10 @@ internal fun AddonsPage() {
             val rowPx = with(LocalDensity.current) { ADDON_ROW.toPx() }
             var dragged by remember { mutableStateOf<Int?>(null) }
             var offset by remember { mutableFloatStateOf(0f) }
+            var heights by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
             val latest by rememberUpdatedState(addons.sources)
+            fun heightOf(index: Int): Float = heights[AddonService.normalizeUrl(latest[index].baseUrl)] ?: rowPx
+            fun prefixHeight(index: Int): Float = (0 until index).sumOf { heightOf(it).toDouble() }.toFloat()
             GroupCard {
                 addons.sources.forEachIndexed { i, entry ->
                     if (i > 0) RowDivider()
@@ -168,65 +192,94 @@ internal fun AddonsPage() {
                     key(key) {
                         val isDragged = dragged == i
                         val lift by animateFloatAsState(if (isDragged) 1.03f else 1f, label = "lift")
-                        Row(
+                        Column(
                             Modifier
                                 .fillMaxWidth()
-                                .height(ADDON_ROW)
                                 .zIndex(if (isDragged) 1f else 0f)
                                 .graphicsLayer {
                                     translationY = if (isDragged) offset else 0f
                                     scaleX = lift
                                     scaleY = lift
                                 }
-                                .clickable { selected = entry }
-                                .padding(horizontal = 20.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .onSizeChanged { heights = heights + (key to it.height.toFloat()) },
                         ) {
-                            Icon(
-                                SfIcons.DragHandle,
-                                "Drag to reorder",
+                            Row(
                                 Modifier
-                                    .size(23.dp)
-                                    .pointerInput(entry.baseUrl) {
-                                        detectDragGestures(
-                                            onDragStart = {
-                                                dragged = latest.indexOfFirst { AddonService.normalizeUrl(it.baseUrl) == key }
-                                                offset = 0f
-                                            },
-                                            onDragEnd = { dragged = null; offset = 0f },
-                                            onDragCancel = { dragged = null; offset = 0f },
-                                        ) { change, amount ->
-                                            change.consume()
-                                            val at = dragged ?: return@detectDragGestures
-                                            offset += amount.y
-                                            val target = (at + (offset / rowPx).roundToInt()).coerceIn(0, latest.lastIndex)
-                                            if (target != at) {
-                                                AppSettings.updateAddons { s ->
-                                                    s.copy(sources = latest.toMutableList().apply { add(target, removeAt(at)) })
+                                    .fillMaxWidth()
+                                    .height(ADDON_ROW)
+                                    .clickable { selected = entry }
+                                    .padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    SfIcons.DragHandle,
+                                    "Drag to reorder",
+                                    Modifier
+                                        .size(23.dp)
+                                        .pointerInput(entry.baseUrl) {
+                                            detectDragGestures(
+                                                onDragStart = {
+                                                    dragged = latest.indexOfFirst { AddonService.normalizeUrl(it.baseUrl) == key }
+                                                    offset = 0f
+                                                },
+                                                onDragEnd = { dragged = null; offset = 0f },
+                                                onDragCancel = { dragged = null; offset = 0f },
+                                            ) { change, amount ->
+                                                change.consume()
+                                                val at = dragged ?: return@detectDragGestures
+                                                offset += amount.y
+                                                // Where the dragged row's centre now sits, walked over
+                                                // the measured row heights to find its new index.
+                                                val centre = prefixHeight(at) + offset + heightOf(at) / 2f
+                                                var acc = 0f
+                                                var target = at
+                                                for (j in latest.indices) {
+                                                    val h = heightOf(j)
+                                                    if (centre in acc until acc + h) {
+                                                        target = j
+                                                        break
+                                                    }
+                                                    acc += h
                                                 }
-                                                offset -= (target - at) * rowPx
-                                                dragged = target
+                                                if (target != at) {
+                                                    val before = prefixHeight(at) + offset
+                                                    val newList = latest.toMutableList().apply { add(target, removeAt(at)) }
+                                                    AppSettings.updateAddons { s -> s.copy(sources = newList) }
+                                                    offset = before - (0 until target).sumOf { j ->
+                                                        (heights[AddonService.normalizeUrl(newList[j].baseUrl)] ?: rowPx).toDouble()
+                                                    }.toFloat()
+                                                    dragged = target
+                                                }
                                             }
-                                        }
-                                    },
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Column(Modifier.weight(1f).padding(horizontal = 26.dp)) {
-                                Text(
-                                    entry.name ?: entry.baseUrl.substringAfter("://").substringBefore('/'),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                        },
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Text(
-                                    entry.baseUrl,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                Column(Modifier.weight(1f).padding(horizontal = 26.dp)) {
+                                    Text(
+                                        entry.name ?: manifests[key]?.name ?: entry.baseUrl.substringAfter("://").substringBefore('/'),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        entry.baseUrl,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                AppSwitch(entry.enabled, { v -> updateEntry(key) { it.copy(enabled = v) } })
+                            }
+                            manifests[key]?.qualitySetting?.takeIf { it.options.isNotEmpty() }?.let { setting ->
+                                PillSegmented(
+                                    setting.options.map { option -> option.value },
+                                    entry.pickedQuality ?: setting.defaultValue ?: setting.options.first().value,
+                                    { value -> setting.options.firstOrNull { it.value == value }?.label ?: value },
+                                    { picked -> updateEntry(key) { it.copy(pickedQuality = picked) } },
+                                    Modifier.padding(start = 69.dp, end = 20.dp, bottom = 12.dp),
                                 )
                             }
-                            AppSwitch(entry.enabled, { v -> updateEntry(key) { it.copy(enabled = v) } })
                         }
                     }
                 }
@@ -249,21 +302,19 @@ internal fun AddonsPage() {
                 }
                 selected = null
             },
-            onQuality = { picked -> updateEntry(AddonService.normalizeUrl(entry.baseUrl)) { it.copy(pickedQuality = picked) } },
         )
     }
 }
 
 /**
- * One addon in full: its URL and manifest facts, its declared quality when
- * it has one, a connection test, and removal as the dialog's danger action.
+ * One addon in full: its URL and manifest facts, a connection test, and
+ * removal as the dialog's danger action.
  */
 @Composable
 private fun AddonDetailsDialog(
     entry: AddonEntry,
     onDismiss: () -> Unit,
     onRemove: () -> Unit,
-    onQuality: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var manifest by remember(entry.baseUrl) { mutableStateOf<AddonManifest?>(null) }
@@ -291,15 +342,6 @@ private fun AddonDetailsDialog(
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    )
-                }
-                manifest?.qualitySetting?.takeIf { it.options.isNotEmpty() }?.let { setting ->
-                    PillSegmented(
-                        setting.options.map { option -> option.value },
-                        entry.pickedQuality ?: setting.defaultValue ?: setting.options.first().value,
-                        { value -> setting.options.firstOrNull { it.value == value }?.label ?: value },
-                        onQuality,
-                        Modifier.padding(top = 12.dp),
                     )
                 }
                 if (test != null) {
