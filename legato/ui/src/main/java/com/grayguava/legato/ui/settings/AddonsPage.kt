@@ -235,7 +235,7 @@ internal fun AddonsPage() {
                                                 var target = at
                                                 for (j in latest.indices) {
                                                     val h = heightOf(j)
-                                                    if (centre in acc until acc + h) {
+                                                    if (centre in (acc until acc + h)) {
                                                         target = j
                                                         break
                                                     }
