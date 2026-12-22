@@ -3,9 +3,12 @@ package com.grayguava.legato.download
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.grayguava.legato.addonservice.AddonService
 import com.grayguava.legato.base.Http
+import com.grayguava.legato.base.model.durationMillis
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.source.innertube.Youtube
+import com.grayguava.sourcegato.api.addons.AddonQualityTier
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -80,10 +83,42 @@ public class DownloadWorker(
         }
     }
 
+    private data class FetchStream(val url: String, val extension: String)
+
+    /**
+     * Where this fetch comes from: a verified addon stream at the lossless
+     * tier when the addon allows downloads, else YouTube at [maxKbps].
+     * Direct files only; packaged (HLS/DASH) answers are not fetchable here.
+     */
+    private suspend fun resolveDownload(entry: DownloadEntry, maxKbps: Int): FetchStream {
+        val tier = AddonService.tierFor(maxKbps)
+        if (tier == AddonQualityTier.LOSSLESS) {
+            val found = AddonService.findUpgrade(
+                entry.title, entry.artist, entry.durationText.durationMillis().takeIf { it > 0 }, tier,
+            )
+            val url = found?.url
+            if (url != null && found != null && AddonService.allowsDownloads(found.config)) {
+                return FetchStream(url, extensionFor(found.format.codec ?: found.format.container))
+            }
+        }
+        val stream = Youtube.resolver.resolveForDownload(entry.videoId, maxKbps)
+        return FetchStream(stream.url, stream.downloadExtension)
+    }
+
+    private fun extensionFor(codec: String?): String = when (codec?.lowercase()) {
+        "flac" -> "flac"
+        "wav" -> "wav"
+        "mp3" -> "mp3"
+        "aac", "mp4", "m4a", "alac" -> "m4a"
+        "opus", "ogg", "vorbis" -> "ogg"
+        else -> "audio"
+    }
+
     private suspend fun fetch(id: String, maxKbps: Int) {
         val folder = Downloads.directory() ?: error("Downloads not initialised")
+        val entry = Downloads.entry(id) ?: error("Unknown download")
         val part = File(folder, "$id.part")
-        var stream = Youtube.resolver.resolveForDownload(id, maxKbps)
+        var stream = resolveDownload(entry, maxKbps)
         var total = contentLength(stream.url) ?: throw IOException("Track unavailable: no length to fetch")
         if (part.length() > total) part.delete()
         var position = part.length()
@@ -119,7 +154,7 @@ public class DownloadWorker(
                     }
                     response.code in REFUSAL_CODES && !reresolved -> {
                         reresolved = true
-                        stream = Youtube.resolver.resolveForDownload(id, maxKbps)
+                        stream = resolveDownload(entry, maxKbps)
                         val newTotal = contentLength(stream.url)
                             ?: throw IOException("Track unavailable: no length to fetch")
                         if (newTotal != total) {
@@ -150,7 +185,7 @@ public class DownloadWorker(
             }
         }
 
-        val target = File(folder, "$id.${stream.downloadExtension}")
+        val target = File(folder, "$id.${stream.extension}")
         if (target.exists()) target.delete()
         if (!part.renameTo(target)) {
             part.copyTo(target)

@@ -42,6 +42,7 @@ dependencies {
     api(project(":legato:base"))
     api(project(":legato:settings"))
     api(project(":legato:source"))
+    implementation(project(":legato:addonService"))
 
     implementation("androidx.core:core-ktx:1.18.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
