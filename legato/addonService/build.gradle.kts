@@ -40,7 +40,7 @@ dependencies {
     implementation(project(":legato:source"))
 
     implementation("androidx.core:core-ktx:1.18.0")
-    implementation("com.github.grayguava.sourcegato:addons:0.13.0")
+    api("com.github.grayguava.sourcegato:addons:0.13.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

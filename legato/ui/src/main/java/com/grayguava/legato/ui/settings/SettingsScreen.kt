@@ -253,6 +253,8 @@ public fun SettingsScreen(
                         item(key = "about") { AboutPage(onOpenUpdates = { openKey = "updates" }) }
                     } else if (page.key == "network") {
                         item(key = "network") { NetworkPage() }
+                    } else if (page.key == "addons") {
+                        item(key = "addons") { AddonsPage() }
                     } else {
                         placed.filter { it.category == page }.groupBy { it.group }.forEach { (group, rows) ->
                             item(key = "label:$group") {
@@ -1122,6 +1124,14 @@ private fun settingsSections(
                         { onOpenPage("network") },
                         summary = "Connection, DNS and what the app can reach",
                         icon = SfIcons.Network,
+                    )
+                },
+                Entry("Add-ons", "addon addons audio source url manifest lossless flac") {
+                    NavRow(
+                        "Add-ons",
+                        { onOpenPage("addons") },
+                        summary = "Your own audio sources, by URL",
+                        icon = SfIcons.Server,
                     )
                 },
             ),

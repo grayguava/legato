@@ -94,6 +94,9 @@ dependencies {
     // Artist signatures that come as SVG are drawn from the vector, crisp at any size.
     implementation("io.coil-kt.coil3:coil-svg:3.0.4")
 
+    // Addon probing and types for the Add-ons settings page.
+    implementation(project(":legato:addonService"))
+
     // The modules the screens are made of.
     api(project(":legato:uicore"))
     api(project(":legato:player"))

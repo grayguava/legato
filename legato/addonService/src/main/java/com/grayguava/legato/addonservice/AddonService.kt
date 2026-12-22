@@ -67,6 +67,9 @@ public object AddonService {
         }
     }
 
+    /** The canonical form of a pasted addon URL (manifest suffix and trailing slashes off). */
+    public fun normalizeUrl(baseUrl: String): String = normalizeAddonBase(baseUrl)
+
     /** Tests one addon URL without throwing: healthy, rejected, or unavailable. */
     public suspend fun probe(baseUrl: String, pickedQuality: String? = null): AddonProbeResult =
         AddonClient(normalizeAddonBase(baseUrl), sourcegatoHttp, pickedQuality).probe()
