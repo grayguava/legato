@@ -606,6 +606,14 @@ private fun settingsSections(
                         NavRow("Sign in to YouTube Music", onSignIn, summary = "Your playlists, liked songs and recommendations", icon = SfIcons.Account)
                     }
                 },
+                Entry("Add-ons", "addon addons audio source url manifest lossless flac") {
+                    NavRow(
+                        "Add-ons",
+                        { onOpenPage("addons") },
+                        summary = "Your own audio sources, by URL",
+                        icon = SfIcons.ConnectedApp,
+                    )
+                },
                 if (signedIn) {
                     Entry("Add another account", "add switch google account multiple") {
                         NavRow("Add another account", onAddAccount, summary = "Sign in to a second YouTube Music account and switch between them", icon = SfIcons.PersonAdd)

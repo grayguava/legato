@@ -27,7 +27,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         listOf(
             // One card for the whole accounts page, so the local profile sits above
             // the google rows with no heading over either, just the divider between them.
-            "" to listOf("Your Legato account", "YouTube Music account", "Add another account", "Listening history"),
+            "" to listOf("Your Legato account", "YouTube Music account", "Add-ons", "Add another account", "Listening history"),
         ),
     ),
     SettingsCategory(
