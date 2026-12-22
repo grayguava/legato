@@ -79,9 +79,19 @@ public object AddonService {
     /** The canonical form of a pasted addon URL (manifest suffix and trailing slashes off). */
     public fun normalizeUrl(baseUrl: String): String = normalizeAddonBase(baseUrl)
 
-    /** Tests one addon URL without throwing: healthy, rejected, or unavailable. */
+    /** Tests one addon URL without throwing: healthy, rejected, or unavailable. Reasons are shortened for display. */
     public suspend fun probe(baseUrl: String, pickedQuality: String? = null): AddonProbeResult =
-        AddonClient(normalizeAddonBase(baseUrl), sourcegatoHttp, pickedQuality).probe()
+        when (val result = AddonClient(normalizeAddonBase(baseUrl), sourcegatoHttp, pickedQuality).probe()) {
+            is AddonProbeResult.Healthy -> result
+            is AddonProbeResult.Rejected -> AddonProbeResult.Rejected(shortenReason(result.reason))
+            is AddonProbeResult.Unavailable -> AddonProbeResult.Unavailable(shortenReason(result.reason))
+        }
+
+    /** A probe reason without its long URL: "HTTP 401 for https://…/token/…" reads "Error: HTTP 401". */
+    internal fun shortenReason(reason: String): String {
+        val noUrl = Regex("""HTTP (\d{3}) for \S+""").replace(reason) { "Error: HTTP ${it.groupValues[1]}" }
+        return Regex("""https?://([^/\s]+)\S*""").replace(noUrl) { it.groupValues[1] }
+    }
 
     /** Whether [config]'s addon may serve downloads; unknown manifests keep the protocol default (allowed). */
     public suspend fun allowsDownloads(config: AddonSourceConfig): Boolean {

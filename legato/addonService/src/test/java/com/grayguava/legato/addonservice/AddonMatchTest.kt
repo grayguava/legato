@@ -40,6 +40,18 @@ class AddonMatchTest {
         assertTrue(AddonService.matches(candidate("Song", "Artist", durationMs = null), "Song", "Artist", null))
     }
 
+    @Test fun probeReasonsDropTheirLongUrls() {
+        assertEquals(
+            "Error: HTTP 401",
+            AddonService.shortenReason("HTTP 401 for https://legato-addon.pages.dev/api/v1/token/secret-token/search?q=x"),
+        )
+        assertEquals(
+            "Failed to connect to legato-addon.pages.dev",
+            AddonService.shortenReason("Failed to connect to https://legato-addon.pages.dev/api/v1/token/secret"),
+        )
+        assertEquals("No manifest at that URL", AddonService.shortenReason("No manifest at that URL"))
+    }
+
     @Test fun tiersFollowTheKbpsCeiling() {
         assertEquals(AddonQualityTier.LOSSLESS, AddonService.tierFor(256))
         assertEquals(AddonQualityTier.HIGH, AddonService.tierFor(128))
