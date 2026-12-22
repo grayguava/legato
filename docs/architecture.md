@@ -1,6 +1,6 @@
 # Architecture
 
-Ten Gradle modules under `legato/`. Dependencies point one way, downward: a
+Eleven Gradle modules under `legato/`. Dependencies point one way, downward: a
 module never depends on something above it.
 
 | Module | Holds | Depends on |
@@ -12,6 +12,7 @@ module never depends on something above it.
 | `uicore` | The design system: glass and its materials, icons, shared components. | `base`, `settings`, `source`, `library`, `audio`, `download` |
 | `library` | Local music, playlists, accounts, listening history. | `base`, `settings`, `source` |
 | `download` | Songs kept on this phone: download records, fetch workers, pause and resume. | `base`, `settings`, `source` |
+| `addonService` | User-added audio add-ons: catalogue lifecycle, candidate matching, stream verification and the future hardware-proof lockdown. | `base`, `settings`, `source` |
 | `source` | The YouTube Music catalogue and Innertube, stream resolution, local scan, links and metadata, and Legato's wiring of the sourcegato song-info and cover services. | `base`, `settings` |
 | `settings` | The settings model, its defaults and how it is saved. | `base` |
 | `base` | What everything else uses: logging, HTTP, update parsing. | — |

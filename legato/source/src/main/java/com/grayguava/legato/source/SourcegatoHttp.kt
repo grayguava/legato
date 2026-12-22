@@ -14,7 +14,7 @@ import com.grayguava.sourcegato.net.Http
  * burst past the limit together. Transient 429/503 answers are retried inside
  * Http (through the spacing turn, honoring Retry-After).
  */
-internal val sourcegatoHttp: Http = Http(LegatoHttp.client, maxAttempts = 3)
+public val sourcegatoHttp: Http = Http(LegatoHttp.client, maxAttempts = 3)
 
 /** Sourcegato's log sink, bridged to Legato's DebugLog. */
 internal val legatoSourceLogger: SourceLogger = object : SourceLogger {
