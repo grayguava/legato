@@ -3,6 +3,7 @@ package com.grayguava.legato.ui.settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -317,8 +319,9 @@ private fun AddAddonDialog(
 }
 
 /**
- * One addon in full: its URL and manifest facts, a connection test, and
- * removal as the dialog's danger action.
+ * One addon in full, laid out like the song-info sheet: centred label/value
+ * rows (URL trimmed, then Version and Status when known). Test re-probes and
+ * updates Status; Remove addon is the danger confirm.
  */
 @Composable
 internal fun AddonDetailsDialog(
@@ -328,39 +331,52 @@ internal fun AddonDetailsDialog(
 ) {
     val scope = rememberCoroutineScope()
     var manifest by remember(entry.baseUrl) { mutableStateOf<AddonManifest?>(null) }
-    var test by remember(entry.baseUrl) { mutableStateOf<String?>(null) }
-    var testOk by remember(entry.baseUrl) { mutableStateOf(false) }
+    var status by remember(entry.baseUrl) { mutableStateOf("Not tested") }
+    var statusOk by remember(entry.baseUrl) { mutableStateOf<Boolean?>(null) }
     var testing by remember { mutableStateOf(false) }
+
+    fun applyProbe(result: AddonProbeResult) {
+        when (result) {
+            is AddonProbeResult.Healthy -> {
+                manifest = result.manifest
+                status = "Reachable"
+                statusOk = true
+            }
+            is AddonProbeResult.Rejected -> {
+                status = result.reason
+                statusOk = false
+            }
+            is AddonProbeResult.Unavailable -> {
+                status = result.reason
+                statusOk = false
+            }
+        }
+    }
+
     LaunchedEffect(entry.baseUrl) {
         val result = withContext(Dispatchers.IO) { AddonService.probe(entry.baseUrl, entry.pickedQuality) }
-        if (result is AddonProbeResult.Healthy) manifest = result.manifest
+        applyProbe(result)
     }
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = { Text(entry.name ?: manifest?.name ?: entry.baseUrl.substringAfter("://").substringBefore('/')) },
         text = {
-            Column {
-                com.grayguava.legato.ui.components.AppTextField(
-                    entry.baseUrl,
-                    {},
-                    readOnly = true,
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Detail("URL", trimmedUrl(entry.baseUrl))
+                manifest?.version?.let { Detail("Version", it) }
+                Detail(
+                    "Status",
+                    status,
+                    valueColor = when (statusOk) {
+                        true -> MaterialTheme.colorScheme.onSurfaceVariant
+                        false -> MaterialTheme.colorScheme.error
+                        null -> MaterialTheme.colorScheme.onSurface
+                    },
                 )
-                manifest?.version?.let { version ->
-                    Text(
-                        "Version $version",
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    )
-                }
-                if (test != null) {
-                    Text(
-                        test.orEmpty(),
-                        textAlign = TextAlign.Center,
-                        color = if (testOk) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    )
-                }
             }
         },
         stackedButton = {
@@ -369,21 +385,7 @@ internal fun AddonDetailsDialog(
                 onClick = {
                     testing = true
                     scope.launch {
-                        when (val result = AddonService.probe(entry.baseUrl, entry.pickedQuality)) {
-                            is AddonProbeResult.Healthy -> {
-                                manifest = result.manifest
-                                test = "Reachable — ${result.manifest.name}"
-                                testOk = true
-                            }
-                            is AddonProbeResult.Rejected -> {
-                                test = result.reason
-                                testOk = false
-                            }
-                            is AddonProbeResult.Unavailable -> {
-                                test = result.reason
-                                testOk = false
-                            }
-                        }
+                        applyProbe(AddonService.probe(entry.baseUrl, entry.pickedQuality))
                         testing = false
                     }
                 },
@@ -396,4 +398,21 @@ internal fun AddonDetailsDialog(
         },
         dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
     )
+}
+
+@Composable
+private fun Detail(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = valueColor, textAlign = TextAlign.Center)
+    }
+}
+
+/** The host and the first path steps of [url], ellipsised past that: long token URLs stay one short line. */
+private fun trimmedUrl(url: String): String {
+    val host = url.substringAfter("://").substringBefore('/')
+    if (host == url) return url.take(42) + if (url.length > 42) "…" else ""
+    val path = url.substringAfter(host)
+    val shownPath = if (path.length > 18) path.take(18) + "…" else path
+    return host + shownPath
 }

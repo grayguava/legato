@@ -38,7 +38,6 @@ public fun AppTextField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     autoFocus: Boolean = false,
-    readOnly: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
@@ -62,7 +61,6 @@ public fun AppTextField(
             BasicTextField(
                 value, onValueChange,
                 singleLine = true,
-                readOnly = readOnly,
                 textStyle = TextStyle(fontSize = 16.sp, color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
