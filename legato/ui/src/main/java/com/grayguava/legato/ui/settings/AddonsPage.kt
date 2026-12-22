@@ -372,9 +372,9 @@ internal fun AddonDetailsDialog(
                     "Status",
                     status,
                     valueColor = when (statusOk) {
-                        true -> MaterialTheme.colorScheme.onSurfaceVariant
+                        true -> Color(0xFF30D158)
                         false -> MaterialTheme.colorScheme.error
-                        null -> MaterialTheme.colorScheme.onSurface
+                        null -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }
