@@ -46,6 +46,7 @@ import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GroupCard
+import com.grayguava.legato.ui.components.NavRow
 import com.grayguava.legato.ui.components.GroupLabel
 import com.grayguava.legato.ui.components.PillSegmented
 import com.grayguava.legato.ui.components.RowDivider
@@ -74,9 +75,7 @@ private val ADDON_ROW = 68.dp
 internal fun AddonsPage() {
     val addons by AppSettings.addons.collectAsState()
     val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf("") }
-    var probing by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var adding by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<AddonEntry?>(null) }
     var manifests by remember { mutableStateOf<Map<String, AddonManifest>>(emptyMap()) }
 
@@ -103,69 +102,9 @@ internal fun AddonsPage() {
     }
 
     Column(Modifier.fillMaxWidth()) {
-        GroupCard(Modifier.padding(top = 24.dp)) {
-            TextField(
-                value = url,
-                onValueChange = { url = it },
-                singleLine = true,
-                placeholder = { Text("Addon URL") },
-                leadingIcon = { Icon(SfIcons.Server, null) },
-                trailingIcon = {
-                    if (url.isNotEmpty()) {
-                        IconButton(onClick = { url = "" }) { Icon(SfIcons.Close, "Clear") }
-                    }
-                },
-                shape = RoundedCornerShape(10.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(56.dp),
-            )
-            Row(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(
-                    onClick = {
-                        val base = AddonService.normalizeUrl(url)
-                        if (addons.sources.any { AddonService.normalizeUrl(it.baseUrl) == base }) {
-                            problem = "That addon is already added."
-                            return@TextButton
-                        }
-                        probing = true
-                        problem = null
-                        scope.launch {
-                            when (val result = AddonService.probe(base)) {
-                                is AddonProbeResult.Healthy -> {
-                                    AppSettings.updateAddons { s ->
-                                        s.copy(sources = s.sources + AddonEntry(baseUrl = base, name = result.manifest.name))
-                                    }
-                                    manifests = manifests + (base to result.manifest)
-                                    url = ""
-                                }
-                                is AddonProbeResult.Rejected -> problem = result.reason
-                                is AddonProbeResult.Unavailable -> problem = result.reason
-                            }
-                            probing = false
-                        }
-                    },
-                    enabled = url.isNotBlank() && !probing,
-                ) {
-                    Text(if (probing) "Checking…" else "Add addon")
-                }
-            }
-            if (problem != null) {
-                Text(
-                    problem.orEmpty(),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                )
-            }
-        }
-
         if (addons.sources.isEmpty()) {
             Text(
-                "No add-ons yet. Paste an addon server URL above: when a song matches what an addon holds, playback and downloads can use its stream instead of YouTube's.",
+                "No add-ons yet. Tap Add addon below and paste a server URL: when a song matches what an addon holds, playback and downloads can use its stream instead of YouTube's.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(24.dp),
             )
@@ -290,6 +229,27 @@ internal fun AddonsPage() {
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
             )
         }
+        GroupCard(Modifier.padding(top = 24.dp)) {
+            NavRow(
+                "Add addon",
+                { adding = true },
+                summary = "Paste an addon server URL to connect it",
+                icon = SfIcons.Plus,
+            )
+        }
+    }
+
+    if (adding) {
+        AddAddonDialog(
+            onDismiss = { adding = false },
+            alreadyAdded = { base -> addons.sources.any { AddonService.normalizeUrl(it.baseUrl) == base } },
+            onSave = { base, manifest ->
+                AppSettings.updateAddons { s ->
+                    s.copy(sources = s.sources + AddonEntry(baseUrl = base, name = manifest.name))
+                }
+                manifests = manifests + (base to manifest)
+            },
+        )
     }
 
     selected?.let { entry ->
@@ -304,6 +264,86 @@ internal fun AddonsPage() {
             },
         )
     }
+}
+
+/**
+ * Paste an addon URL and save it: the addon is probed first and only kept
+ * when it answers healthy, so a dead URL never lands on the list.
+ */
+@Composable
+private fun AddAddonDialog(
+    onDismiss: () -> Unit,
+    alreadyAdded: (String) -> Boolean,
+    onSave: (String, AddonManifest) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf("") }
+    var probing by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    FloatingDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add addon") },
+        text = {
+            Column {
+                TextField(
+                    value = url,
+                    onValueChange = { url = it; problem = null },
+                    singleLine = true,
+                    placeholder = { Text("Addon URL") },
+                    leadingIcon = { Icon(SfIcons.Server, null) },
+                    trailingIcon = {
+                        if (url.isNotEmpty()) {
+                            IconButton(onClick = { url = "" }) { Icon(SfIcons.Close, "Clear") }
+                        }
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                )
+                if (problem != null) {
+                    Text(
+                        problem.orEmpty(),
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            SheetButton(
+                "Save",
+                onClick = {
+                    val base = AddonService.normalizeUrl(url)
+                    if (alreadyAdded(base)) {
+                        problem = "That addon is already added."
+                        return@SheetButton
+                    }
+                    probing = true
+                    problem = null
+                    scope.launch {
+                        when (val result = AddonService.probe(base)) {
+                            is AddonProbeResult.Healthy -> {
+                                onSave(base, result.manifest)
+                                onDismiss()
+                            }
+                            is AddonProbeResult.Rejected -> problem = result.reason
+                            is AddonProbeResult.Unavailable -> problem = result.reason
+                        }
+                        probing = false
+                    }
+                },
+                enabled = url.isNotBlank() && !probing,
+                loading = probing,
+            )
+        },
+        dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
+    )
 }
 
 /**
