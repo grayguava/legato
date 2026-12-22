@@ -10,14 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -285,25 +281,11 @@ private fun AddAddonDialog(
         title = { Text("Add addon") },
         text = {
             Column {
-                TextField(
-                    value = url,
-                    onValueChange = { url = it; problem = null },
-                    singleLine = true,
-                    placeholder = { Text("Addon URL") },
-                    leadingIcon = { Icon(SfIcons.Server, null) },
-                    trailingIcon = {
-                        if (url.isNotEmpty()) {
-                            IconButton(onClick = { url = "" }) { Icon(SfIcons.Close, "Clear") }
-                        }
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                com.grayguava.legato.ui.components.AppTextField(
+                    url,
+                    { url = it; problem = null },
+                    placeholder = "Addon URL",
+                    autoFocus = true,
                 )
                 if (problem != null) {
                     Text(
