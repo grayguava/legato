@@ -1036,6 +1036,20 @@ public class PlaybackService : MediaLibraryService() {
             }
             return
         }
+        // An addon stream that refuses (expired URL, dead host) falls back to
+        // YouTube's own, same as a failed better stream; the URL is
+        // blacklisted in AddonService so it is not picked again this session.
+        if (uri != null && (uri.scheme == "http" || uri.scheme == "https")) {
+            Log.w(TAG, "Addon stream for $mediaId failed (${error.errorCodeName}); back to YouTube")
+            com.grayguava.legato.addonservice.AddonService.noteFailed(uri.toString())
+            val index = player.currentMediaItemIndex
+            val position = player.currentPosition
+            player.replaceMediaItem(index, item.buildUpon().setUri(youtubeFallbackUri(mediaId)).setMimeType(null).build())
+            loudness.apply()
+            player.seekTo(index, position)
+            player.prepare()
+            return
+        }
         if (uri != null && isUpgradedUri(uri)) {
             Log.w(TAG, "Upgraded stream for $mediaId failed (${error.errorCodeName}); back to the one before it")
             Youtube.resolver.dropUpgrade(mediaId)

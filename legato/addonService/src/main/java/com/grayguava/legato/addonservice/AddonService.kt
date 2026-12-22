@@ -46,6 +46,14 @@ public object AddonService {
     @Volatile private var catalogRef: AddonCatalog? = null
     private var catalogConfigs: List<AddonSourceConfig> = emptyList()
 
+    /** Stream URLs playback refused this session (expired or dead); never picked again until the catalogue rebuilds. */
+    private val failedUrls: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    /** Forgets a stream playback refused, so the next play of the song does not pick it again. */
+    public fun noteFailed(url: String) {
+        failedUrls += url
+    }
+
     /** The catalogue for the currently saved, enabled addons; rebuilt when that list changes. */
     @Synchronized
     private fun catalog(): AddonCatalog? {
@@ -61,6 +69,7 @@ public object AddonService {
         val current = catalogRef
         if (current != null && catalogConfigs == configs) return current
         current?.clear()
+        failedUrls.clear()
         return AddonCatalog(sourcegatoHttp, configs).also {
             catalogRef = it
             catalogConfigs = configs
@@ -118,6 +127,8 @@ public object AddonService {
                 } catch (e: Exception) {
                     continue
                 }
+                val streamUrl = stream.url ?: stream.manifestUrl
+                if (streamUrl != null && streamUrl in failedUrls) continue
                 if (stream.playable && verify(stream, candidate, tier)) {
                     return VerifiedStream(stream.url, stream.manifestUrl, stream.format, outcome.config)
                 }
