@@ -4,12 +4,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -333,7 +335,7 @@ private fun AddAddonDialog(
  * removal as the dialog's danger action.
  */
 @Composable
-private fun AddonDetailsDialog(
+internal fun AddonDetailsDialog(
     entry: AddonEntry,
     onDismiss: () -> Unit,
     onRemove: () -> Unit,
@@ -374,32 +376,39 @@ private fun AddonDetailsDialog(
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     )
                 }
-                TextButton(
-                    onClick = {
-                        testing = true
-                        scope.launch {
-                            when (val result = AddonService.probe(entry.baseUrl, entry.pickedQuality)) {
-                                is AddonProbeResult.Healthy -> {
-                                    manifest = result.manifest
-                                    test = "Reachable — ${result.manifest.name}"
-                                    testOk = true
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 16.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clickable(enabled = !testing) {
+                            testing = true
+                            scope.launch {
+                                when (val result = AddonService.probe(entry.baseUrl, entry.pickedQuality)) {
+                                    is AddonProbeResult.Healthy -> {
+                                        manifest = result.manifest
+                                        test = "Reachable — ${result.manifest.name}"
+                                        testOk = true
+                                    }
+                                    is AddonProbeResult.Rejected -> {
+                                        test = result.reason
+                                        testOk = false
+                                    }
+                                    is AddonProbeResult.Unavailable -> {
+                                        test = result.reason
+                                        testOk = false
+                                    }
                                 }
-                                is AddonProbeResult.Rejected -> {
-                                    test = result.reason
-                                    testOk = false
-                                }
-                                is AddonProbeResult.Unavailable -> {
-                                    test = result.reason
-                                    testOk = false
-                                }
+                                testing = false
                             }
-                            testing = false
-                        }
-                    },
-                    enabled = !testing,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (testing) "Testing…" else "Test connection")
+                    Text(
+                        if (testing) "Testing…" else "Test connection",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (testing) 0.5f else 1f),
+                    )
                 }
             }
         },
