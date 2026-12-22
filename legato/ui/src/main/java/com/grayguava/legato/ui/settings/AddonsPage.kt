@@ -185,21 +185,13 @@ internal fun AddonsPage() {
                                         },
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Column(Modifier.weight(1f).padding(horizontal = 26.dp)) {
-                                    Text(
-                                        entry.name ?: manifests[key]?.name ?: entry.baseUrl.substringAfter("://").substringBefore('/'),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        entry.baseUrl,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                                Text(
+                                    entry.name ?: manifests[key]?.name ?: entry.baseUrl.substringAfter("://").substringBefore('/'),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(horizontal = 26.dp),
+                                )
                                 AppSwitch(entry.enabled, { v -> updateEntry(key) { it.copy(enabled = v) } })
                             }
                             manifests[key]?.qualitySetting?.takeIf { it.options.isNotEmpty() }?.let { setting ->
@@ -348,11 +340,10 @@ internal fun AddonDetailsDialog(
         title = { Text(entry.name ?: manifest?.name ?: entry.baseUrl.substringAfter("://").substringBefore('/')) },
         text = {
             Column {
-                Text(
+                com.grayguava.legato.ui.components.AppTextField(
                     entry.baseUrl,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
+                    {},
+                    readOnly = true,
                 )
                 manifest?.version?.let { version ->
                     Text(
