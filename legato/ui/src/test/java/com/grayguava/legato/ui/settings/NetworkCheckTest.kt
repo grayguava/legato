@@ -32,6 +32,19 @@ class NetworkCheckTest {
         assertTrue("gds.google.com" in hosts)
     }
 
+    @Test fun enabledAddonsAreAskedUnderTheirOwnGroup() {
+        val addons = com.grayguava.legato.settings.AddonSettings(
+            sources = listOf(
+                com.grayguava.legato.settings.AddonEntry(baseUrl = "https://addon.example.com/manifest.json", name = "My FLACs"),
+                com.grayguava.legato.settings.AddonEntry(baseUrl = "https://off.example.com", enabled = false),
+            ),
+        )
+        val hosts = checkGroups(LyricsSettings(), CoverSettings(), addons)
+            .first { it.title == "Add-ons" }.targets
+        assertEquals(listOf("addon.example.com"), hosts.map { it.host })
+        assertEquals("My FLACs", hosts.single().label)
+    }
+
     @Test fun aDisabledLyricsSourceIsNotAsked() {
         val lyrics = LyricsSettings(
             sources = LyricsSource.entries.map { LyricsSourceEntry(it, it != LyricsSource.LRCLIB) },

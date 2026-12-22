@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.grayguava.legato.base.Http
+import com.grayguava.legato.settings.AddonSettings
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.settings.CoverSettings
 import com.grayguava.legato.settings.CoverSource
@@ -71,7 +72,7 @@ internal data class CheckTarget(val label: String, val url: String) {
 internal data class CheckGroup(val title: String, val targets: List<CheckTarget>)
 
 /** What the check asks, grouped the way the app uses it, with switched-off sources left out. */
-internal fun checkGroups(lyrics: LyricsSettings, covers: CoverSettings): List<CheckGroup> = listOf(
+internal fun checkGroups(lyrics: LyricsSettings, covers: CoverSettings, addons: AddonSettings = AddonSettings()): List<CheckGroup> = listOf(
     CheckGroup(
         "Audio sources",
         listOf(
@@ -97,6 +98,15 @@ internal fun checkGroups(lyrics: LyricsSettings, covers: CoverSettings): List<Ch
         "Lyrics sources",
         lyrics.ordered.filter { it.enabled }
             .map { CheckTarget(it.source.label, lyricsUrl(it.source)) }
+            .distinctBy { it.url },
+    ),
+    CheckGroup(
+        "Add-ons",
+        addons.sources.filter { it.enabled }
+            .map {
+                val url = com.grayguava.legato.addonservice.AddonService.normalizeUrl(it.baseUrl)
+                CheckTarget(it.name ?: url.substringAfter("://").substringBefore('/'), url)
+            }
             .distinctBy { it.url },
     ),
     CheckGroup(
@@ -260,10 +270,11 @@ internal fun NetworkPage() {
 internal fun NetworkCheckRow() {
     val lyrics by AppSettings.lyrics.collectAsState()
     val covers by AppSettings.covers.collectAsState()
+    val addons by AppSettings.addons.collectAsState()
     var running by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<NetworkProbe>>(emptyList()) }
     val scope = rememberCoroutineScope()
-    val groups = remember(lyrics, covers) { checkGroups(lyrics, covers) }
+    val groups = remember(lyrics, covers, addons) { checkGroups(lyrics, covers, addons) }
     val total = groups.flatMap { it.targets }.distinctBy { it.url }.size
     SettingRow(
         title = "Service check",
