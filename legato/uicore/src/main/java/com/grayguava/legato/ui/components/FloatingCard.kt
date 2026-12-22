@@ -242,6 +242,8 @@ public fun FloatingDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
+    /** A full-width flat action row between the text and the side-by-side buttons, under its own hairline. */
+    stackedButton: (@Composable () -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
@@ -295,6 +297,10 @@ public fun FloatingDialog(
                             ) { text() }
                         }
                     }
+                }
+                if (stackedButton != null) {
+                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(hairline))
+                    stackedButton()
                 }
             }
         }

@@ -377,67 +377,39 @@ internal fun AddonDetailsDialog(
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     )
                 }
-                Column(Modifier.flushToDialogEdges()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 16.dp))
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .clickable(enabled = !testing) {
-                            testing = true
-                            scope.launch {
-                                when (val result = AddonService.probe(entry.baseUrl, entry.pickedQuality)) {
-                                    is AddonProbeResult.Healthy -> {
-                                        manifest = result.manifest
-                                        test = "Reachable — ${result.manifest.name}"
-                                        testOk = true
-                                    }
-                                    is AddonProbeResult.Rejected -> {
-                                        test = result.reason
-                                        testOk = false
-                                    }
-                                    is AddonProbeResult.Unavailable -> {
-                                        test = result.reason
-                                        testOk = false
-                                    }
-                                }
-                                testing = false
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (testing) "Testing…" else "Test connection",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (testing) 0.5f else 1f),
-                    )
-                    }
-                }
             }
+        },
+        stackedButton = {
+            SheetButton(
+                if (testing) "Testing…" else "Test connection",
+                onClick = {
+                    testing = true
+                    scope.launch {
+                        when (val result = AddonService.probe(entry.baseUrl, entry.pickedQuality)) {
+                            is AddonProbeResult.Healthy -> {
+                                manifest = result.manifest
+                                test = "Reachable — ${result.manifest.name}"
+                                testOk = true
+                            }
+                            is AddonProbeResult.Rejected -> {
+                                test = result.reason
+                                testOk = false
+                            }
+                            is AddonProbeResult.Unavailable -> {
+                                test = result.reason
+                                testOk = false
+                            }
+                        }
+                        testing = false
+                    }
+                },
+                enabled = !testing,
+                tone = SheetTone.Neutral,
+            )
         },
         confirmButton = {
             SheetButton("Remove addon", tone = SheetTone.Danger, onClick = onRemove)
         },
         dismissButton = { SheetButton("Cancel", onClick = onDismiss, closes = true) },
     )
-}
-
-/**
- * Stretches a section of a FloatingDialog's text slot back to the dialog's
- * edges: the slot insets its content by 16dp on each side and 19dp below, so
- * this measures 16dp wider on both sides (placed back by that much) and
- * reports 19dp less height, landing its foot flush on the actions hairline.
- */
-private fun Modifier.flushToDialogEdges(): Modifier = this.layout { measurable, constraints ->
-    val insetX = 16.dp.toPx()
-    val placeable = measurable.measure(
-        constraints.copy(
-            minWidth = constraints.maxWidth + insetX.toInt() * 2,
-            maxWidth = constraints.maxWidth + insetX.toInt() * 2,
-        ),
-    )
-    layout(constraints.maxWidth, (placeable.height - 19.dp.toPx()).coerceAtLeast(0f).toInt()) {
-        placeable.place(-insetX.toInt(), 0)
-    }
 }
