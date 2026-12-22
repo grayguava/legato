@@ -50,10 +50,11 @@ dependencies {
     // The Innertube client, stream resolution (InnerTubeX, NewPipe bundled
     // stripped, PoTokens) and the bundled providers come from here; Legato
     // keeps only thin delegating facades in innertube/.
-    api("com.github.grayguava.sourcegato:songinfo:0.12.0")
-    api("com.github.grayguava.sourcegato:artwork:0.12.0")
-    api("com.github.grayguava.sourcegato:youtube:0.12.0")
-    api("com.github.grayguava.sourcegato:links:0.12.0")
+    api("com.github.grayguava.sourcegato:songinfo:0.13.0")
+    api("com.github.grayguava.sourcegato:artwork:0.13.0")
+    api("com.github.grayguava.sourcegato:youtube:0.13.0")
+    api("com.github.grayguava.sourcegato:links:0.13.0")
+    implementation("com.github.grayguava.sourcegato:addons:0.13.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
