@@ -554,6 +554,23 @@ public val DEFAULT_COVER_SOURCES: List<CoverSourceEntry> = listOf(
     CoverSource.COVER_ART_ARCHIVE,
 ).map(::CoverSourceEntry)
 
+@Serializable
+public data class AddonEntry(
+    /** The addon's own URL, pasted by the listener; the key of the entry. */
+    val baseUrl: String,
+    val enabled: Boolean = true,
+    /** The listener's pick for this addon's `quality` setting, when it declares one. */
+    val pickedQuality: String? = null,
+    /** The manifest's name as probed when the addon was added, for listing without a network round-trip. */
+    val name: String? = null,
+)
+
+@Serializable
+public data class AddonSettings(
+    /** User-added audio addons, in catalogue order. Empty until the listener adds one. */
+    val sources: List<AddonEntry> = emptyList(),
+)
+
 /** Everything persisted, as one document: what's stored, exported and imported. */
 @Serializable
 public data class SettingsState(
@@ -567,6 +584,7 @@ public data class SettingsState(
     val recentSearches: List<String> = emptyList(),
     val network: NetworkSettings = NetworkSettings(),
     val updates: UpdateSettings = UpdateSettings(),
+    val addons: AddonSettings = AddonSettings(),
 )
 
 /** The colour the app's own scheme starts from when nothing else supplies one. */
@@ -608,6 +626,8 @@ public object AppSettings {
     public val network: StateFlow<NetworkSettings> = _network.asStateFlow()
     private val _updates = MutableStateFlow(UpdateSettings())
     public val updates: StateFlow<UpdateSettings> = _updates.asStateFlow()
+    private val _addons = MutableStateFlow(AddonSettings())
+    public val addons: StateFlow<AddonSettings> = _addons.asStateFlow()
 
     /** Read by StreamResolver on every resolve: the ceiling for the network in use. */
     public val effectiveAudioQuality: AudioQuality
@@ -658,6 +678,7 @@ public object AppSettings {
         _recentSearches.value = s.recentSearches
         _network.value = s.network
         _updates.value = s.updates
+        _addons.value = s.addons
         Http.ipv4Only = s.network.ipv4Only
     }
 
@@ -679,6 +700,7 @@ public object AppSettings {
     public fun updateCovers(t: (CoverSettings) -> CoverSettings): Unit = update { it.copy(covers = t(it.covers)) }
     public fun updateNetwork(t: (NetworkSettings) -> NetworkSettings): Unit = update { it.copy(network = t(it.network)) }
     public fun updateUpdates(t: (UpdateSettings) -> UpdateSettings): Unit = update { it.copy(updates = t(it.updates)) }
+    public fun updateAddons(t: (AddonSettings) -> AddonSettings): Unit = update { it.copy(addons = t(it.addons)) }
 
     /** Sets [videoId]'s lyrics offset; 0 clears it, unless [keepZero] (a 0 that overrides the automatic shift). */
     public fun setLyricsOffset(videoId: String, ms: Long, keepZero: Boolean = false): Unit = updateLyrics { l ->
