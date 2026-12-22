@@ -1,8 +1,13 @@
 package com.grayguava.legato.audio.playback
 
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.media3.datasource.DataSpec
+import com.grayguava.legato.addonservice.AddonService
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.base.model.durationMillis
+import com.grayguava.legato.settings.AppSettings
+import com.grayguava.sourcegato.api.addons.AddonQualityTier
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.currentCoroutineContext
@@ -23,10 +28,36 @@ internal class StartupSelection(
     suspend fun resolve(spec: DataSpec): DataSpec = mutex.withLock {
         currentCoroutineContext().ensureActive()
         if (selected == null) {
-            selected = original
-            com.grayguava.legato.base.DebugLog.d("StartupSelection", "${song.videoId} starts on YouTube")
+            val addon = addonUpgrade()
+            if (addon != null) {
+                selected = addon
+                com.grayguava.legato.base.DebugLog.d("StartupSelection", "${song.videoId} starts on an addon stream")
+            } else {
+                selected = original
+                com.grayguava.legato.base.DebugLog.d("StartupSelection", "${song.videoId} starts on YouTube")
+            }
         }
         spec.withUri(selected!!)
+    }
+
+    /**
+     * A verified addon stream for this song at the lossless tier, or null.
+     * Direct files only in this phase: a packaged (HLS/DASH) stream needs
+     * its mime decided when the media source is built, before this resolve
+     * runs, so those fall through to YouTube for now.
+     */
+    private suspend fun addonUpgrade(): Uri? {
+        val tier = AddonService.tierFor(AppSettings.effectiveAudioQuality.maxKbps)
+        if (tier != AddonQualityTier.LOSSLESS) return null
+        val found = try {
+            AddonService.findUpgrade(song.title, song.artist, song.durationMillis().takeIf { it > 0 }, tier)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        val url = found.url ?: return null
+        return url.toUri()
     }
 }
 
