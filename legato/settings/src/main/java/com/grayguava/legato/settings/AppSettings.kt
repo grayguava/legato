@@ -342,7 +342,7 @@ public data class InterfaceSettings(
     val lyricScrubPreview: Boolean = true,
     /** Sharp album covers from Apple Music, Deezer or the Cover Art Archive in the player. */
     val albumCovers: Boolean = true,
-    /** Pages blur and fade out as they scroll under the status bar. */
+    /** Pages blur and fade out as they scroll under the status and navigation bars. */
     val frostedTopEdge: Boolean = true,
     /** High performance mode: ask for a fast refresh rate while the app is open. */
     val highRefreshRate: Boolean = false,

@@ -927,8 +927,8 @@ private fun settingsSections(
                         )
                     }
                 } else null,
-                Entry("Frosted top edge", "status bar blur fade top scroll glass") {
-                    ToggleRow("Frosted top edge", ui.frostedTopEdge, { v -> AppSettings.updateUi { it.copy(frostedTopEdge = v) } }, summary = "Pages blur and fade as they scroll under the status bar", icon = SfIcons.Gradient)
+                Entry("Frosted top and bottom edges", "status bar navigation bar blur fade top bottom scroll glass") {
+                    ToggleRow("Frosted top and bottom edges", ui.frostedTopEdge, { v -> AppSettings.updateUi { it.copy(frostedTopEdge = v) } }, summary = "Pages blur and fade as they scroll under the status and navigation bars", icon = SfIcons.Gradient)
                 },
                 Entry("High performance mode", "120hz 90hz smooth fps refresh rate frame rate scrolling performance battery unrestricted lag") {
                     HighPerformanceRows(ui)

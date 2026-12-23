@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -39,20 +40,39 @@ import dev.chrisbanes.haze.hazeEffect
 
 /**
  * A strip under the status bar where pages blur and fade out as they scroll
- * beneath it, strongest at the top edge and gone 28dp below the bar. With
+ * beneath it, strongest at the top edge and gone 33.6dp below the bar. With
  * blur reduced it's only the fade. Draws nothing when the setting is off.
  */
 @Composable
 public fun TopEdgeFrost(modifier: Modifier = Modifier) {
+    EdgeFrost(modifier, bottom = false)
+}
+
+/**
+ * The same frost along the bottom edge, strongest at the navigation bar and
+ * gone 33.6dp above it, so pages fade out behind the dock the way they do
+ * under the status bar. Draws nothing when the setting is off.
+ */
+@Composable
+public fun BottomEdgeFrost(modifier: Modifier = Modifier) {
+    EdgeFrost(modifier, bottom = true)
+}
+
+@Composable
+private fun EdgeFrost(modifier: Modifier, bottom: Boolean) {
     val ui by AppSettings.ui.collectAsState()
     if (!ui.frostedTopEdge) return
     val blurring = blurOn()
     val haze = LocalHazeState.current
     val page = MaterialTheme.colorScheme.background
     val liquid = LocalBackdrop.current != null && liquidGlassOn()
-    val blur = Glass.tokensFor(glassMode()).blur
+    val blur = Glass.tokensFor(glassMode()).blur * 1.2f
     val frostScale = glassInputScale(with(androidx.compose.ui.platform.LocalDensity.current) { blur.toPx() })
-    val height = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
+    val height = if (bottom) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 33.6.dp
+    } else {
+        WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 33.6.dp
+    }
     Box(
         modifier
             .fillMaxWidth()
@@ -64,10 +84,20 @@ public fun TopEdgeFrost(modifier: Modifier = Modifier) {
                     blurRadius = blur
                     noiseFactor = 0f
                     inputScale = HazeInputScale.Fixed(frostScale)
-                    progressive = HazeProgressive.verticalGradient(easing = EaseOutCubic, startIntensity = 1f, endIntensity = 0f)
+                    progressive = if (bottom) {
+                        HazeProgressive.verticalGradient(easing = EaseOutCubic, startIntensity = 0f, endIntensity = 1f)
+                    } else {
+                        HazeProgressive.verticalGradient(easing = EaseOutCubic, startIntensity = 1f, endIntensity = 0f)
+                    }
                 },
             )
-            .background(Brush.verticalGradient(0f to page.copy(alpha = 0.6f), 0.55f to page.copy(alpha = 0.25f), 1f to page.copy(alpha = 0f))),
+            .background(
+                if (bottom) {
+                    Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page.copy(alpha = 0.3f), 1f to page.copy(alpha = 0.72f))
+                } else {
+                    Brush.verticalGradient(0f to page.copy(alpha = 0.72f), 0.55f to page.copy(alpha = 0.3f), 1f to page.copy(alpha = 0f))
+                },
+            ),
     )
 }
 

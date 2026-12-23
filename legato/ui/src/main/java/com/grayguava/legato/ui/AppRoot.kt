@@ -610,8 +610,11 @@ public fun AppRoot(vm: PlayerViewModel) {
                 }
             }
 
-            // Pages blur and fade as they pass under the status bar.
-            if (route != "login") com.grayguava.legato.ui.components.TopEdgeFrost(Modifier.align(Alignment.TopCenter))
+            // Pages blur and fade as they pass under the status and navigation bars.
+            if (route != "login") {
+                com.grayguava.legato.ui.components.TopEdgeFrost(Modifier.align(Alignment.TopCenter))
+                com.grayguava.legato.ui.components.BottomEdgeFrost(Modifier.align(Alignment.BottomCenter))
+            }
 
             // The pull bar sits above the frost, or its slashes would be blurred.
             com.grayguava.legato.ui.components.RefreshBarHost(Modifier.align(Alignment.TopCenter))
