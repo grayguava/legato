@@ -125,6 +125,7 @@ import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.FloatingDialog
 import com.grayguava.legato.ui.components.GlassIconButton
 import com.grayguava.legato.ui.components.GlassPage
+import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.LikedCover
 import com.grayguava.legato.ui.components.rememberRubberBand
 import com.grayguava.legato.ui.components.MenuAnchor
@@ -313,6 +314,7 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     Row(
                         Modifier
                             .height(com.grayguava.legato.ui.components.AccountButtonSize)
+                            .glass(androidx.compose.foundation.shape.CircleShape)
                             .padding(horizontal = com.grayguava.legato.ui.components.AccountButtonInset),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
