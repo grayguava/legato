@@ -139,19 +139,6 @@ public object LiquidGlass {
     /** Unlit tab/orb icon alpha over the obsidian glass. */
     public const val DOCK_UNLIT_ALPHA: Float = 0.70f
 
-    // ---- Smoke (default frosted) look: numbers for the middle layer ----
-    /** Smoke blur radius, in dp. */
-    public const val SMOKE_BLUR: Float = 34f
-
-    /** Smoke film alpha over the theme surface colour. */
-    public const val SMOKE_TINT_ALPHA: Float = 0.62f
-
-    /** Smoke grain strength (0 disables). */
-    public const val SMOKE_NOISE: Float = 0.04f
-
-    /** Smoke saturation lift applied to what's behind. */
-    public const val SMOKE_SATURATION: Float = 1.1f
-
     // ---- Liquid look fallbacks (Haze/no-backdrop paths) ----
     /** Liquid film alpha where the backdrop lens is unavailable. */
     public const val LIQUID_TINT_ALPHA: Float = 0.30f
@@ -168,7 +155,7 @@ public object LiquidGlass {
     /** Hairline edge width around every glass surface. */
     public val EDGE_WIDTH: Dp = 0.75.dp
 
-    /** Solid fallback fill when a surface has nothing to blur (Static mode). */
+    /** Solid fallback fill when a surface has nothing to blur (Material mode). */
     public val SOLID_FILL: Color = Color(0xFF1C1C1E)
 
     /** Menu panel film alpha in Liquid mode (dims so text stays readable). */
@@ -177,7 +164,7 @@ public object LiquidGlass {
 
 /**
  * The charcoal iOS panels use: the shared solid fill ([LiquidGlass.SOLID_FILL]),
- * kept under its old name for the dock and menus' Static fills.
+ * kept under its old name for the dock and menus' Material fills.
  */
 public val iosPanelFill: Color = LiquidGlass.SOLID_FILL
 
@@ -187,18 +174,15 @@ public val iosPanelFill: Color = LiquidGlass.SOLID_FILL
  * - [GlassMode.LIQUID] (setting on, Android 13+): the content behind is blurred a
  *   little, bent at the edges by a lens and lifted by vibrancy, with a rim
  *   highlight, like Apple's material.
- * - [GlassMode.DEFAULT] (the default): a recorded copy of what's behind, blurred
- *   and tinted with a dark film; through Haze where only that is provided
- *   (older phones too).
- * - [GlassMode.STATIC]: solid fills - the static style, or inside the very layer
+ * - [GlassMode.MATERIAL]: solid fills - the static style, or inside the very layer
  *   glass would sample (a page's own buttons), where there's nothing to blur.
  *
- * [solid] is the fill used wherever there's no blur: Static, or a surface with
+ * [solid] is the fill used wherever there's no blur: Material, or a surface with
  * nothing to sample. Every layer keeps a hairline edge so the shape reads on
  * any background.
  *
  * [liquidFilm] dims Liquid Glass, which is nearly clear by default: the colour
- * is laid over what it blurs. The other layers ignore it.
+ * is laid over what it blurs. Material ignores it.
  */
 @Composable
 public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.surfaceContainerHigh, solid: Color? = null, liquidFilm: Color? = null): Modifier {
@@ -211,7 +195,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     val look = Glass.tokensFor(mode)
     val hazeScale = glassInputScale(with(androidx.compose.ui.platform.LocalDensity.current) { look.blur.toPx() })
     // A caller's own see-through tint wins; otherwise the look colours the glass.
-    val colour = if (tint.alpha < 1f) tint else if (liquid) tint else smokeTint(tint, dark)
+    val colour = if (tint.alpha < 1f) tint else if (liquid) tint else materialTint(tint, dark)
     if (backdrop != null && liquidGlassOn()) {
         // BitChord's material: what's behind is frosted at 8dp, lifted to 1.5
         // saturation, bent by a flat 24dp lens with its fringe and depth
@@ -266,15 +250,14 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
 
 /**
  * The Haze style matching the glass layer being drawn, for surfaces that blur
- * with Haze instead of the backdrop: the dock's smoke in Dynamic blur,
- * Liquid's thinner film in Liquid. Tints and blur radius come from the same
- * [SMOKE_LOOK] / [LIQUID_LOOK] the glass modifier uses.
+ * with Haze instead of the backdrop: Liquid's thinner film. Tints and blur
+ * radius come from the same tokens the glass modifier uses.
  */
 @Composable
 public fun glassHazeStyle(backgroundColor: Color = MaterialTheme.colorScheme.background): HazeStyle {
     val tokens = Glass.tokensFor(glassMode())
     val surface = MaterialTheme.colorScheme.surfaceContainerHigh
-    val film = if (liquidGlassOn()) surface else smokeTint(surface, MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
+    val film = if (liquidGlassOn()) surface else materialTint(surface, MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
     return HazeStyle(
         backgroundColor = backgroundColor,
         tint = HazeTint(film.copy(alpha = tokens.tintAlpha)),
@@ -392,7 +375,7 @@ internal object Glass {
     }
 }
 
-/** The colour smoke washes the glass with, from the surface [base]. */
-internal fun smokeTint(base: Color, dark: Boolean): Color =
-    // Smoke stays dark in both themes, a little lighter in the light one so it isn't a hole.
+/** The colour Material washes its solid fills with, from the surface [base]. */
+internal fun materialTint(base: Color, dark: Boolean): Color =
+    // Material stays dark in both themes, a little lighter in the light one so it isn't a hole.
     if (dark) lerp(base, Color.Black, 0.65f) else lerp(base, Color(0xFF3A3A42), 0.3f)

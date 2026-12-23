@@ -112,9 +112,10 @@ class OverlayScreenshotTest {
         compose.onNodeWithText("Play next").assertIsDisplayed()
     }
 
-    /** With dynamic blur reduced, the player menu is a solid panel, not frosted glass. */
-    @Test fun anchoredSongMenuStatic() {
-        com.grayguava.legato.settings.AppSettings.updateUi { it.copy(reduceBlur = true) }
+    /** With Material glass, the player menu is a solid panel, not frosted glass. */
+    @Test fun anchoredSongMenuMaterial() {
+        val previous = com.grayguava.legato.settings.AppSettings.ui.value.glassMode
+        com.grayguava.legato.settings.AppSettings.updateUi { it.withGlassMode(com.grayguava.legato.settings.GlassMode.MATERIAL) }
         try {
             val song = com.grayguava.legato.base.model.Song("4NRXx6U8ABQ", "Blinding Lights", "The Weeknd", null, "3:20")
             val noop = {}
@@ -128,10 +129,10 @@ class OverlayScreenshotTest {
                     onSongInfo = noop, onSleepTimer = noop, onLyricsOffset = noop, onCopyLog = noop,
                 )
             }
-            saveWindow("anchored_menu_static")
+            saveWindow("anchored_menu_material")
             compose.onNodeWithText("Play next").assertIsDisplayed()
         } finally {
-            com.grayguava.legato.settings.AppSettings.updateUi { it.copy(reduceBlur = false) }
+            com.grayguava.legato.settings.AppSettings.updateUi { it.withGlassMode(previous) }
         }
     }
 

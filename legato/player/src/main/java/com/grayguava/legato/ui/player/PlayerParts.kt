@@ -717,8 +717,7 @@ public fun MiniPlayer(
     val threshold = with(LocalDensity.current) { 72.dp.toPx() }
     val accent = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
-    // The same glass as the dock: solid charcoal with Static, frosted with
-    // Dynamic blur, Liquid Glass when chosen.
+    // The same glass as the dock: solid charcoal with Material, Liquid Glass when chosen.
     val replicaFace = iosPanelFill
     val landing: Modifier = if (replica) Modifier else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniLanding().hiddenWhilePulled() }
     if (inline) {
