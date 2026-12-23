@@ -155,6 +155,12 @@ public object LiquidGlass {
     /** Edge width in Material: a slightly thick white border, the classic monochrome outline. */
     public val MATERIAL_EDGE_WIDTH: Dp = 1.dp
 
+    /** Material white border alpha: white dimmed a tenth, so it sits on the gray instead of shouting. */
+    public const val MATERIAL_BORDER_ALPHA: Float = 0.9f
+
+    /** How far Material chrome grays sit below their scheme token: a quarter darker, closer to the page. */
+    public const val MATERIAL_GRAY_DARKEN: Float = 0.75f
+
     /** Hairline edge width around every glass surface. */
     public val EDGE_WIDTH: Dp = 0.75.dp
 
@@ -252,7 +258,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     }
     return filled.border(
         if (mode == GlassMode.MATERIAL) LiquidGlass.MATERIAL_EDGE_WIDTH else LiquidGlass.EDGE_WIDTH,
-        if (mode == GlassMode.MATERIAL) Color.White else edge,
+        if (mode == GlassMode.MATERIAL) Color.White.copy(alpha = LiquidGlass.MATERIAL_BORDER_ALPHA) else edge,
         shape,
     )
 }
@@ -383,6 +389,14 @@ internal object Glass {
         )
     }
 }
+
+/** This colour with every channel scaled by [factor]; alpha preserved. */
+public fun Color.darkenedBy(factor: Float): Color = Color(
+    red = (red * factor).coerceIn(0f, 1f),
+    green = (green * factor).coerceIn(0f, 1f),
+    blue = (blue * factor).coerceIn(0f, 1f),
+    alpha = alpha,
+)
 
 /** The colour Material washes its solid fills with, from the surface [base]. */
 internal fun materialTint(base: Color, dark: Boolean): Color =

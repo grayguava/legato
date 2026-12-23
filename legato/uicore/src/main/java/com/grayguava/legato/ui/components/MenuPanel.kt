@@ -222,7 +222,7 @@ public fun Modifier.menuPanel(): Modifier {
     return glass(
         MenuShape,
         tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA),
-        solid = if (material) MaterialTheme.colorScheme.surfaceContainer else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
+        solid = if (material) MaterialTheme.colorScheme.surfaceContainer.darkenedBy(LiquidGlass.MATERIAL_GRAY_DARKEN) else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
     ).clip(MenuShape)
 }
 

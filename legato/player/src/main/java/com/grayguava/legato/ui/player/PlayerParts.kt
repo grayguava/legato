@@ -75,6 +75,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.grayguava.legato.ui.components.glass
+import com.grayguava.legato.ui.components.LiquidGlass
+import com.grayguava.legato.ui.components.darkenedBy
 import com.grayguava.legato.ui.components.iosPanelFill
 import com.grayguava.legato.ui.components.pressable
 import androidx.compose.material.icons.rounded.FastRewind
@@ -726,7 +728,7 @@ public fun MiniPlayer(
                 .then(
                     if (replica) Modifier.clip(CircleShape).background(replicaFace)
                     else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = true).miniUnderCard() }
-                        .glass(CircleShape, solid = MaterialTheme.colorScheme.surfaceContainer)
+                        .glass(CircleShape, solid = MaterialTheme.colorScheme.surfaceContainer.darkenedBy(LiquidGlass.MATERIAL_GRAY_DARKEN))
                         .pullToOpen(round = true, onOpen = onClick)
                         .clickable(onClick = onClick),
                 )
@@ -752,7 +754,7 @@ public fun MiniPlayer(
         modifier = modifier
             .then(with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = false).miniUnderCard() })
             .graphicsLayer { translationX = offsetX.value }
-            .glass(shape, solid = MaterialTheme.colorScheme.surfaceContainer)
+            .glass(shape, solid = MaterialTheme.colorScheme.surfaceContainer.darkenedBy(LiquidGlass.MATERIAL_GRAY_DARKEN))
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
