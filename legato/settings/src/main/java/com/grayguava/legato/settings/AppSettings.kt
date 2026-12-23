@@ -18,6 +18,9 @@ import kotlinx.serialization.json.JsonElement
  * Stream quality ceilings [StreamResolver][com.grayguava.legato.source.innertube.StreamResolver]
  * ranks YouTube's formats against. YouTube's audio is lossy: Opus at about
  * 130-160 kbps is the best most accounts get, AAC 256 only with Premium.
+ * [LOSSLESS] lifts the ceiling entirely: it is the only rung that lets an
+ * addon serve a bit-exact copy (verified from the stream itself), falling
+ * back to YouTube's best rung when no addon has the recording.
  */
 @Serializable
 public enum class AudioQuality(public val label: String, public val summary: String, public val maxKbps: Int) {
@@ -25,6 +28,7 @@ public enum class AudioQuality(public val label: String, public val summary: Str
     NORMAL("Normal", "About 128 kbps", 128),
     HIGH("High", "Opus up to 160 kbps", 160),
     MAX("Best", "The best YouTube gives you, AAC 256 with Premium", 256),
+    LOSSLESS("Lossless", "Bit-exact from an addon when it has it, best YouTube if not", Int.MAX_VALUE),
 }
 
 /** How many song fetches may run at once: the download gate's width. */
@@ -203,10 +207,10 @@ public enum class EqPreset(public val label: String, public val bands: List<Floa
 public data class PlaybackSettings(
     /** The sleep timer fades the music out over its last minutes instead of stopping it dead. */
     val sleepWindDown: Boolean = true,
-    val wifiQuality: AudioQuality = AudioQuality.MAX,
+    val wifiQuality: AudioQuality = AudioQuality.LOSSLESS,
     val mobileQuality: AudioQuality = AudioQuality.MAX,
     /** Quality ceiling for a download started on Wi-Fi. */
-    val downloadWifiQuality: AudioQuality = AudioQuality.MAX,
+    val downloadWifiQuality: AudioQuality = AudioQuality.LOSSLESS,
     /** Quality ceiling for a download started on mobile data: smaller, not refused. */
     val downloadMobileQuality: AudioQuality = AudioQuality.NORMAL,
     /** How many songs may fetch at once: a playlist's worth of workers, throttled here. */

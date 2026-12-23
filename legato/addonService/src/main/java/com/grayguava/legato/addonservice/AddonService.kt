@@ -99,9 +99,13 @@ public object AddonService {
         return (cat.probe(config) as? AddonProbeResult.Healthy)?.manifest?.allowDownloads ?: true
     }
 
-    /** The quality tier to ask addons for, from the network's kbps ceiling in use. */
+    /**
+     * The quality tier to ask addons for, from the network's kbps ceiling in
+     * use. Only the explicit Lossless rung (no ceiling) asks lossless;
+     * Best (256) asks high, mirroring BitChord's per-rung source permits.
+     */
     public fun tierFor(maxKbps: Int): AddonQualityTier = when {
-        maxKbps >= 256 -> AddonQualityTier.LOSSLESS
+        maxKbps >= 100_000 -> AddonQualityTier.LOSSLESS
         maxKbps >= 128 -> AddonQualityTier.HIGH
         else -> AddonQualityTier.LOW
     }

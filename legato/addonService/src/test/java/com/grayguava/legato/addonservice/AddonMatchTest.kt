@@ -53,7 +53,8 @@ class AddonMatchTest {
     }
 
     @Test fun tiersFollowTheKbpsCeiling() {
-        assertEquals(AddonQualityTier.LOSSLESS, AddonService.tierFor(256))
+        assertEquals(AddonQualityTier.LOSSLESS, AddonService.tierFor(Int.MAX_VALUE))
+        assertEquals(AddonQualityTier.HIGH, AddonService.tierFor(256))
         assertEquals(AddonQualityTier.HIGH, AddonService.tierFor(128))
         assertEquals(AddonQualityTier.LOW, AddonService.tierFor(64))
     }
