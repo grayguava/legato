@@ -138,7 +138,7 @@ public fun NavRail(
                         }
                         .clip(LENS_SHAPE)
                         .background(Brush.verticalGradient(listOf(ink.lensTop, ink.lensBottom)))
-                        .border(1.dp, Brush.verticalGradient(listOf(ink.rimTop, ink.rimBottom)), LENS_SHAPE),
+                        .border(0.8.dp, Brush.verticalGradient(listOf(ink.rimTop, ink.rimBottom)), LENS_SHAPE),
                 )
                 Column(Modifier.fillMaxWidth()) {
                     tabs.forEachIndexed { i, tab ->

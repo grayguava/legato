@@ -153,7 +153,7 @@ public object LiquidGlass {
     public const val EDGE_ALPHA: Float = 0.10f
 
     /** Edge width in Material: a slightly thick white border, the classic monochrome outline. */
-    public val MATERIAL_EDGE_WIDTH: Dp = 1.dp
+    public val MATERIAL_EDGE_WIDTH: Dp = 0.8.dp
 
     /** Material white border alpha: white dimmed about a quarter, so it sits on the gray instead of shouting. */
     public const val MATERIAL_BORDER_ALPHA: Float = 0.765f

@@ -528,7 +528,7 @@ internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shap
     // Material's outline is a slightly thick white border (classic monochrome); Liquid keeps the cool hairline.
     val material = glassMode() == GlassMode.MATERIAL
     val outline = if (material) Color.White.copy(alpha = LiquidGlass.MATERIAL_BORDER_ALPHA) else LiquidGlass.DOCK_OUTLINE
-    val stroke = if (material) 2.5f else 1.5f
+    val stroke = if (material) 2f else 1.5f
     return this.drawBehind {
         val half = stroke / 2f
         drawRoundRect(
