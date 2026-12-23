@@ -152,8 +152,8 @@ public object LiquidGlass {
     /** Hairline edge alpha around every glass surface. */
     public const val EDGE_ALPHA: Float = 0.10f
 
-    /** Hairline edge alpha in Material, where the border is what separates a surface from the page. */
-    public const val MATERIAL_EDGE_ALPHA: Float = 0.18f
+    /** Edge width in Material: a slightly thick white border, the classic monochrome outline. */
+    public val MATERIAL_EDGE_WIDTH: Dp = 1.dp
 
     /** Hairline edge width around every glass surface. */
     public val EDGE_WIDTH: Dp = 0.75.dp
@@ -192,7 +192,7 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     val mode = glassMode()
     val haze = LocalHazeState.current
     val backdrop = LocalBackdrop.current
-    val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = if (mode == GlassMode.MATERIAL) LiquidGlass.MATERIAL_EDGE_ALPHA else LiquidGlass.EDGE_ALPHA)
+    val edge = MaterialTheme.colorScheme.onSurface.copy(alpha = LiquidGlass.EDGE_ALPHA)
     val dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f
     val liquid = mode == GlassMode.LIQUID
     val look = Glass.tokensFor(mode)
@@ -250,7 +250,11 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
             inputScale = HazeInputScale.Fixed(hazeScale)
         }
     }
-    return filled.border(LiquidGlass.EDGE_WIDTH, edge, shape)
+    return filled.border(
+        if (mode == GlassMode.MATERIAL) LiquidGlass.MATERIAL_EDGE_WIDTH else LiquidGlass.EDGE_WIDTH,
+        if (mode == GlassMode.MATERIAL) Color.White else edge,
+        shape,
+    )
 }
 
 /**

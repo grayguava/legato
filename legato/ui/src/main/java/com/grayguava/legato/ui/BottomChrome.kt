@@ -524,19 +524,21 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
 /** Krypton's cool hairline outline (1.5px stroke at 58% over obsidian), drawn inset by half its width. */
 @Composable
 internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shape): Modifier {
-    // Material's outline is the scheme's visible neutral gray; Liquid keeps the cool hairline.
-    val outline = if (glassMode() == GlassMode.MATERIAL) MaterialTheme.colorScheme.outline else LiquidGlass.DOCK_OUTLINE
+    // Material's outline is a slightly thick white border (classic monochrome); Liquid keeps the cool hairline.
+    val material = glassMode() == GlassMode.MATERIAL
+    val outline = if (material) Color.White else LiquidGlass.DOCK_OUTLINE
+    val stroke = if (material) 2.5f else 1.5f
     return this.drawBehind {
-        val half = 1.5f / 2f
+        val half = stroke / 2f
         drawRoundRect(
             color = outline,
             topLeft = Offset(half, half),
             size = androidx.compose.ui.geometry.Size(
-                width = (size.width - 1.5f).coerceAtLeast(0f),
-                height = (size.height - 1.5f).coerceAtLeast(0f),
+                width = (size.width - stroke).coerceAtLeast(0f),
+                height = (size.height - stroke).coerceAtLeast(0f),
             ),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius((size.height / 2f - half).coerceAtLeast(0f)),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
         )
     }
 }
@@ -581,7 +583,7 @@ internal fun dockInk(): DockInk {
             else -> scheme.onSurface.copy(alpha = 0.82f)
         }
         val shade = if (overGlass) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.3f), blurRadius = 5f) else null
-        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade, fill = if (material) scheme.surfaceContainer else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
+        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = if (material) 0.7f else 0.45f), a.copy(alpha = if (material) 0.2f else 0.08f), null, shade, fill = if (material) scheme.surfaceContainer else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(
