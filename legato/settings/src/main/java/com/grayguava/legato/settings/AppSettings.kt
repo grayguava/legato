@@ -22,13 +22,28 @@ import kotlinx.serialization.json.JsonElement
  * addon serve a bit-exact copy (verified from the stream itself), falling
  * back to YouTube's best rung when no addon has the recording.
  */
-@Serializable
+@Serializable(with = AudioQualitySerializer::class)
 public enum class AudioQuality(public val label: String, public val summary: String, public val maxKbps: Int) {
     LOW("Low", "About 64 kbps", 64),
     NORMAL("Normal", "About 128 kbps", 128),
-    HIGH("High", "Opus up to 160 kbps", 160),
-    MAX("Best", "The best YouTube gives you, AAC 256 with Premium", 256),
+    HIGH("High", "The best YouTube gives you, AAC 256 with Premium", 256),
     LOSSLESS("Lossless", "Bit-exact from an addon when it has it, best YouTube if not", Int.MAX_VALUE),
+}
+
+/**
+ * Reads a saved rung that a later version dropped ("MAX", the old 256 kbps
+ * rung High now carries) as High, so an older save upgrades in place instead
+ * of resetting the rest.
+ */
+public object AudioQualitySerializer : kotlinx.serialization.KSerializer<AudioQuality> {
+    override val descriptor: kotlinx.serialization.descriptors.SerialDescriptor =
+            kotlinx.serialization.descriptors.PrimitiveSerialDescriptor(
+        "AudioQuality", kotlinx.serialization.descriptors.PrimitiveKind.STRING,
+    )
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): AudioQuality =
+        runCatching { AudioQuality.valueOf(decoder.decodeString()) }.getOrDefault(AudioQuality.HIGH)
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: AudioQuality): Unit =
+        encoder.encodeString(value.name)
 }
 
 /** How many song fetches may run at once: the download gate's width. */
@@ -208,11 +223,11 @@ public data class PlaybackSettings(
     /** The sleep timer fades the music out over its last minutes instead of stopping it dead. */
     val sleepWindDown: Boolean = true,
     val wifiQuality: AudioQuality = AudioQuality.LOSSLESS,
-    val mobileQuality: AudioQuality = AudioQuality.MAX,
+    val mobileQuality: AudioQuality = AudioQuality.LOSSLESS,
     /** Quality ceiling for a download started on Wi-Fi. */
     val downloadWifiQuality: AudioQuality = AudioQuality.LOSSLESS,
     /** Quality ceiling for a download started on mobile data: smaller, not refused. */
-    val downloadMobileQuality: AudioQuality = AudioQuality.NORMAL,
+    val downloadMobileQuality: AudioQuality = AudioQuality.LOSSLESS,
     /** How many songs may fetch at once: a playlist's worth of workers, throttled here. */
     val parallelDownloads: ParallelDownloads = ParallelDownloads.TWO,
     /**
