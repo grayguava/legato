@@ -18,6 +18,8 @@
 - The Add-ons page lists addons in the order they are tried: drag a row by its handle to reorder, switch one off, or pick its declared quality right on the row. Tapping a row shows its URL, version and a colour-coded status (Not tested, Reachable, or the error), with a Test connection row above Cancel and Remove addon.
 - Adding an addon is probe-first: Paste a URL in the Add addon popup and Save only keeps it when the server answers healthy, with short errors like "Error: HTTP 401" instead of walls of URL.
 - Addon hosts join Network's service check, so a dead addon shows up next to every other service the app talks to.
+- Quality is now Low, Normal, High and Lossless: Lossless is the default everywhere and is the only rung that asks addons for a bit-exact stream, falling back to the best YouTube audio when none verifies.
+- Glass style is now Material or Liquid Glass: Material surfaces are fully static with no blur anywhere, and all frost and lens effects live in Liquid Glass.
 
 ### Docs
 
@@ -30,6 +32,7 @@
 - Release assets are now just `arm64-v8a.apk` and `universal.apk` under constant bare names; the armeabi-v7a and x86_64 builds are dropped, and the updater's legacy versioned-name matching stays until bare names have shipped a few releases.
 - Addon handling lives in its own `:addonService` module — catalogue lifecycle, candidate matching and stream verification behind one facade — so a future first-party addon and its hardware-proof lockdown land there without touching playback or sourcing.
 - `FloatingDialog` gained a `stackedButton` slot: a full-width flat action row between the text and the side-by-side buttons, at exactly the same height as the buttons below it.
+- The repository carries a `FUNDING.yml` for GitHub Sponsors.
 
 **Commit**:
 ```
