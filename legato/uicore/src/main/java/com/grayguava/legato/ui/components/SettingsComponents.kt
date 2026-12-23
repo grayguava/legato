@@ -212,8 +212,9 @@ public fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boo
  * shares while every label fits its share, each label's natural width plus an
  * equal share of the leftover while they fit together, and past that their
  * natural widths in a sideways scroll (faded at the edge that has more beyond
- * it), with the selection scrolled into view. Labels never truncate in the
- * first two modes.
+ * it), with the selection scrolled into view. Air around labels (18dp, down
+ * to 8dp in a narrow popup) is spent before scrolling starts, so labels
+ * themselves fit instead of the last segment being cut off.
  */
 @Composable
 public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
@@ -234,11 +235,20 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
             .padding(3.dp),
     ) {
         val index = options.indexOf(selected).coerceAtLeast(0)
-        val labelPad = with(density) { 18.dp.toPx() }
         val room = constraints.maxWidth.toFloat()
-        val natural = remember(texts, style, measurer, density) {
-            texts.map { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width + labelPad * 2f }
+        val labelWidths = remember(texts, style, measurer, density) {
+            texts.map { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width.toFloat() }
         }
+        // Air around labels is spent before scrolling starts: 18dp while there
+        // is room, squeezed toward 8dp in a narrow popup, so labels themselves
+        // fit instead of the last segment being cut off.
+        val maxPad = with(density) { 18.dp.toPx() }
+        val labelsTotal = labelWidths.sum()
+        val labelPad = when {
+            labelsTotal + maxPad * 2f * options.size <= room -> maxPad
+            else -> ((room - labelsTotal) / (2f * options.size)).coerceIn(with(density) { 8.dp.toPx() }, maxPad)
+        }
+        val natural = labelWidths.map { it + labelPad * 2f }
         val needed = natural.sum()
         val scrolls = needed > room
         val widths = when {
