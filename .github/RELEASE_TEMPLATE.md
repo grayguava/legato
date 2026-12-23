@@ -23,7 +23,10 @@
 - Material's floating chrome — the dock, side rail, search orb, menus and mini player — now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
 - The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
 - The settings gear on Home and Library is larger than before.
-- New playlist import now also takes public Spotify and Apple Music playlist links: pick the source in the dialog, tracks are matched on YouTube Music, and the source playlist's cover is downloaded and kept with the copy until the playlist is deleted. Long Apple Music playlists may only include their first songs, which the import summary says when it happens.
+- New playlist import now also takes public Spotify and Apple Music playlist links: pick the source in the dialog, tracks are matched on YouTube Music, and the source playlist's cover is downloaded and kept with the copy until the playlist is deleted. Long Apple Music playlists may only include their first songs, which the import summary says when it happens. Repeating an import reuses already-matched songs instead of searching them again.
+- Segmented choices now scale to the room they are given instead of truncating their labels in narrow popups.
+- Page and player colours now seed from the artwork's majority hue — deterministically, and lightened a touch — so the same cover no longer flips its tint between visits.
+- The Add-ons rows and the IPv4-only row now use the app-connected icon.
 
 ### Docs
 
