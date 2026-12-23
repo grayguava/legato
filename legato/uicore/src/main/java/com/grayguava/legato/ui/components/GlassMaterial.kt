@@ -231,7 +231,9 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
     }
     val base = this.clip(shape)
     val filled = if (haze == null || mode == GlassMode.MATERIAL) {
-        base.background(solid ?: if (tint.alpha < 1f) tint else colour.copy(alpha = 0.96f))
+        val fill = solid ?: if (tint.alpha < 1f) tint else colour.copy(alpha = 0.96f)
+        // Material is fully static colour: its fills are opaque, never see-through.
+        base.background(if (mode == GlassMode.MATERIAL) fill.copy(alpha = 1f) else fill)
     } else {
         base.hazeEffect(
             state = haze,
