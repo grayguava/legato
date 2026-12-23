@@ -89,7 +89,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grayguava.legato.ui.components.LocalBackdrop
 import com.grayguava.legato.ui.components.LiquidGlass
+import com.grayguava.legato.settings.GlassMode
 import com.grayguava.legato.ui.components.glass
+import com.grayguava.legato.ui.components.glassMode
 import com.grayguava.legato.ui.components.liquidGlassOn
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -361,7 +363,7 @@ private fun DockPill(c: ChromeContent, full: Dp, folded: Boolean, fold: () -> Fl
     Box(
         modifier
             .dockShadow(pill)
-            .glass(pill, tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA), solid = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
+            .glass(pill, tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA), solid = ink.fill)
             .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)))
             .drawChromeOutline(pill)
             .clip(pill),
@@ -505,7 +507,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
             .aspectRatio(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .dockShadow(CircleShape)
-            .glass(CircleShape, tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA), solid = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
+            .glass(CircleShape, tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA), solid = ink.fill)
             .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)))
             .drawChromeOutline(CircleShape)
             .padding(DOCK_INSET)
@@ -521,11 +523,13 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
 
 /** Krypton's cool hairline outline (1.5px stroke at 58% over obsidian), drawn inset by half its width. */
 @Composable
-internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    this.drawBehind {
+internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    // Material's outline is the scheme's visible neutral gray; Liquid keeps the cool hairline.
+    val outline = if (glassMode() == GlassMode.MATERIAL) MaterialTheme.colorScheme.outline else LiquidGlass.DOCK_OUTLINE
+    return this.drawBehind {
         val half = 1.5f / 2f
         drawRoundRect(
-            color = LiquidGlass.DOCK_OUTLINE,
+            color = outline,
             topLeft = Offset(half, half),
             size = androidx.compose.ui.geometry.Size(
                 width = (size.width - 1.5f).coerceAtLeast(0f),
@@ -535,6 +539,7 @@ internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shap
             style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f),
         )
     }
+}
 
 /** A hairline of light along the top edge, fading down, so the glass reads as lit from above. */
 @Composable
@@ -547,12 +552,13 @@ internal fun Modifier.dockHighlight(shape: androidx.compose.ui.graphics.Shape): 
  * What the dock draws in. Over Liquid Glass, as BitChord does it: white
  * icons and names on glass darkened a little, so they read over any colour
  * coming through, and the open tab on a dark see-through pill. Otherwise the
- * open tab is in the accent, on a soft lens of it.
+ * open tab is in the accent, on a soft lens of it. Material draws in
+ * monochrome instead: container-gray fill, near-white ink, no accent.
  */
 internal class DockInk(
     val on: Color, val off: Color, val search: Color,
     val lensTop: Color, val lensBottom: Color, val rimTop: Color, val rimBottom: Color,
-    val film: Color?, val shade: androidx.compose.ui.graphics.Shadow?,
+    val film: Color?, val shade: androidx.compose.ui.graphics.Shadow?, val fill: Color,
 )
 
 @Composable
@@ -560,7 +566,9 @@ internal fun dockInk(): DockInk {
     val scheme = MaterialTheme.colorScheme
     val liquid = LocalBackdrop.current != null && liquidGlassOn()
     if (!liquid) {
-        val a = scheme.primary
+        // Material dock is monochrome: near-white selected ink on the container gray, no accent.
+        val material = glassMode() == GlassMode.MATERIAL
+        val a = if (material) scheme.onSurface else scheme.primary
         // Over a glass dock with content showing through, the muted inactive tint
         // washes out and the icons vanish. Lift it toward white on a dark app, or
         // a strong ink on a light one, and give every glyph a faint shadow so it
@@ -573,7 +581,7 @@ internal fun dockInk(): DockInk {
             else -> scheme.onSurface.copy(alpha = 0.82f)
         }
         val shade = if (overGlass) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.3f), blurRadius = 5f) else null
-        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade)
+        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade, fill = if (material) scheme.surfaceContainerHigh else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(
@@ -581,6 +589,7 @@ internal fun dockInk(): DockInk {
         lensTop = Color.Black.copy(alpha = 0.36f), lensBottom = Color.Black.copy(alpha = 0.28f),
         rimTop = Color.White.copy(alpha = 0.24f), rimBottom = Color.White.copy(alpha = 0.04f),
         film = Color.Black.copy(alpha = if (dark) 0.14f else 0.28f),
+        fill = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
         shade = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 6f),
     )
 }
