@@ -77,7 +77,8 @@ private suspend fun extractSeed(context: Context, data: Any): Int? {
  * together instead of splitting across neighbours the way a gradient does
  * in a plain per-channel histogram. The fullest bucket wins outright —
  * ties go to the lowest bucket, so the same image always answers the same
- * colour — and the answer is that bucket's mean colour, opaque. Pixels
+ * colour — and the answer is that bucket's mean colour, lightened a tenth
+ * toward white, opaque. Pixels
  * under half alpha are ignored; null when nothing usable remains.
  */
 public fun dominantColorArgb(pixels: IntArray): Int? {
@@ -112,8 +113,14 @@ public fun dominantColorArgb(pixels: IntArray): Int? {
         }
     }
     if (best < 0) return null
-    val r = sums[best * 3] / bestCount
-    val g = sums[best * 3 + 1] / bestCount
-    val b = sums[best * 3 + 2] / bestCount
+    // The winning mean, lightened a tenth toward white: the derived tones
+    // built on it sit heavy otherwise.
+    fun lightened(channelSum: Int): Int {
+        val mean = channelSum / bestCount
+        return mean + (255 - mean) * 10 / 100
+    }
+    val r = lightened(sums[best * 3])
+    val g = lightened(sums[best * 3 + 1])
+    val b = lightened(sums[best * 3 + 2])
     return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 }

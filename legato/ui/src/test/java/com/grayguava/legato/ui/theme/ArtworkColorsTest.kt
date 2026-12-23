@@ -32,13 +32,15 @@ class ArtworkColorsTest {
             argb(0, 0, 255), argb(0, 0, 255),
         )
         val first = dominantColorArgb(pixels)
-        assertEquals(argb(0, 0, 255), first)
+        // Blue mean (0,0,255) lightened a tenth toward white: (25,25,255).
+        assertEquals(argb(25, 25, 255), first)
         assertEquals(first, dominantColorArgb(pixels))
     }
 
     @Test fun transparentPixelsAreIgnored() {
         val pixels = intArrayOf(argb(255, 0, 0, a = 0), argb(10, 20, 30))
-        assertEquals(argb(10, 20, 30), dominantColorArgb(pixels))
+        // (10,20,30) lightened a tenth toward white.
+        assertEquals(argb(34, 43, 52), dominantColorArgb(pixels))
         assertNull(dominantColorArgb(intArrayOf(argb(1, 2, 3, a = 0))))
         assertNull(dominantColorArgb(IntArray(0)))
     }
