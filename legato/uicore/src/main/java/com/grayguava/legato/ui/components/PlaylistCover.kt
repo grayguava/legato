@@ -25,12 +25,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import java.io.File
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.artworkAt
 
 /**
  * A cover for a playlist made in the app, made from its songs' covers: four
  * or more make a 2×2 collage, two or three split the square, one fills it.
+ * A downloaded [coverFile] (an imported playlist's kept cover) wins over
+ * the collage.
  * With no song covers yet, a cover is drawn from the playlist's name: a
  * gradient in colours picked from it, soft lights, and a sound wave whose
  * shape the name also sets, so the same playlist always looks the same and
@@ -44,6 +48,8 @@ public fun PlaylistCover(
     shape: Shape = RoundedCornerShape(5.5125.dp),
     /** Large covers draw the name across the foot; a card that repeats it below turns this off. */
     nameOnCover: Boolean = true,
+    /** A cover downloaded to the phone (imports keep theirs); shown when the file is there. */
+    coverFile: File? = null,
 ) {
     val distinct = remember(covers) { covers.filterNotNull().distinct().take(4) }
     val (from, to) = remember(name) { gradientFor(name) }
@@ -52,8 +58,14 @@ public fun PlaylistCover(
         val large = maxWidth >= 120.dp
         val half = maxWidth / 2
         val full = maxWidth
-        when (distinct.size) {
-            0 -> Canvas(Modifier.matchParentSize()) {
+        when {
+            coverFile != null && coverFile.isFile -> AsyncImage(
+                model = coverFile,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            distinct.size == 0 -> Canvas(Modifier.matchParentSize()) {
                 drawRect(Brush.linearGradient(listOf(from, to), start = Offset.Zero, end = Offset(size.width, size.height)))
                 // Two soft lights so it isn't flat.
                 drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0f)), Offset(size.width * 0.2f, size.height * 0.15f), size.minDimension * 0.7f), size.minDimension * 0.7f, Offset(size.width * 0.2f, size.height * 0.15f))
@@ -74,12 +86,12 @@ public fun PlaylistCover(
                     )
                 }
             }
-            1 -> Artwork(distinct[0].artworkAt(CARD_ART_PX), Modifier.matchParentSize(), RectangleShape)
-            2 -> Row {
+            distinct.size == 1 -> Artwork(distinct[0].artworkAt(CARD_ART_PX), Modifier.matchParentSize(), RectangleShape)
+            distinct.size == 2 -> Row {
                 Artwork(distinct[0].artworkAt(CARD_ART_PX), Modifier.size(half, full), RectangleShape)
                 Artwork(distinct[1].artworkAt(CARD_ART_PX), Modifier.size(half, full), RectangleShape)
             }
-            3 -> Row {
+            distinct.size == 3 -> Row {
                 Artwork(distinct[0].artworkAt(CARD_ART_PX), Modifier.size(half, full), RectangleShape)
                 Column {
                     Artwork(distinct[1].artworkAt(CARD_ART_PX), Modifier.size(half), RectangleShape)
@@ -94,7 +106,7 @@ public fun PlaylistCover(
         }
         if (large && nameOnCover) {
             // A shade at the foot for the name to sit on.
-            if (distinct.isNotEmpty()) {
+            if (distinct.isNotEmpty() || (coverFile != null && coverFile.isFile)) {
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
             }
             Text(

@@ -71,6 +71,11 @@ public data class LocalPlaylist(
     val privacy: PlaylistPrivacy? = null,
     /** The account (its email) the copy on YouTube Music was made in; null when not known. */
     val account: String? = null,
+    /**
+     * File name under `playlist-covers/` of this playlist's downloaded cover
+     * (kept for imports, whose source links rotate); null collages the songs.
+     */
+    val coverFile: String? = null,
 ) {
     /** Kept in step with YouTube Music, or waiting for its copy to be made there. */
     val synced: Boolean get() = remoteId != null || privacy != null
@@ -194,9 +199,12 @@ public object LibraryStore {
 
     private var saved: com.grayguava.legato.base.SavedFile? = null
 
+    private var coverDir: File? = null
+
     @OptIn(FlowPreview::class)
     public fun init(context: Context) {
         val f = com.grayguava.legato.base.SavedFile(File(context.filesDir, "library.json"), "LibraryStore").also { saved = it }
+        coverDir = File(context.filesDir, "playlist-covers").apply { mkdirs() }
         // A library that won't read is kept aside, never saved over with an empty one.
         publish(f.read(LibraryDocument()) { json.decodeFromString(LibraryDocument.serializer(), it) })
         scope.launch {
@@ -525,6 +533,26 @@ public object LibraryStore {
         PlaylistSync.enqueue(PlaylistEdit(PlaylistEdit.Kind.CREATE, id))
     }
 
+    /** The downloaded cover file for [id]'s playlist, when one is kept on the phone. */
+    public fun playlistCoverFile(id: String): File? =
+        playlist(id)?.coverFile?.let { name -> coverDir?.let { File(it, name) } }?.takeIf { it.isFile }
+
+    /**
+     * Saves [bytes] as [id]'s downloaded cover and points the playlist at it.
+     * Blocking file work; call off the main thread. The file lives until the
+     * playlist is deleted.
+     */
+    @Synchronized
+    public fun savePlaylistCover(id: String, bytes: ByteArray): Boolean {
+        val dir = coverDir ?: return false
+        val name = "$id.jpg"
+        return runCatching {
+            File(dir, name).writeBytes(bytes)
+            editPlaylist(id) { it.copy(coverFile = name) }
+            true
+        }.getOrDefault(false)
+    }
+
     /** Adds [songs] in order, skipping any already there; one write for the lot. */
     @Synchronized
     public fun addAllToPlaylist(id: String, songs: List<Song>) {
@@ -631,6 +659,7 @@ public object LibraryStore {
     public fun deletePlaylist(id: String, alsoOnAccount: Boolean = false) {
         val p = playlist(id)
         update { d -> d.copy(playlists = d.playlists.filterNot { it.id == id }) }
+        p?.coverFile?.let { name -> coverDir?.let { File(it, name) }?.delete() }
         if (p != null && p.synced && (alsoOnAccount || p.remoteId == null)) {
             PlaylistSync.enqueue(PlaylistEdit(PlaylistEdit.Kind.DELETE, id, p.remoteId))
         }

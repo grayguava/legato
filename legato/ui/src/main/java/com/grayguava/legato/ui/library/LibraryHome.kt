@@ -486,6 +486,7 @@ private fun PlaylistCard(row: LibraryPlaylistRow, modifier: Modifier = Modifier)
                 com.grayguava.legato.ui.components.PlaylistCover(
                     row.title, row.local.songs.map { it.thumbnailUrl },
                     Modifier.fillMaxSize(), CARD_SHAPE, nameOnCover = false,
+                    coverFile = LibraryStore.playlistCoverFile(row.local.id),
                 )
             } else {
                 Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), CARD_SHAPE)
@@ -508,6 +509,7 @@ private fun PlaylistListRow(row: LibraryPlaylistRow) {
                 com.grayguava.legato.ui.components.PlaylistCover(
                     row.title, row.local.songs.map { it.thumbnailUrl },
                     Modifier.fillMaxSize(), CARD_SHAPE, nameOnCover = false,
+                    coverFile = LibraryStore.playlistCoverFile(row.local.id),
                 )
             } else {
                 Artwork(row.url.artworkAt(CARD_ART_PX), Modifier.fillMaxSize(), CARD_SHAPE)
@@ -927,7 +929,7 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
                     com.grayguava.legato.ui.browse.PlaylistHeading(playlist.name,
                         if (playlist.synced) "YouTube Music" else "On this phone",
                         null, songs, band = band, tint = tint, cover = {
-                            com.grayguava.legato.ui.components.PlaylistCover(playlist.name, songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false)
+                            com.grayguava.legato.ui.components.PlaylistCover(playlist.name, songs.map { it.thumbnailUrl }, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, nameOnCover = false, coverFile = LibraryStore.playlistCoverFile(playlist.id))
                         })
                     val downloadEntries by com.grayguava.legato.download.Downloads.entries.collectAsState()
                     val downloadSongs = songs
