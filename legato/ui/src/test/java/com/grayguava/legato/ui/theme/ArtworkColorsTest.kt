@@ -2,6 +2,7 @@ package com.grayguava.legato.ui.theme
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArtworkColorsTest {
@@ -9,16 +10,20 @@ class ArtworkColorsTest {
     private fun argb(r: Int, g: Int, b: Int, a: Int = 255): Int =
         (a shl 24) or (r shl 16) or (g shl 8) or b
 
-    @Test fun majorityBucketWinsWithItsMeanColour() {
-        // 60% near-red shades in one 4-bit bucket, 40% teal: red wins, averaged.
+    @Test fun majorityFamilyWinsOverASingleShade() {
+        // 60% red gradient shades spread over many 4-bit buckets, 40% flat
+        // teal: the red family is the majority and must win as a family.
         val pixels = IntArray(100) { i ->
             when {
-                i < 30 -> argb(200, 40, 40)
-                i < 60 -> argb(207, 47, 47)
+                i < 60 -> argb(180 + i, 30 + i / 2, 30 + i / 3)
                 else -> argb(30, 160, 160)
             }
         }
-        assertEquals(argb(203, 43, 43), dominantColorArgb(pixels))
+        val winner = dominantColorArgb(pixels)!!
+        val r = (winner shr 16) and 0xFF
+        val g = (winner shr 8) and 0xFF
+        val b = winner and 0xFF
+        assertTrue("expected a red-family winner, got r=$r g=$g b=$b", r > 150 && r > g + 60 && r > b + 60)
     }
 
     @Test fun tiesAreDeterministicLowestBucketWins() {

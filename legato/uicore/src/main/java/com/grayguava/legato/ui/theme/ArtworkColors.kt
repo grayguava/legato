@@ -71,21 +71,33 @@ private suspend fun extractSeed(context: Context, data: Any): Int? {
 }
 
 /**
- * The majority colour of [pixels] (ARGB ints): pixels are bucketed by the
- * top four bits per channel, the fullest bucket wins outright — ties go to
- * the lowest bucket, so the same image always answers the same colour —
- * and the answer is that bucket's mean colour, opaque. Pixels under half
- * alpha are ignored; null when nothing usable remains.
+ * The majority colour of [pixels] (ARGB ints): each pixel votes in a bucket
+ * by its colour direction (channels scaled so the strongest is 3) and a
+ * four-step brightness tier, so every shade of one hue family votes
+ * together instead of splitting across neighbours the way a gradient does
+ * in a plain per-channel histogram. The fullest bucket wins outright —
+ * ties go to the lowest bucket, so the same image always answers the same
+ * colour — and the answer is that bucket's mean colour, opaque. Pixels
+ * under half alpha are ignored; null when nothing usable remains.
  */
 public fun dominantColorArgb(pixels: IntArray): Int? {
-    val counts = IntArray(4096)
-    val sums = IntArray(4096 * 3)
+    val counts = IntArray(256)
+    val sums = IntArray(256 * 3)
     for (p in pixels) {
         if ((p ushr 24) < 128) continue
         val r = (p shr 16) and 0xFF
         val g = (p shr 8) and 0xFF
         val b = p and 0xFF
-        val bucket = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+        val m = maxOf(r, g, b)
+        val bucket = if (m == 0) {
+            0
+        } else {
+            val nr = r * 3 / m
+            val ng = g * 3 / m
+            val nb = b * 3 / m
+            val tier = m shr 6
+            ((nr * 4 + ng) * 4 + nb) * 4 + tier
+        }
         counts[bucket]++
         sums[bucket * 3] += r
         sums[bucket * 3 + 1] += g
