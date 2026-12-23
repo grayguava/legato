@@ -78,6 +78,7 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.grayguava.sourcegato.api.browse.BrowseType
+import com.grayguava.legato.settings.GlassMode
 import com.grayguava.legato.base.model.Song
 import com.grayguava.legato.base.model.isLikedMusic
 import com.grayguava.legato.download.DownloadState
@@ -212,15 +213,18 @@ public fun MenuPanelHost(
  * The dock's glass in the menu's shape: the same obsidian frost, top sheen
  * and cool hairline the bottom dock draws with ([LiquidGlass.DOCK_BASE] and
  * friends), so menus and dock read as one material in every Appearance
- * mode. Static falls back to the dock's obsidian fill.
+ * mode. Material menus fill with the palette's panel gray, one step above
+ * the dock, so the menu reads over whatever it floats on.
  */
 @Composable
-public fun Modifier.menuPanel(): Modifier =
-    glass(
+public fun Modifier.menuPanel(): Modifier {
+    val material = glassMode() == GlassMode.MATERIAL
+    return glass(
         MenuShape,
         tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA),
-        solid = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
+        solid = if (material) materialPalette().panelFill else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
     ).clip(MenuShape)
+}
 
 /** A hairline between groups, inset from the panel's edges with air either side. */@Composable
 public fun MenuSeparatorLine() {

@@ -111,7 +111,7 @@ public fun NavRail(
                     .width(RAIL_WIDTH)
                     .height(slot * tabs.size + DOCK_INSET * 2)
                     .dockShadow(DOCK_SHAPE)
-                    .glass(DOCK_SHAPE, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = com.grayguava.legato.ui.components.iosPanelFill)
+                    .glass(DOCK_SHAPE, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = ink.fill)
                     .dockHighlight(DOCK_SHAPE)
                     .padding(DOCK_INSET),
             ) {
@@ -202,7 +202,7 @@ internal fun NowPlayingStrip(
             Modifier
                 .width(STRIP_WIDTH)
                 .dockShadow(shape)
-                .glass(shape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = com.grayguava.legato.ui.components.iosPanelFill)
+                .glass(shape, tint = ink.film ?: MaterialTheme.colorScheme.surfaceContainerHigh, solid = ink.fill)
                 .dockHighlight(shape)
                 .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

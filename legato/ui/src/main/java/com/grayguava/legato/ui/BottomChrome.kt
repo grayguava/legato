@@ -92,6 +92,7 @@ import com.grayguava.legato.ui.components.LiquidGlass
 import com.grayguava.legato.settings.GlassMode
 import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.glassMode
+import com.grayguava.legato.ui.components.materialPalette
 import com.grayguava.legato.ui.components.liquidGlassOn
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -525,7 +526,7 @@ internal fun SearchOrb(selected: Boolean, modifier: Modifier = Modifier, onClick
 @Composable
 internal fun Modifier.drawChromeOutline(shape: androidx.compose.ui.graphics.Shape): Modifier {
     // Material's outline is the scheme's visible neutral gray; Liquid keeps the cool hairline.
-    val outline = if (glassMode() == GlassMode.MATERIAL) MaterialTheme.colorScheme.outline else LiquidGlass.DOCK_OUTLINE
+    val outline = if (glassMode() == GlassMode.MATERIAL) materialPalette().outline else LiquidGlass.DOCK_OUTLINE
     return this.drawBehind {
         val half = 1.5f / 2f
         drawRoundRect(
@@ -568,7 +569,8 @@ internal fun dockInk(): DockInk {
     if (!liquid) {
         // Material dock is monochrome: near-white selected ink on the container gray, no accent.
         val material = glassMode() == GlassMode.MATERIAL
-        val a = if (material) scheme.onSurface else scheme.primary
+        val palette = materialPalette()
+        val a = if (material) palette.selectedInk else scheme.primary
         // Over a glass dock with content showing through, the muted inactive tint
         // washes out and the icons vanish. Lift it toward white on a dark app, or
         // a strong ink on a light one, and give every glyph a faint shadow so it
@@ -581,7 +583,7 @@ internal fun dockInk(): DockInk {
             else -> scheme.onSurface.copy(alpha = 0.82f)
         }
         val shade = if (overGlass) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.3f), blurRadius = 5f) else null
-        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade, fill = if (material) scheme.surfaceContainerHigh else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
+        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade, fill = if (material) palette.dockFill else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(
