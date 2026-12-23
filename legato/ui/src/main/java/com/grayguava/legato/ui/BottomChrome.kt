@@ -581,7 +581,7 @@ internal fun dockInk(): DockInk {
             else -> scheme.onSurface.copy(alpha = 0.82f)
         }
         val shade = if (overGlass) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.3f), blurRadius = 5f) else null
-        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade, fill = if (material) scheme.surfaceContainerHigh else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
+        return DockInk(a, off, scheme.onSurface, a.copy(alpha = 0.24f), a.copy(alpha = 0.14f), a.copy(alpha = 0.45f), a.copy(alpha = 0.08f), null, shade, fill = if (material) scheme.surfaceContainer else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA))
     }
     val dark = scheme.surface.luminance() <= 0.5f
     return DockInk(

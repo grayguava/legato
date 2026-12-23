@@ -726,7 +726,7 @@ public fun MiniPlayer(
                 .then(
                     if (replica) Modifier.clip(CircleShape).background(replicaFace)
                     else with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = true).miniUnderCard() }
-                        .glass(CircleShape, solid = iosPanelFill)
+                        .glass(CircleShape, solid = MaterialTheme.colorScheme.surfaceContainer)
                         .pullToOpen(round = true, onOpen = onClick)
                         .clickable(onClick = onClick),
                 )
@@ -752,7 +752,7 @@ public fun MiniPlayer(
         modifier = modifier
             .then(with(com.grayguava.legato.ui.components.PlayerMorph) { Modifier.miniBarLanding(round = false).miniUnderCard() })
             .graphicsLayer { translationX = offsetX.value }
-            .glass(shape, solid = iosPanelFill)
+            .glass(shape, solid = MaterialTheme.colorScheme.surfaceContainer)
             .pullToOpen(round = false, onOpen = onClick)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
