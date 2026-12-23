@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.grayguava.legato.source.local.LocalMusic
+import com.grayguava.legato.source.sourcegatoHttp
 import com.grayguava.legato.ui.components.pinnedToTop
 import com.grayguava.legato.ui.components.menuClickable
 import androidx.compose.foundation.background
@@ -103,6 +104,8 @@ import com.grayguava.legato.library.history.History
 import com.grayguava.legato.library.LibraryStore
 import com.grayguava.legato.library.PlaylistLinks
 import com.grayguava.legato.library.PlaylistSync
+import com.grayguava.legato.library.ImportSource
+import com.grayguava.legato.library.PlaylistImport
 import com.grayguava.legato.base.model.CARD_ART_PX
 import com.grayguava.legato.base.model.LIKED_MUSIC_ID
 import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
@@ -611,6 +614,50 @@ internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, o
     )
 }
 
+/**
+ * Makes the local copy of an imported playlist: a deduped title, the songs
+ * in order, and the source cover downloaded and kept with it (best effort —
+ * a failed cover download still imports, collaging the songs instead).
+ * Returns the new playlist's id. Call off the main thread.
+ */
+private suspend fun createImportedPlaylist(
+    sourceTitleRaw: String,
+    songs: List<com.grayguava.legato.base.model.Song>,
+    coverUrl: String?,
+    unmatchedCount: Int,
+    totalTracks: Int?,
+    readTracks: Int,
+    context: android.content.Context,
+): String {
+    val sourceTitle = sourceTitleRaw.trim().ifEmpty { "Imported playlist" }
+    val existing = LibraryStore.playlists.value.map { it.name }
+    var title = sourceTitle
+    var n = 2
+    while (existing.any { it.equals(title, ignoreCase = true) }) {
+        title = "$sourceTitle ($n)"
+        n++
+    }
+    val localId = LibraryStore.createPlaylist(title)
+    LibraryStore.addAllToPlaylist(localId, songs)
+    if (coverUrl != null) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val bytes = sourcegatoHttp.bytes(coverUrl, limit = 2_097_152L)
+                LibraryStore.savePlaylistCover(localId, bytes)
+            }
+        }
+    }
+    val notes = buildList {
+        if (unmatchedCount > 0) add("$unmatchedCount unmatched")
+        if (totalTracks != null && totalTracks > readTracks) add("first $readTracks of $totalTracks songs")
+    }
+    com.grayguava.legato.base.Pills.done(
+        "Imported \"$title\" · ${songs.size} songs" + if (notes.isEmpty()) "" else " · ${notes.joinToString(", ")}",
+        context,
+    )
+    return localId
+}
+
 /** A playlist id taken from a YouTube Music link, or null when the text holds none. */
 internal fun playlistIdFromLink(raw: String): String? {
     val text = raw.trim()
@@ -621,11 +668,20 @@ internal fun playlistIdFromLink(raw: String): String? {
     return id?.let { if (it.startsWith("VL")) it else "VL$it" }
 }
 
+/** Where an imported playlist is read from: YouTube copies song-for-song; the others match by metadata. */
+private enum class ImportKind(val label: String) {
+    YOUTUBE("YouTube Music"),
+    SPOTIFY("Spotify"),
+    APPLE("Apple Music"),
+}
+
 /**
- * Create a playlist, or import one from YouTube Music by link. Creating asks
- * for a name (and, signed in, whether it also goes on the account); importing
- * fetches the whole source playlist — every page of it — and makes an
- * independent local copy under its title, in its order, then opens that copy.
+ * Create a playlist, or import one from YouTube Music, Spotify or Apple
+ * Music by link. Creating asks for a name (and, signed in, whether it also
+ * goes on the account); importing fetches the whole source playlist and
+ * makes an independent local copy under its title, in its order, then
+ * opens that copy. Spotify/Apple track metadata is matched to YouTube
+ * Music songs, and the source cover is downloaded and kept with the copy.
  */
 @Composable
 internal fun NewPlaylistDialog(
@@ -640,8 +696,15 @@ internal fun NewPlaylistDialog(
     var online by remember { mutableStateOf(true) }
     var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
     var importingNow by remember { mutableStateOf(false) }
-    var fetched by remember { mutableStateOf<Int?>(null) }
-    val importId = remember(link) { playlistIdFromLink(link) }
+    var progress by remember { mutableStateOf<String?>(null) }
+    var source by remember { mutableStateOf(ImportKind.YOUTUBE) }
+    val importId = remember(link, source) {
+        when (source) {
+            ImportKind.YOUTUBE -> playlistIdFromLink(link)
+            ImportKind.SPOTIFY -> PlaylistImport.linkId(ImportSource.SPOTIFY, link)
+            ImportKind.APPLE -> PlaylistImport.linkId(ImportSource.APPLE, link)
+        }
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     FloatingDialog(
@@ -656,12 +719,27 @@ internal fun NewPlaylistDialog(
                     Modifier.padding(bottom = 16.dp),
                 )
                 if (importing) {
-                    com.grayguava.legato.ui.components.AppTextField(link, { if (!importingNow) link = it }, placeholder = "YouTube Music playlist link", autoFocus = true)
+                    com.grayguava.legato.ui.components.PillSegmented(
+                        ImportKind.entries, source,
+                        { it.label },
+                        { if (!importingNow) source = it },
+                        Modifier.padding(bottom = 16.dp),
+                    )
+                    com.grayguava.legato.ui.components.AppTextField(
+                        link, { if (!importingNow) link = it },
+                        placeholder = when (source) {
+                            ImportKind.YOUTUBE -> "YouTube Music playlist link"
+                            ImportKind.SPOTIFY -> "Spotify playlist link"
+                            ImportKind.APPLE -> "Apple Music playlist link"
+                        },
+                        autoFocus = true,
+                    )
                     Text(
                         when {
-                            importingNow && fetched != null -> "Fetching… ${fetched} songs so far"
-                            importingNow -> "Fetching the playlist…"
-                            else -> "Paste a playlist link from YouTube Music. A copy is made on this phone, songs in order; the original stays where it is."
+                            importingNow -> progress ?: "Fetching the playlist…"
+                            source == ImportKind.YOUTUBE -> "Paste a playlist link from YouTube Music. A copy is made on this phone, songs in order; the original stays where it is."
+                            source == ImportKind.SPOTIFY -> "Paste a public Spotify playlist link. Its songs are matched on YouTube Music and a copy is made on this phone, in order."
+                            else -> "Paste a public Apple Music playlist link. Its songs are matched on YouTube Music and a copy is made on this phone, in order; a long playlist may only include its first songs."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -685,31 +763,47 @@ internal fun NewPlaylistDialog(
                     enabled = importId != null && !importingNow,
                     loading = importingNow,
                     onClick = {
-                        val id = importId ?: return@SheetButton
                         importingNow = true
-                        fetched = null
+                        progress = null
                         scope.launch {
                             try {
-                                val collection = withContext(Dispatchers.IO) {
-                                    MusicRepository.collection(id) { page -> fetched = page.songs.size }
-                                }
-                                if (collection.songs.isEmpty()) {
-                                    importingNow = false
-                                    com.grayguava.legato.base.Pills.error("No songs found at that link", context)
-                                } else {
-                                    val sourceTitle = collection.title.trim().ifEmpty { "Imported playlist" }
-                                    val existing = LibraryStore.playlists.value.map { it.name }
-                                    var title = sourceTitle
-                                    var n = 2
-                                    while (existing.any { it.equals(title, ignoreCase = true) }) {
-                                        title = "$sourceTitle ($n)"
-                                        n++
+                                if (source == ImportKind.YOUTUBE) {
+                                    val id = importId ?: return@launch
+                                    val collection = withContext(Dispatchers.IO) {
+                                        MusicRepository.collection(id) { page -> progress = "Fetching… ${page.songs.size} songs so far" }
                                     }
-                                    val localId = LibraryStore.createPlaylist(title)
-                                    LibraryStore.addAllToPlaylist(localId, collection.songs)
-                                    com.grayguava.legato.base.Pills.done("Imported \"$title\" · ${collection.songs.size} songs", context)
-                                    onImported(localId)
+                                    if (collection.songs.isEmpty()) {
+                                        importingNow = false
+                                        com.grayguava.legato.base.Pills.error("No songs found at that link", context)
+                                    } else {
+                                        onImported(createImportedPlaylist(collection.title, collection.songs, null, 0, null, collection.songs.size, context))
+                                    }
+                                } else {
+                                    val kind = if (source == ImportKind.SPOTIFY) ImportSource.SPOTIFY else ImportSource.APPLE
+                                    val imported = withContext(Dispatchers.IO) { PlaylistImport.fetch(kind, link) }
+                                    if (imported == null || imported.tracks.isEmpty()) {
+                                        importingNow = false
+                                        com.grayguava.legato.base.Pills.error("No songs found at that link", context)
+                                    } else {
+                                        progress = "Matching songs on YouTube Music…"
+                                        val (songs, unmatched) = withContext(Dispatchers.IO) {
+                                            PlaylistImport.resolve(imported.tracks) { done, total -> progress = "Matching… $done of $total" }
+                                        }
+                                        if (songs.isEmpty()) {
+                                            importingNow = false
+                                            com.grayguava.legato.base.Pills.error("No songs could be matched on YouTube Music", context)
+                                        } else {
+                                            onImported(
+                                                createImportedPlaylist(
+                                                    imported.title, songs, imported.coverUrl,
+                                                    unmatched.size, imported.totalTracks, imported.tracks.size, context,
+                                                ),
+                                            )
+                                        }
+                                    }
                                 }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 importingNow = false
                                 com.grayguava.legato.base.Pills.error("Couldn't import that playlist", context)
