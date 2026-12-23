@@ -42,7 +42,7 @@ kotlin {
 dependencies {
     api(project(":legato:base"))
     implementation("androidx.core:core-ktx:1.18.0")
-    api("com.github.grayguava.sourcegato:api:0.14.0")
+    api("com.github.grayguava.sourcegato:api:0.14.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
