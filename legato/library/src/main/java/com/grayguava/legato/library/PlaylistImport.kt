@@ -45,44 +45,72 @@ public object PlaylistImport {
         ImportSource.APPLE -> ApplePlaylists(sourcegatoHttp).playlist(input)
     }
 
+    /** A resolved track's answer, remembered across imports in this process (null song = searched, nothing matched). */
+    private class CachedMatch(val song: Song?)
+
+    private val matchCache = java.util.concurrent.ConcurrentHashMap<String, CachedMatch>()
+
+    private fun cacheKey(track: ImportedTrack): String =
+        normalize(track.title) + "|" + normalize(track.artist) + "|" + (track.durationS ?: -1L)
+
     /**
      * The YouTube Music song for each of [tracks], in order, beside the
-     * tracks nothing matched. Each track is searched once (four at a time);
-     * [onProgress] hears each completion as (done, total).
+     * tracks nothing matched. Each distinct track is searched once (four at
+     * a time, ten seconds apiece) and remembered for this process, so a
+     * later import of the same songs does not search them again;
+     * [onProgress] hears each distinct track's completion as (done, total)
+     * counting distinct tracks.
      */
     public suspend fun resolve(
         tracks: List<ImportedTrack>,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Pair<List<Song>, List<ImportedTrack>> = coroutineScope {
+        val distinct = tracks.distinctBy { cacheKey(it) }
         val semaphore = Semaphore(4)
         val completed = AtomicInteger(0)
-        val deferred = tracks.map { track ->
+        val deferred = distinct.map { track ->
             async {
                 semaphore.withPermit {
-                    val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
-                    val candidates = try {
-                        MusicRepository.search(query, SearchFilter.SONGS)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        emptyList()
-                    }.mapNotNull {
-                        when (it) {
-                            is SearchResult.TrackRow -> it.track
-                            is SearchResult.TopTrack -> it.track
-                            is SearchResult.Browse -> null
+                    val key = cacheKey(track)
+                    val cached = matchCache[key]
+                    val song = if (cached != null) {
+                        cached.song
+                    } else {
+                        val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
+                        var searched = false
+                        val candidates = try {
+                            val results = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                                MusicRepository.search(query, SearchFilter.SONGS)
+                            }
+                            searched = results != null
+                            results.orEmpty()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            emptyList()
+                        }.mapNotNull {
+                            when (it) {
+                                is SearchResult.TrackRow -> it.track
+                                is SearchResult.TopTrack -> it.track
+                                is SearchResult.Browse -> null
+                            }
+                        }.map { it.toSong() }
+                        val found = candidates.firstOrNull { !it.isVideo && matches(it, track) }
+                            ?: candidates.firstOrNull { matches(it, track) }
+                            ?: candidates.firstOrNull()
+                        if (searched) {
+                            if (matchCache.size > 4096) matchCache.clear()
+                            matchCache[key] = CachedMatch(found)
                         }
-                    }.map { it.toSong() }
-                    val song = candidates.firstOrNull { !it.isVideo && matches(it, track) }
-                        ?: candidates.firstOrNull { matches(it, track) }
-                        ?: candidates.firstOrNull()
-                    onProgress(completed.incrementAndGet(), tracks.size)
-                    song?.let { it to null } ?: (null to track)
+                        found
+                    }
+                    onProgress(completed.incrementAndGet(), distinct.size)
+                    key to song
                 }
             }
         }
-        val results = deferred.awaitAll()
-        results.mapNotNull { it.first } to results.mapNotNull { it.second }
+        val byKey = deferred.awaitAll().toMap()
+        tracks.mapNotNull { byKey[cacheKey(it)] } to tracks.filter { byKey[cacheKey(it)] == null }
     }
 
     /** Whether [candidate] is plausibly the same recording as [track]. */
