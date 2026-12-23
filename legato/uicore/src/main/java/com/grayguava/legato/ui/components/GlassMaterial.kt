@@ -155,11 +155,11 @@ public object LiquidGlass {
     /** Edge width in Material: a slightly thick white border, the classic monochrome outline. */
     public val MATERIAL_EDGE_WIDTH: Dp = 1.dp
 
-    /** Material white border alpha: white dimmed a tenth, so it sits on the gray instead of shouting. */
-    public const val MATERIAL_BORDER_ALPHA: Float = 0.9f
+    /** Material white border alpha: white dimmed about a quarter, so it sits on the gray instead of shouting. */
+    public const val MATERIAL_BORDER_ALPHA: Float = 0.765f
 
-    /** How far Material chrome grays sit below their scheme token: a quarter darker, closer to the page. */
-    public const val MATERIAL_GRAY_DARKEN: Float = 0.75f
+    /** How far Material chrome grays sit below their scheme token: scaled to just over half, closer to the page. */
+    public const val MATERIAL_GRAY_DARKEN: Float = 0.5625f
 
     /** Hairline edge width around every glass surface. */
     public val EDGE_WIDTH: Dp = 0.75.dp
