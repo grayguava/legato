@@ -20,6 +20,9 @@
 - Addon hosts join Network's service check, so a dead addon shows up next to every other service the app talks to.
 - Quality is now Low, Normal, High and Lossless: Lossless is the default everywhere and is the only rung that asks addons for a bit-exact stream, falling back to the best YouTube audio when none verifies.
 - Glass style is now Material or Liquid Glass: Material surfaces are fully static with no blur anywhere, and all frost and lens effects live in Liquid Glass.
+- Material's floating chrome — the dock, side rail, search orb, menus and mini player — now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
+- The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
+- The settings gear on Home and Library is larger than before.
 
 ### Docs
 
