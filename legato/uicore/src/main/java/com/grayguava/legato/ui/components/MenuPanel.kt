@@ -213,7 +213,7 @@ public fun MenuPanelHost(
  * The dock's glass in the menu's shape: the same obsidian frost, top sheen
  * and cool hairline the bottom dock draws with ([LiquidGlass.DOCK_BASE] and
  * friends), so menus and dock read as one material in every Appearance
- * mode. Material menus fill with the palette's panel gray, one step above
+ * mode. Material menus fill with surfaceContainerHighest, one step above
  * the dock, so the menu reads over whatever it floats on.
  */
 @Composable
@@ -222,7 +222,7 @@ public fun Modifier.menuPanel(): Modifier {
     return glass(
         MenuShape,
         tint = LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FROST_ALPHA),
-        solid = if (material) materialPalette().panelFill else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
+        solid = if (material) MaterialTheme.colorScheme.surfaceContainerHighest else LiquidGlass.DOCK_BASE.copy(alpha = LiquidGlass.DOCK_FALLBACK_ALPHA),
     ).clip(MenuShape)
 }
 

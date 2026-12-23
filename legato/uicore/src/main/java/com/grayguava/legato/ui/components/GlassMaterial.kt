@@ -77,38 +77,6 @@ public fun backdropBlurOn(): Boolean = backdropBlurSupported && blurOn()
 public fun liquidGlassOn(): Boolean = liquidGlassSupported && glassMode() == GlassMode.LIQUID
 
 /**
- * Material mode's monochrome colours, resolved from the scheme: surfaces
- * step up the container ladder, ink steps onSurface to onSurfaceVariant,
- * borders use outline. No chroma. New Material colours belong here, named
- * by the surface they fill, never as hex at a call site.
- */
-public class MaterialPalette(
-    /** Dock and rail fills: one step above the page. */
-    public val dockFill: Color,
-    /** Menu panels: one step above the dock, so a menu reads over whatever it floats on. */
-    public val panelFill: Color,
-    /** The lit/selected ink. */
-    public val selectedInk: Color,
-    /** The unlit ink. */
-    public val unselectedInk: Color,
-    /** The visible neutral border gray. */
-    public val outline: Color,
-)
-
-/** [MaterialPalette] from the scheme in effect. */
-@Composable
-public fun materialPalette(): MaterialPalette {
-    val s = MaterialTheme.colorScheme
-    return MaterialPalette(
-        dockFill = s.surfaceContainerHigh,
-        panelFill = s.surfaceContainerHighest,
-        selectedInk = s.onSurface,
-        unselectedInk = s.onSurfaceVariant,
-        outline = s.outline,
-    )
-}
-
-/**
  * How far below full resolution a haze surface samples its source, by blur
  * radius in px (Mochy's table): a wide blur hides the lost detail, so
  * quarter size gives the same glass for a sixteenth of the pixels; small
