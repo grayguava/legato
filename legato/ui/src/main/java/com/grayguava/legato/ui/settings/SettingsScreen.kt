@@ -1128,7 +1128,7 @@ private fun settingsSections(
                         "Add-ons",
                         { onOpenPage("addons") },
                         summary = "Your own audio sources, by URL",
-                        icon = SfIcons.Server,
+                        icon = SfIcons.ConnectedApp,
                     )
                 },
             ),

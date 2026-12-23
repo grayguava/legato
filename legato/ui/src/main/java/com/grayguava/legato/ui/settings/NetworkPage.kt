@@ -256,7 +256,7 @@ internal fun NetworkPage() {
                 net.ipv4Only,
                 { v -> AppSettings.updateNetwork { it.copy(ipv4Only = v) } },
                 summary = "Connect over IPv4, for networks whose IPv6 doesn't connect. Not the sign-in page; it resolves in Chromium.",
-                icon = SfIcons.Server,
+                icon = SfIcons.ConnectedApp,
             )
         }
         GroupLabel("Diagnostics")

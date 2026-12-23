@@ -100,7 +100,7 @@ internal val SETTINGS_CATEGORIES = listOf(
     ),
     // Reached from the Network entry: the rows are the addons themselves, not named settings.
     SettingsCategory(
-        "addons", "Add-ons", "Your own audio sources, by URL", SfIcons.Server,
+        "addons", "Add-ons", "Your own audio sources, by URL", SfIcons.ConnectedApp,
         emptyList(),
     ),
     SettingsCategory(
