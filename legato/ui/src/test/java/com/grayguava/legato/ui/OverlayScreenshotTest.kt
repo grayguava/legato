@@ -142,7 +142,7 @@ class OverlayScreenshotTest {
         // The screenshot canvas can't draw the glass layer's RuntimeShader.
         val ui = com.grayguava.legato.settings.AppSettings.ui.value
         com.grayguava.legato.settings.AppSettings.updateUi {
-            it.withGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
+            it.withGlassMode(com.grayguava.legato.settings.GlassMode.MATERIAL)
         }
         try {
             listOf("a", "b", "c").forEach { id ->

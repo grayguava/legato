@@ -292,14 +292,29 @@ public data class PlaybackSettings(
 
 public val DEFAULT_SPONSORBLOCK_CATEGORIES: Set<String> = setOf("music_offtopic", "sponsor", "selfpromo", "interaction")
 
-/** The glass layer the app draws: the default frosted glass, Apple's Liquid Glass, or solid fills. */
+/** The glass layer the app draws: solid Material fills, or Apple's Liquid Glass (the only mode that blurs). */
+@Serializable(with = GlassModeSerializer::class)
 public enum class GlassMode {
-    /** The app's frosted glass where a blur source exists. */
-    DEFAULT,
+    /** Fully static Material surfaces: solid fills, no blur anywhere. */
+    MATERIAL,
     /** Apple's Liquid Glass (Android 13+): softly frosted, the edges bend and split the light, with a bright rim. */
     LIQUID,
-    /** Solid fills instead of frosted glass, as with "Reduce dynamic blur" on. */
-    STATIC,
+}
+
+/**
+ * Reads a saved mode that a later version dropped ("DEFAULT" Dynamic blur
+ * and "STATIC" both land on Material) as Material, so an older save upgrades
+ * in place instead of resetting the rest.
+ */
+public object GlassModeSerializer : kotlinx.serialization.KSerializer<GlassMode> {
+    override val descriptor: kotlinx.serialization.descriptors.SerialDescriptor =
+            kotlinx.serialization.descriptors.PrimitiveSerialDescriptor(
+        "GlassMode", kotlinx.serialization.descriptors.PrimitiveKind.STRING,
+    )
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): GlassMode =
+        runCatching { GlassMode.valueOf(decoder.decodeString()) }.getOrDefault(GlassMode.MATERIAL)
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: GlassMode): Unit =
+        encoder.encodeString(value.name)
 }
 
 @Serializable
@@ -307,8 +322,6 @@ public data class InterfaceSettings(
     /** Playlists pinned to the top of Library, first pinned first: a local playlist's id, or a YouTube Music browse id. */
     val pinnedPlaylists: List<String> = emptyList(),
     val reduceAnimation: Boolean = false,
-    /** Solid fills instead of frosted glass; [glassModeChoice] wins when set. */
-    val reduceBlur: Boolean = false,
     val hideVolumeBar: Boolean = false,
     val hideSongStatus: Boolean = false,
     /** Show the current lyric above the controls, independently of the player layout. */
@@ -325,8 +338,6 @@ public data class InterfaceSettings(
     val glassModeChoice: GlassMode? = null,
     /** Liquid Glass without the lens bend: a wider frost instead, for phones that can't spare the shader. */
     val glassPerformance: Boolean = false,
-    /** Solid fills instead of any blur, whatever layer is chosen; the segmented choice is kept. */
-    val reduceDynamicBlur: Boolean = false,
     /** While the seek bar is dragged, the lyric line at that point shows above the finger. */
     val lyricScrubPreview: Boolean = true,
     /** Sharp album covers from Apple Music, Deezer or the Cover Art Archive in the player. */
@@ -345,20 +356,15 @@ public data class InterfaceSettings(
     val wrappedMusic: Boolean = true,
 ) {
     /**
-     * The glass layer the app draws: the saved three-way choice, or the old
-     * [reduceBlur] / [liquidGlass] pair for saves made before it existed.
+     * The glass layer the app draws: the saved choice, or the old
+     * [liquidGlass] flag for saves made before it existed.
      */
     public val glassMode: GlassMode
-        get() = if (reduceDynamicBlur) GlassMode.STATIC else glassModeChoice ?: when {
-            reduceBlur -> GlassMode.STATIC
-            liquidGlass -> GlassMode.LIQUID
-            else -> GlassMode.DEFAULT
-        }
+        get() = glassModeChoice ?: if (liquidGlass) GlassMode.LIQUID else GlassMode.MATERIAL
 
-    /** The same settings with [mode] chosen; the old pair follows so older versions read the same choice. */
+    /** The same settings with [mode] chosen; the old flag follows so older versions read the same choice. */
     public fun withGlassMode(mode: GlassMode): InterfaceSettings = copy(
         glassModeChoice = mode,
-        reduceBlur = mode == GlassMode.STATIC,
         liquidGlass = mode == GlassMode.LIQUID,
     )
 }

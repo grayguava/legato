@@ -30,10 +30,10 @@ class SettingsDefaultsTest {
             assertEquals(LyricsSource.entries.toList(), settings.lyrics.ordered.map { it.source })
             assertTrue(settings.lyrics.ordered.all { it.enabled })
         }
-        // Smoke glass by default.
+        // Material glass by default.
         val ui = json.decodeFromString<SettingsState>("{}").ui
         assertFalse(ui.liquidGlass)
-        assertEquals(GlassMode.DEFAULT, ui.glassMode)
+        assertEquals(GlassMode.MATERIAL, ui.glassMode)
     }
 
     @Test fun aGlassModeSavedTodayReadsBack() {
@@ -45,21 +45,25 @@ class SettingsDefaultsTest {
 
     @Test fun glassFlagsFromOlderSavesBecomeTheMode() {
         fun mode(body: String) = json.decodeFromString<SettingsState>(body).ui.glassMode
-        assertEquals(GlassMode.DEFAULT, mode("{}"))
-        assertEquals(GlassMode.STATIC, mode("""{"ui":{"reduceBlur":true}}"""))
+        assertEquals(GlassMode.MATERIAL, mode("{}"))
+        assertEquals(GlassMode.MATERIAL, mode("""{"ui":{"reduceBlur":true}}"""))
         assertEquals(GlassMode.LIQUID, mode("""{"ui":{"liquidGlass":true}}"""))
-        // Solid fills won whenever both old flags were on.
-        assertEquals(GlassMode.STATIC, mode("""{"ui":{"reduceBlur":true,"liquidGlass":true}}"""))
+        assertEquals(GlassMode.LIQUID, mode("""{"ui":{"reduceBlur":true,"liquidGlass":true}}"""))
     }
 
-    @Test fun choosingAGlassModeKeepsTheOldFlagsInStep() {
-        val static = InterfaceSettings().withGlassMode(GlassMode.STATIC)
-        assertTrue(static.reduceBlur)
-        assertFalse(static.liquidGlass)
+    @Test fun choosingAGlassModeKeepsTheOldFlagInStep() {
+        val material = InterfaceSettings().withGlassMode(GlassMode.MATERIAL)
+        assertFalse(material.liquidGlass)
 
         val liquid = InterfaceSettings().withGlassMode(GlassMode.LIQUID)
-        assertFalse(liquid.reduceBlur)
         assertTrue(liquid.liquidGlass)
+    }
+
+    @Test fun droppedGlassModeNamesReadBackAsMaterial() {
+        fun mode(body: String) = json.decodeFromString<SettingsState>(body).ui.glassMode
+        assertEquals(GlassMode.MATERIAL, mode("""{"ui":{"glassModeChoice":"STATIC"}}"""))
+        assertEquals(GlassMode.MATERIAL, mode("""{"ui":{"glassModeChoice":"DEFAULT"}}"""))
+        assertEquals(GlassMode.LIQUID, mode("""{"ui":{"glassModeChoice":"LIQUID"}}"""))
     }
 
     @Test fun aThemeThatWasDroppedIsIgnored() {

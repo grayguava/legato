@@ -42,7 +42,7 @@ class MoodScreenshotTest {
         com.grayguava.legato.settings.AppSettings.init(context)
         // Robolectric's software canvas cannot draw the liquid RuntimeShader glass
         // the back button now uses; exercise its static layout instead.
-        com.grayguava.legato.settings.AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
+        com.grayguava.legato.settings.AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.MATERIAL)
         val engine = FakeImageLoaderEngine.Builder().apply {
             mapOf("chill" to 0xFF17395C, "pop" to 0xFF8A6A12).forEach { (name, argb) ->
                 val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(argb.toInt()) }

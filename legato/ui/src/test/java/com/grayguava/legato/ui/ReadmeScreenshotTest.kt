@@ -69,7 +69,7 @@ class ReadmeScreenshotTest {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         AppSettings.init(context)
         LibraryStore.init(context)
-        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.DEFAULT)
+        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.MATERIAL)
         val engine = FakeImageLoaderEngine.Builder().apply {
             art!!.listFiles { f -> f.extension == "jpg" }!!.forEach { f ->
                 val bmp = BitmapFactory.decodeFile(f.path)

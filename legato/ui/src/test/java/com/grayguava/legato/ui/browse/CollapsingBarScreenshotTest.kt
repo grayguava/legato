@@ -36,7 +36,7 @@ class CollapsingBarScreenshotTest {
     /** Scrolled past the header, only the top fade and the glass buttons show — no title, no blur strip. */
     @Test fun collapsedBar() {
         AppSettings.init(ApplicationProvider.getApplicationContext())
-        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
+        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.MATERIAL)
         val hues = listOf(0xFFE0457B, 0xFF3A7BD5, 0xFF2BB673, 0xFFF2A93B)
         compose.setContent {
             MaterialTheme(darkColorScheme()) {

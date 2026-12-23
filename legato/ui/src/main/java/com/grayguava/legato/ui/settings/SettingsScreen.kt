@@ -896,20 +896,18 @@ private fun settingsSections(
                     SettingRow(
                         "Glass style",
                         summary = when (ui.glassMode) {
-                            GlassMode.STATIC -> "Solid app surfaces on static colours; the player keeps its art"
-                            GlassMode.DEFAULT -> "Blurred app surfaces on static colours; no glass"
+                            GlassMode.MATERIAL -> "Solid Material surfaces, no blur anywhere; the player keeps its art"
                             GlassMode.LIQUID -> if (liquidGlassSupported) "True Liquid Glass: the page frosts, bends and lights the edges"
-                            else "Needs Android 13 or newer; this phone draws the dynamic blur instead"
+                            else "Needs Android 13 or newer; this phone draws Material instead"
                         },
                         icon = SfIcons.Sparkles,
                         below = {
                             PillSegmented(
-                                listOf(GlassMode.STATIC, GlassMode.DEFAULT, GlassMode.LIQUID),
+                                listOf(GlassMode.MATERIAL, GlassMode.LIQUID),
                                 ui.glassMode,
                                 {
                                     when (it) {
-                                        GlassMode.STATIC -> "Static"
-                                        GlassMode.DEFAULT -> "Dynamic blur"
+                                        GlassMode.MATERIAL -> "Material"
                                         GlassMode.LIQUID -> "Liquid Glass"
                                     }
                                 },
@@ -929,15 +927,6 @@ private fun settingsSections(
                         )
                     }
                 } else null,
-                Entry("Reduce dynamic blur", "blur performance solid fills no blur static") {
-                    ToggleRow(
-                        "Reduce dynamic blur",
-                        ui.reduceDynamicBlur,
-                        { v -> AppSettings.updateUi { it.copy(reduceDynamicBlur = v) } },
-                        summary = "Solid fills instead of frosted glass, whichever glass style is chosen",
-                        icon = SfIcons.DropHalf,
-                    )
-                },
                 Entry("Frosted top edge", "status bar blur fade top scroll glass") {
                     ToggleRow("Frosted top edge", ui.frostedTopEdge, { v -> AppSettings.updateUi { it.copy(frostedTopEdge = v) } }, summary = "Pages blur and fade as they scroll under the status bar", icon = SfIcons.Gradient)
                 },

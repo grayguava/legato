@@ -42,9 +42,10 @@ screen needs data, the module that owns that data is below it.
 - Nothing is renamed or optimized in a release build, only shrunk. Stream
   resolution reaches NewPipe, Rhino and Ktor by reflection, so the ProGuard rules
   are in `legato/app/proguard-rules.pro` on purpose.
-- Glass is a mode, not a flag. `GlassMode` in `settings` drives one material set
-  in `uicore` (`LiquidGlass` / `Glass.tokensFor(mode)` in `GlassMaterial.kt` —
-  dock, menus, buttons, panels and frost all resolve from it); the player keeps
-  its artwork colours in every mode.
+- Glass is a mode, not a flag: Material (fully static fills, no blur anywhere)
+  or Liquid Glass (the only mode that blurs). `GlassMode` in `settings` drives
+  one material set in `uicore` (`LiquidGlass` / `Glass.tokensFor(mode)` in
+  `GlassMaterial.kt` — dock, menus, buttons, panels and frost all resolve from
+  it); the player keeps its artwork colours in every mode.
 - The local profile photo is copied into app storage. The picked URI's grant can
   be withdrawn, and the photo would go blank with it.

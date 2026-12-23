@@ -58,16 +58,16 @@ public val liquidGlassSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.
 /** Blurring a recorded layer needs RenderEffect, which arrived in Android 12. */
 public val backdropBlurSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** The glass layer the app is drawing now: static fills, smoke glass, or Liquid Glass. */
+/** The glass layer the app is drawing now: solid Material fills, or Liquid Glass. */
 @Composable
 public fun glassMode(): GlassMode {
     val ui by AppSettings.ui.collectAsState()
     return ui.glassMode
 }
 
-/** Whether surfaces blur what's behind them: every mode but [GlassMode.STATIC]. */
+/** Whether surfaces blur what's behind them: Liquid Glass only; Material is fully static. */
 @Composable
-public fun blurOn(): Boolean = glassMode() != GlassMode.STATIC
+public fun blurOn(): Boolean = glassMode() == GlassMode.LIQUID
 
 /** Whether glass blurs a recorded copy of what's behind it: Android 12+, blur not reduced. */
 @Composable
@@ -245,23 +245,8 @@ public fun Modifier.glass(shape: Shape, tint: Color = MaterialTheme.colorScheme.
             onDrawSurface = { drawRect(film) },
         )
     }
-    if (backdrop != null && backdropBlurOn()) {
-        // Smoke: the content behind, blurred and a little saturated, under the
-        // dark film. It is the real content, moving as it scrolls.
-        val film = if (tint.alpha < 1f) tint else colour.copy(alpha = look.tintAlpha)
-        return this.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                colorControls(saturation = look.saturation)
-                blur(look.blur.toPx())
-            },
-            shadow = { Shadow.Default },
-            onDrawSurface = { drawRect(film) },
-        ).border(LiquidGlass.EDGE_WIDTH, edge, shape)
-    }
     val base = this.clip(shape)
-    val filled = if (haze == null || mode == GlassMode.STATIC) {
+    val filled = if (haze == null || mode == GlassMode.MATERIAL) {
         base.background(solid ?: if (tint.alpha < 1f) tint else colour.copy(alpha = 0.96f))
     } else {
         base.hazeEffect(
@@ -306,7 +291,6 @@ public fun glassHazeStyle(backgroundColor: Color = MaterialTheme.colorScheme.bac
  */
 @Composable
 public fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScope.() -> Unit, content: @Composable BoxScope.() -> Unit) {
-    val mode = glassMode()
     val haze = rememberHazeState()
     val backdrop = rememberLayerBackdrop()
     val sampled = backdropBlurOn()
@@ -325,7 +309,7 @@ public fun GlassPage(modifier: Modifier = Modifier, overlay: @Composable BoxScop
             content = content,
         )
         CompositionLocalProvider(
-            LocalHazeState provides haze.takeIf { mode != GlassMode.STATIC && !liquid },
+            LocalHazeState provides haze.takeIf { !liquid },
             LocalBackdrop provides backdrop.takeIf { sampled },
         ) { overlay() }
     }
@@ -386,9 +370,7 @@ internal data class GlassTokens(
  *
  * - [GlassMode.LIQUID]: the lens figures in [LiquidGlass] (light blur,
  *   thin film, no grain, strong saturation lift).
- * - [GlassMode.DEFAULT]: dark smoked glass with deep contrast (heavy blur,
- *   strong film, a little grain).
- * - [GlassMode.STATIC]: no blur at all; surfaces are solid fills.
+ * - [GlassMode.MATERIAL]: no blur at all; surfaces are solid fills.
  *
  * Tune a layer once here (or in [LiquidGlass]) and every surface in that
  * layer moves with it.
@@ -401,13 +383,7 @@ internal object Glass {
             noise = 0f,
             saturation = LiquidGlass.LIQUID_SATURATION,
         )
-        GlassMode.DEFAULT -> GlassTokens(
-            blur = LiquidGlass.SMOKE_BLUR.dp,
-            tintAlpha = LiquidGlass.SMOKE_TINT_ALPHA,
-            noise = LiquidGlass.SMOKE_NOISE,
-            saturation = LiquidGlass.SMOKE_SATURATION,
-        )
-        GlassMode.STATIC -> GlassTokens(
+        GlassMode.MATERIAL -> GlassTokens(
             blur = 0.dp,
             tintAlpha = 1f,
             noise = 0f,

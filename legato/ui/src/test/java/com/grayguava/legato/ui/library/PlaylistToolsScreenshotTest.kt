@@ -45,7 +45,7 @@ class PlaylistToolsScreenshotTest {
         AppSettings.init(context)
         // Glass now matches the account playlist page. Robolectric's software
         // screenshot canvas cannot draw RuntimeShader; exercise its reduced-blur layout.
-        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.STATIC)
+        AppSettings.setGlassMode(com.grayguava.legato.settings.GlassMode.MATERIAL)
         LibraryStore.init(context)
         id = LibraryStore.createPlaylist("Late nights")
         LibraryStore.addAllToPlaylist(id, songs.take(2))
