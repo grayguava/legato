@@ -8,14 +8,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.materialkolor.ktx.themeColorOrNull
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,22 +28,30 @@ private const val NO_COLOR = 0
  * Results are cached per URL, so the same cover is only read once.
  */
 @Composable
-public fun rememberArtworkSeed(url: String?): Color? {
+public fun rememberArtworkSeed(url: String?): Color? = artworkSeedState(url, url)
+
+/** [rememberArtworkSeed] for a cover downloaded to a [file] on the phone. */
+@Composable
+public fun rememberArtworkFileSeed(file: File?): Color? =
+    artworkSeedState(file?.let { "file:${it.absolutePath}" }, file)
+
+@Composable
+private fun artworkSeedState(key: String?, data: Any?): Color? {
     val context = LocalContext.current
-    var seed by remember(url) { mutableStateOf(url?.let(seedCache::get)?.takeIf { it != NO_COLOR }?.let(::Color)) }
-    LaunchedEffect(url) {
-        if (url == null || seedCache.containsKey(url)) return@LaunchedEffect
-        val argb = extractSeed(context, url)
-        seedCache[url] = argb ?: NO_COLOR
+    var seed by remember(key) { mutableStateOf(key?.let(seedCache::get)?.takeIf { it != NO_COLOR }?.let(::Color)) }
+    LaunchedEffect(key) {
+        if (key == null || data == null || seedCache.containsKey(key)) return@LaunchedEffect
+        val argb = extractSeed(context, data)
+        seedCache[key] = argb ?: NO_COLOR
         seed = argb?.let(::Color)
     }
     return seed
 }
 
 /** The cover, small, as a bitmap that can be read. */
-private suspend fun smallArtwork(context: Context, url: String): android.graphics.Bitmap? {
+private suspend fun smallArtwork(context: Context, data: Any): android.graphics.Bitmap? {
     val request = ImageRequest.Builder(context)
-        .data(url)
+        .data(data)
         .size(128)
         .allowHardware(false)
         .build()
@@ -52,19 +59,49 @@ private suspend fun smallArtwork(context: Context, url: String): android.graphic
     return runCatching { result.image.toBitmap() }.getOrNull()
 }
 
-private suspend fun extractSeed(context: Context, url: String): Int? {
-    val bitmap = smallArtwork(context, url) ?: return null
+private suspend fun extractSeed(context: Context, data: Any): Int? {
+    val bitmap = smallArtwork(context, data) ?: return null
     return withContext(Dispatchers.Default) {
         runCatching {
-            bitmap.asImageBitmap().themeColorOrNull()?.let { color ->
-                val c = color
-                android.graphics.Color.argb(
-                    255,
-                    (c.red * 255).toInt(),
-                    (c.green * 255).toInt(),
-                    (c.blue * 255).toInt(),
-                )
-            }
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            dominantColorArgb(pixels)
         }.getOrNull()
     }
+}
+
+/**
+ * The majority colour of [pixels] (ARGB ints): pixels are bucketed by the
+ * top four bits per channel, the fullest bucket wins outright — ties go to
+ * the lowest bucket, so the same image always answers the same colour —
+ * and the answer is that bucket's mean colour, opaque. Pixels under half
+ * alpha are ignored; null when nothing usable remains.
+ */
+public fun dominantColorArgb(pixels: IntArray): Int? {
+    val counts = IntArray(4096)
+    val sums = IntArray(4096 * 3)
+    for (p in pixels) {
+        if ((p ushr 24) < 128) continue
+        val r = (p shr 16) and 0xFF
+        val g = (p shr 8) and 0xFF
+        val b = p and 0xFF
+        val bucket = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+        counts[bucket]++
+        sums[bucket * 3] += r
+        sums[bucket * 3 + 1] += g
+        sums[bucket * 3 + 2] += b
+    }
+    var best = -1
+    var bestCount = 0
+    for (i in counts.indices) {
+        if (counts[i] > bestCount) {
+            bestCount = counts[i]
+            best = i
+        }
+    }
+    if (best < 0) return null
+    val r = sums[best * 3] / bestCount
+    val g = sums[best * 3 + 1] / bestCount
+    val b = sums[best * 3 + 2] / bestCount
+    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 }

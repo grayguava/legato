@@ -1011,7 +1011,10 @@ public fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, action
             }
         }
     }) {
-    val tint = com.grayguava.legato.ui.browse.rememberCoverTint(songs.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX))
+    val tint = com.grayguava.legato.ui.browse.rememberCoverTint(
+        songs.firstOrNull()?.thumbnailUrl.artworkAt(CARD_ART_PX),
+        coverFile = LibraryStore.playlistCoverFile(playlist.id),
+    )
     val band = com.grayguava.legato.ui.components.rememberRubberBand()
     com.grayguava.legato.ui.components.GlassBackground(
         background = { Box(Modifier.fillMaxSize().coverWash(tint)) },

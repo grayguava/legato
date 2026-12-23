@@ -310,13 +310,16 @@ internal fun Modifier.fadeOutAtFoot(): Modifier = this
  * surface to its primary container, seeded by the cover's dominant colour.
  * The scheme's own background is near black even amoled, which read as no
  * derivation at all; this tone carries the art's colour at the player's
- * darkening. No seed yet keeps the plain background.
+ * darkening. No seed yet keeps the plain background. A kept downloaded
+ * [coverFile] (an imported playlist's own cover) seeds it when there is one.
  */
 @Composable
-internal fun rememberCoverTint(url: String?): Color {
+internal fun rememberCoverTint(url: String?, coverFile: java.io.File? = null): Color {
     val background = MaterialTheme.colorScheme.background
-    val seed = com.grayguava.legato.ui.theme.rememberArtworkSeed(url)
-    val loaded = !url.isNullOrBlank() && seed != null
+    val fileSeed = com.grayguava.legato.ui.theme.rememberArtworkFileSeed(coverFile)
+    val urlSeed = com.grayguava.legato.ui.theme.rememberArtworkSeed(url)
+    val seed = fileSeed ?: urlSeed
+    val loaded = seed != null && (!url.isNullOrBlank() || coverFile != null)
     val tint by androidx.compose.animation.animateColorAsState(
         if (loaded && seed != null) derivedTint(seed) else background,
         label = "coverTint",
