@@ -2,9 +2,11 @@ package com.grayguava.legato.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -28,21 +31,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import com.grayguava.legato.ui.icons.SfIcons
 
 /** Small gray uppercase label above a group. */
@@ -196,10 +207,22 @@ public fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boo
  * A segmented choice in iOS's clothes: a grey track, a light raised pill, hairline
  * separators between the rest, and no bounce as the choice moves. 40dp stays the
  * touch target; iOS's 32pt control would be too short to tap here.
+ *
+ * Segments scale with the room they are given, the way BitChord's do: equal
+ * shares while every label fits its share, each label's natural width plus an
+ * equal share of the leftover while they fit together, and past that their
+ * natural widths in a sideways scroll (faded at the edge that has more beyond
+ * it), with the selection scrolled into view. Labels never truncate in the
+ * first two modes.
  */
 @Composable
 public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    if (options.isEmpty()) return
     val c = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val measurer = rememberTextMeasurer()
+    val texts = options.map(label)
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -211,15 +234,28 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
             .padding(3.dp),
     ) {
         val index = options.indexOf(selected).coerceAtLeast(0)
-        val segment = maxWidth / options.size
-        val x by animateDpAsState(segment * index, spring(dampingRatio = 1f, stiffness = 500f), label = "pill")
+        val labelPad = with(density) { 18.dp.toPx() }
+        val room = constraints.maxWidth.toFloat()
+        val natural = remember(texts, style, measurer, density) {
+            texts.map { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width + labelPad * 2f }
+        }
+        val needed = natural.sum()
+        val scrolls = needed > room
+        val widths = when {
+            scrolls -> natural
+            natural.max() * options.size <= room -> List(options.size) { room / options.size }
+            else -> natural.map { it + (room - needed) / options.size }
+        }
+        val starts = widths.runningFold(0f) { acc, w -> acc + w }
+        val x by animateFloatAsState(starts[index], spring(dampingRatio = 1f, stiffness = 500f), label = "pillX")
+        val w by animateFloatAsState(widths[index], spring(dampingRatio = 1f, stiffness = 500f), label = "pillW")
         // Between segments, except beside the pill, where iOS drops them.
         options.indices.drop(1).forEach { i ->
             val beside = i == index || i - 1 == index
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
-                    .offset { IntOffset((segment * i - 0.25.dp).roundToPx(), 0) }
+                    .offset { IntOffset((starts[i] - with(density) { 0.25.dp.toPx() }).roundToInt(), 0) }
                     .width(0.5.dp)
                     .fillMaxHeight(0.54f)
                     .alpha(if (beside) 0f else 1f)
@@ -228,32 +264,67 @@ public fun <T> PillSegmented(options: List<T>, selected: T, label: (T) -> String
         }
         Box(
             Modifier
-                .offset { IntOffset(x.roundToPx(), 0) }
-                .width(segment)
+                .offset { IntOffset(x.roundToInt(), 0) }
+                .width(with(density) { w.toDp() })
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(c.onSurface.copy(alpha = 0.18f)),
         )
-        Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
+        val scroll = rememberScrollState()
+        LaunchedEffect(index, scrolls) {
+            if (!scrolls) return@LaunchedEffect
+            val max = snapshotFlow { scroll.maxValue }.first { it > 0 }
+            val centred = (starts[index] + widths[index] / 2f - room / 2f).roundToInt().coerceIn(0, max)
+            scroll.animateScrollTo(centred)
+        }
+        Row(
+            Modifier
+                .fillMaxHeight()
+                .then(if (scrolls) Modifier.horizontalScroll(scroll) else Modifier)
+                .selectableGroup(),
+        ) {
             options.forEachIndexed { i, option ->
                 val color by animateColorAsState(if (i == index) c.onSurface else c.onSurfaceVariant, label = "pillText")
                 Box(
                     Modifier
-                        .weight(1f)
+                        .width(with(density) { widths[i].toDp() })
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .selectable(selected = i == index, role = Role.RadioButton) { onSelect(option) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        label(option),
+                        texts[i],
                         color = color,
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                        style = style,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
+            }
+        }
+        if (scrolls) {
+            val fadePx = with(density) { 28.dp.toPx() }
+            val startAlpha = (scroll.value / fadePx).coerceIn(0f, 1f)
+            val endAlpha = ((scroll.maxValue - scroll.value) / fadePx).coerceIn(0f, 1f)
+            if (startAlpha > 0f) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .width(28.dp)
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(c.surfaceContainer.copy(alpha = startAlpha), Color.Transparent))),
+                )
+            }
+            if (endAlpha > 0f) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(28.dp)
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, c.surfaceContainer.copy(alpha = endAlpha)))),
+                )
             }
         }
     }
