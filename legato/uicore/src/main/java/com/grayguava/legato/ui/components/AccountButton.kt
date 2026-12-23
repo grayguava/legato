@@ -25,7 +25,7 @@ public val AccountButtonInset: Dp = 4.56.dp
 
 /**
  * The button at the top of a tab's page that opens Settings: the account's
- * photo when signed in, the person-in-circle glyph otherwise.
+ * photo when signed in, the person.circle glyph otherwise.
  */
 @Composable
 public fun AccountButton(
@@ -35,23 +35,23 @@ public fun AccountButton(
 ) {
     val account by AccountStore.display.collectAsState()
     if (plain) {
-        Box(Modifier.size(AccountButtonPhoto)) {
+        val photo = account?.thumbnailUrl
+        Box(Modifier.size(if (photo != null) AccountButtonPhoto else AccountButtonSize * 0.847f)) {
             Box(
                 Modifier.matchParentSize().clip(CircleShape).clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                val photo = account?.thumbnailUrl
                 if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-                else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.77f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                else Icon(SfIcons.AccountCircle, "Settings", Modifier.size(AccountButtonSize * 0.847f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return
     }
     Box(Modifier.size(AccountButtonSize)) {
-        GlassIconButton(SfIcons.Account, "Settings", onClick, size = AccountButtonSize) {
+        GlassIconButton(SfIcons.AccountCircle, "Settings", onClick, size = AccountButtonSize) {
             val photo = account?.thumbnailUrl
             if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-            else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.77f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Icon(SfIcons.AccountCircle, "Settings", Modifier.size(AccountButtonSize * 0.847f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
