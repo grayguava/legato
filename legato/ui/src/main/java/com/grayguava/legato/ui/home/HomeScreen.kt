@@ -68,7 +68,6 @@ import com.grayguava.legato.ui.components.SongRowPlaceholder
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.GlassIconButton
-import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.ItemCard
 import com.grayguava.legato.ui.components.RefreshBarSlot
 import com.grayguava.legato.ui.components.SectionHeader
@@ -232,7 +231,6 @@ public fun HomeScreen(
                         Row(
                             Modifier
                                 .height(com.grayguava.legato.ui.components.AccountButtonSize)
-                                .glass(androidx.compose.foundation.shape.CircleShape)
                                 .padding(horizontal = com.grayguava.legato.ui.components.AccountButtonInset),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

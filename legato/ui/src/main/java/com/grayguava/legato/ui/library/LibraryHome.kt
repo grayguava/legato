@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import com.grayguava.legato.ui.components.glass
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.foundation.layout.Box
@@ -314,7 +313,6 @@ public fun LibraryScreen(contentPadding: PaddingValues, actions: SongActions, na
                     Row(
                         Modifier
                             .height(com.grayguava.legato.ui.components.AccountButtonSize)
-                            .glass(androidx.compose.foundation.shape.CircleShape)
                             .padding(horizontal = com.grayguava.legato.ui.components.AccountButtonInset),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

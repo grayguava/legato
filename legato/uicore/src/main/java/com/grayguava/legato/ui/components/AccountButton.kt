@@ -25,7 +25,7 @@ public val AccountButtonInset: Dp = 4.56.dp
 
 /**
  * The button at the top of a tab's page that opens Settings: the account's
- * photo when signed in, a grey gear otherwise.
+ * photo when signed in, the person-in-circle glyph otherwise.
  */
 @Composable
 public fun AccountButton(
@@ -42,16 +42,16 @@ public fun AccountButton(
             ) {
                 val photo = account?.thumbnailUrl
                 if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-                else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonSize * 0.7f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.77f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return
     }
     Box(Modifier.size(AccountButtonSize)) {
-        GlassIconButton(SfIcons.Settings, "Settings", onClick, size = AccountButtonSize) {
+        GlassIconButton(SfIcons.Account, "Settings", onClick, size = AccountButtonSize) {
             val photo = account?.thumbnailUrl
             if (photo != null) Artwork(photo, Modifier.size(AccountButtonPhoto), CircleShape)
-            else Icon(SfIcons.Settings, "Settings", Modifier.size(AccountButtonSize * 0.7f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Icon(SfIcons.Account, "Settings", Modifier.size(AccountButtonSize * 0.77f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
