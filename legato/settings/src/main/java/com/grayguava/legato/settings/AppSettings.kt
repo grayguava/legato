@@ -579,6 +579,41 @@ public val DEFAULT_COVER_SOURCES: List<CoverSourceEntry> = listOf(
     CoverSource.COVER_ART_ARCHIVE,
 ).map(::CoverSourceEntry)
 
+/** Where a looping motion cover for the player can come from. */
+@Serializable
+public enum class AnimatedCoverSource(public val label: String, public val summary: String) {
+    APPLE("Apple Music", "Motion artwork the album ships with"),
+    TIDAL("TIDAL", "Video covers, where the album has one"),
+}
+
+/** The sourcegato id [AnimatedCoverSource] is asked under. */
+public val AnimatedCoverSource.animatedSourcegatoId: String
+    get() = when (this) {
+        AnimatedCoverSource.APPLE -> "apple"
+        AnimatedCoverSource.TIDAL -> "tidal"
+    }
+
+@Serializable
+public data class AnimatedCoverEntry(val source: AnimatedCoverSource, val enabled: Boolean = true)
+
+@Serializable
+public data class AnimatedCoverSettings(
+    /** Master switch: no lookup at all while off. */
+    val enabled: Boolean = true,
+    /** Tried in this order; the first source with a loop wins. */
+    val sources: List<AnimatedCoverEntry> = DEFAULT_ANIMATED_COVER_SOURCES,
+) {
+    /** The saved order, with any source added since appended at the end. */
+    val ordered: List<AnimatedCoverEntry>
+        get() {
+            val missing = AnimatedCoverSource.entries.filter { s -> sources.none { it.source == s } }.map(::AnimatedCoverEntry)
+            return sources.distinctBy { it.source } + missing
+        }
+}
+
+public val DEFAULT_ANIMATED_COVER_SOURCES: List<AnimatedCoverEntry> =
+    AnimatedCoverSource.entries.map(::AnimatedCoverEntry)
+
 @Serializable
 public data class AddonEntry(
     /** The addon's own URL, pasted by the listener; the key of the entry. */
@@ -606,6 +641,7 @@ public data class SettingsState(
     val library: LibrarySettings = LibrarySettings(),
     val lyrics: LyricsSettings = LyricsSettings(),
     val covers: CoverSettings = CoverSettings(),
+    val animatedCovers: AnimatedCoverSettings = AnimatedCoverSettings(),
     val recentSearches: List<String> = emptyList(),
     val network: NetworkSettings = NetworkSettings(),
     val updates: UpdateSettings = UpdateSettings(),
@@ -645,6 +681,8 @@ public object AppSettings {
     public val lyrics: StateFlow<LyricsSettings> = _lyrics.asStateFlow()
     private val _covers = MutableStateFlow(CoverSettings())
     public val covers: StateFlow<CoverSettings> = _covers.asStateFlow()
+    private val _animatedCovers = MutableStateFlow(AnimatedCoverSettings())
+    public val animatedCovers: StateFlow<AnimatedCoverSettings> = _animatedCovers.asStateFlow()
     private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
     public val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
     private val _network = MutableStateFlow(NetworkSettings())
@@ -723,6 +761,7 @@ public object AppSettings {
     public fun updateLibrary(t: (LibrarySettings) -> LibrarySettings): Unit = update { it.copy(library = t(it.library)) }
     public fun updateLyrics(t: (LyricsSettings) -> LyricsSettings): Unit = update { it.copy(lyrics = t(it.lyrics)) }
     public fun updateCovers(t: (CoverSettings) -> CoverSettings): Unit = update { it.copy(covers = t(it.covers)) }
+    public fun updateAnimatedCovers(t: (AnimatedCoverSettings) -> AnimatedCoverSettings): Unit = update { it.copy(animatedCovers = t(it.animatedCovers)) }
     public fun updateNetwork(t: (NetworkSettings) -> NetworkSettings): Unit = update { it.copy(network = t(it.network)) }
     public fun updateUpdates(t: (UpdateSettings) -> UpdateSettings): Unit = update { it.copy(updates = t(it.updates)) }
     public fun updateAddons(t: (AddonSettings) -> AddonSettings): Unit = update { it.copy(addons = t(it.addons)) }
