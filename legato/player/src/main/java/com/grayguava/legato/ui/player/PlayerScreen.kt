@@ -217,6 +217,7 @@ public fun PlayerScreen(
     val song by vm.currentSong.collectAsState()
     val animatedCover by vm.animatedCover.collectAsState()
     val animatedFrame by vm.animatedFrame.collectAsState()
+    val animatedSettings by AppSettings.animatedCovers.collectAsState()
     val current = song ?: return
     val sound by AppSettings.sound.collectAsState()
     val isPlaying by vm.isPlaying.collectAsState()
@@ -739,8 +740,8 @@ public fun PlayerLayout(
                     index = state.currentIndex,
                     songId = current.videoId,
                     seed = artworkSeed,
-                    animatedCover = state.animatedCover,
-                    liveFrame = state.animatedFrame,
+                    animatedCover = if (animatedSettings.enabled) state.animatedCover else null,
+                    liveFrame = if (animatedSettings.enabled) state.animatedFrame else null,
                     onFrameCaptured = onFrameCaptured,
                 )
             }
@@ -923,7 +924,7 @@ public fun PlayerLayout(
                                             current, state.isPlaying, onSwipeNext = actions.next, onSwipePrevious = actions.previous,
                                             animate = !state.ui.reduceAnimation,
                                             index = state.currentIndex,
-                                            animatedCover = state.animatedCover,
+                                            animatedCover = if (animatedSettings.enabled) state.animatedCover else null,
                                             onFrameCaptured = onFrameCaptured,
                                         )
                                 }

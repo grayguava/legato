@@ -519,6 +519,7 @@ private fun settingsSections(
     val hidden by LibraryStore.hidden.collectAsState()
     val lyricsSettings by AppSettings.lyrics.collectAsState()
     val coverSettings by AppSettings.covers.collectAsState()
+    val animatedCovers by AppSettings.animatedCovers.collectAsState()
     var signOutTarget by remember { mutableStateOf<SavedAccount?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1109,6 +1110,9 @@ private fun settingsSections(
                 },
                 Entry("Hide song status", "playing from") {
                     ToggleRow("Hide song status", ui.hideSongStatus, { v -> AppSettings.updateUi { it.copy(hideSongStatus = v) } }, summary = "Hides the \"Playing from\" line in the player", icon = SfIcons.Hidden)
+                },
+                Entry("Animated covers", "motion artwork video loop apple tidal cover") {
+                    ToggleRow("Animated covers", animatedCovers.enabled, { v -> AppSettings.updateAnimatedCovers { it.copy(enabled = v) } }, summary = "Looping motion artwork in the player over the still cover", icon = SfIcons.PlayCircle)
                 },
             ),
         ),
