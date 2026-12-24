@@ -188,7 +188,7 @@ public fun PlayerBackdrop(
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.background(scheme.surface)) {
-        CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize())
+        CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize(), coverTop = if (fullCover) topInset else 0.dp)
         if (fullCover) {
             CoverSwap(CoverShown(artworkUrl, index, songId)) { url, motion ->
                 // The cover is a square, the shape the art arrives in: full width.
@@ -203,7 +203,7 @@ public fun PlayerBackdrop(
                 // short. The bottom has the artwork's own titles to bury before the
                 // edge, and too short a run leaves them legible right up to a line.
                 val arrive = fadeFrom(seed).coerceAtMost(visible * 0.13f) * 0.85f
-                val leave = fadeFrom(seed).coerceAtMost(visible * 0.24f) * 0.90f
+                val leave = fadeFrom(seed).coerceAtMost(visible * 0.38f) * 0.90f
                 val riseRoom = arrive
                 // Still and motion loop alike run from the very top of the screen
                 // (the status bar sits over them under the scrim below), cropped
@@ -338,7 +338,7 @@ private fun fadeFrom(seed: Color?): Dp {
  * own, then blurred; before Android 12, which has no blur, the stretch alone does it.
  */
 @Composable
-private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier = Modifier) {
+private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier = Modifier, coverTop: Dp = 0.dp) {
     val scheme = MaterialTheme.colorScheme
     // Stepped like the mesh: a slow drift needs only a dozen steps a second, and each step
     // makes the player's glass blur and bend again.
@@ -392,6 +392,23 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
                             dstSize = IntSize(side.toInt(), side.toInt()),
                             filterQuality = FilterQuality.High,
                         )
+                        if (coverTop > 0.dp) {
+                            // The same box the sharp cover occupies, cropped the same
+                            // way: the fade then lands on a blurred copy of itself
+                            // (same colours at the seam), not on differently-mapped art.
+                            val dstH = size.width + coverTop.toPx()
+                            val cropScale = maxOf(size.width / img.width, dstH / img.height)
+                            val srcW = (size.width / cropScale).toInt().coerceIn(1, img.width)
+                            val srcH = (dstH / cropScale).toInt().coerceIn(1, img.height)
+                            drawImage(
+                                img,
+                                srcOffset = IntOffset((img.width - srcW) / 2, (img.height - srcH) / 2),
+                                srcSize = IntSize(srcW, srcH),
+                                dstOffset = IntOffset.Zero,
+                                dstSize = IntSize(size.width.toInt(), dstH.toInt()),
+                                filterQuality = FilterQuality.High,
+                            )
+                        }
                     },
             )
         }
@@ -1181,6 +1198,7 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
     }
     DisposableEffect(exo) { onDispose { exo.release() } }
     var ready by remember(url) { mutableStateOf(false) }
+    var sized by remember(url) { mutableStateOf(false) }
     var videoSizeState by remember(url) { mutableStateOf<IntSize?>(null) }
     DisposableEffect(exo) {
         val listener = object : Player.Listener {
@@ -1197,6 +1215,7 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     videoSizeState = IntSize(videoSize.width, videoSize.height)
+                    sized = true
                 }
             }
 
@@ -1209,18 +1228,9 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
         if (exo.playbackState == Player.STATE_READY) ready = true
         onDispose { exo.removeListener(listener) }
     }
-    LaunchedEffect(playing, ready) { exo.playWhenReady = playing && ready }
-    val fade by animateFloatAsState(if (ready) 1f else 0f, tween(600), label = "animatedCoverFade")
-    if (!ready) {
-        // The clip's own sharp frame while it prepares, over the still cover.
-        cover.posterUrl?.let {
-            Artwork(
-                it.artworkAt(com.grayguava.legato.base.model.PLAYER_ART_PX),
-                Modifier.fillMaxSize(),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-            )
-        }
-    }
+    val shown = ready && sized
+    LaunchedEffect(playing, shown) { exo.playWhenReady = playing && shown }
+    val fade by animateFloatAsState(if (shown) 1f else 0f, tween(600), label = "animatedCoverFade")
     // A TextureView, not a SurfaceView: the cover's fade masks and this fade-in
     // are drawn by Compose into the same layer, and a SurfaceView punches
     // through both (the animated cover would end in a hard edge).
