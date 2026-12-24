@@ -904,7 +904,7 @@ public fun PlayerLayout(
                                 design()
                                 // What's playing, said at the cover's bottom edge: the fade begins there, so it reads.
                                 if (state.ui.statsForNerds) NerdStatsLine(
-                                    state.audioFormat,
+                                    state.audioFormat, current.videoId,
                                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = dims.statsInset),
                                 )
                             }

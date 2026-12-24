@@ -898,25 +898,75 @@ public fun SongStatus(source: String?) {
     )
 }
 
-/** What's actually playing, said in one line: codec, bitrate, sample rate and channels. */
+/** What's actually playing, said in one line: codec, bitrate, container, sample rate, depth and channels. */
 @Composable
-public fun NerdStatsLine(format: AudioFormatInfo?, modifier: Modifier = Modifier) {
+public fun NerdStatsLine(format: AudioFormatInfo?, mediaId: String? = null, modifier: Modifier = Modifier) {
     val picked by NerdStats.lastPicked.collectAsState()
-    val kbps = format?.bitrateKbps ?: picked?.second
-    val parts = listOfNotNull(
+    val source by NerdStats.playbackSource.collectAsState()
+    val engine by NerdStats.engine.collectAsState()
+    val startup by NerdStats.startupMs.collectAsState()
+    val upgrading by NerdStats.upgrading.collectAsState()
+    val mine = source?.takeIf { mediaId == null || it.mediaId == null || it.mediaId == mediaId }
+    val bits = nerdStatsParts(
+        format = format,
+        pickedKbps = picked?.takeIf { mediaId == null || it.first == mediaId }?.second,
+        sourceKbps = mine?.kbps,
+    )
+    val second = listOfNotNull(
+        if (upgrading != null && (mediaId == null || upgrading == mediaId)) "Upgrading quality…" else null,
+        mine?.provider?.takeIf { it.isNotBlank() },
+        engine?.takeIf { e -> mine?.provider?.contains(e, ignoreCase = true) != true },
+        startup?.let { "$it ms to sound" },
+    )
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            bits.joinToString(" · ").ifEmpty { "Waiting for stream…" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+        if (second.isNotEmpty()) {
+            Text(
+                second.joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/**
+ * The format parts of the nerd line: codec, bitrate (the format's own, else
+ * derived from a lossless stream's rate/depth/channels, else the resolver's
+ * pick for this track), container when it says more than the codec does,
+ * sample rate, bit depth and channels.
+ */
+internal fun nerdStatsParts(format: AudioFormatInfo?, pickedKbps: Int?, sourceKbps: Int?): List<String> {
+    val lossless = format?.codec.equals("FLAC", ignoreCase = true) ||
+        format?.codec.equals("ALAC", ignoreCase = true) ||
+        format?.container.equals("FLAC", ignoreCase = true) ||
+        format?.container.equals("WAV", ignoreCase = true)
+    val derivedKbps = if (lossless) {
+        val bits = format?.bitDepth
+        val rate = format?.sampleRateHz
+        val channels = format?.channels
+        if (bits != null && rate != null && channels != null) rate * bits * channels / 1000 else null
+    } else {
+        null
+    }
+    val kbps = format?.bitrateKbps ?: derivedKbps ?: sourceKbps ?: pickedKbps
+    return listOfNotNull(
         format?.codec?.takeIf { it.isNotBlank() },
         kbps?.takeIf { it > 0 }?.let { "$it kbps" },
+        format?.container?.takeIf { it.isNotBlank() && !it.equals(format.codec, ignoreCase = true) },
         format?.sampleRateHz?.takeIf { it > 0 }?.let { "%.1f".format(it / 1000f).removeSuffix(".0") + " kHz" },
+        format?.bitDepth?.takeIf { it > 0 }?.let { "$it-bit" },
         format?.channels?.let { if (it == 1) "Mono" else if (it == 2) "Stereo" else "$it ch" },
-    )
-    Text(
-        parts.joinToString(" · ").ifEmpty { "Waiting for stream…" },
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
     )
 }
 

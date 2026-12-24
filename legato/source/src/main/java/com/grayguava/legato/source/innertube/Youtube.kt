@@ -2,6 +2,7 @@ package com.grayguava.legato.source.innertube
 
 import android.content.Context
 import com.grayguava.legato.base.DebugLog
+import com.grayguava.legato.base.NerdStats
 import com.grayguava.legato.base.Http as LegatoHttp
 import com.grayguava.legato.base.LoudnessStore as LegatoLoudnessStore
 import com.grayguava.legato.settings.AppSettings
@@ -87,8 +88,14 @@ public object Youtube {
             innerTubeX = innerTubeX,
             logger = legatoSourceLogger,
             audioQualityCeiling = { AppSettings.effectiveAudioQuality.maxKbps },
-            onStreamPicked = { id, kbps -> DebugLog.d("StreamResolver", "picked $id at $kbps kbps") },
-            onEngine = { engine -> DebugLog.d("StreamResolver", "engine $engine") },
+            onStreamPicked = { id, kbps ->
+                DebugLog.d("StreamResolver", "picked $id at $kbps kbps")
+                NerdStats.onStreamPicked(id, kbps)
+            },
+            onEngine = { engine ->
+                DebugLog.d("StreamResolver", "engine $engine")
+                NerdStats.onEngine(engine)
+            },
             upgraded = upgraded,
             loudnessStore = loudnessBacking,
         )

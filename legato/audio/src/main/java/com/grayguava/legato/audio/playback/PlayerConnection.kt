@@ -177,6 +177,7 @@ public class PlayerConnection(private val context: Context) {
                     bitrateKbps = it.bitrate.takeIf { b -> b > 0 }?.div(1000),
                     sampleRateHz = flac?.rate ?: it.sampleRate.takeIf { r -> r > 0 },
                     channels = flac?.channels ?: it.channelCount.takeIf { c -> c > 0 },
+                    container = it.containerMimeType?.substringAfter('/')?.uppercase(),
                     bitDepth = flac?.bits ?: when (it.pcmEncoding) {
                         C.ENCODING_PCM_8BIT -> 8
                         C.ENCODING_PCM_16BIT -> 16
@@ -580,4 +581,4 @@ public class PlayerConnection(private val context: Context) {
     public fun bufferedPositionMs(): Long = controller?.bufferedPosition ?: 0L
 }
 
-public data class AudioFormatInfo(val codec: String?, val bitrateKbps: Int?, val sampleRateHz: Int?, val channels: Int?, val bitDepth: Int? = null)
+public data class AudioFormatInfo(val codec: String?, val bitrateKbps: Int?, val sampleRateHz: Int?, val channels: Int?, val bitDepth: Int? = null, val container: String? = null)
