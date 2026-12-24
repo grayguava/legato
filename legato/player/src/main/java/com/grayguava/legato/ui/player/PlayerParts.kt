@@ -191,11 +191,9 @@ public fun PlayerBackdrop(
         CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize())
         if (fullCover) {
             CoverSwap(CoverShown(artworkUrl, index, songId)) { url, motion ->
-                // The cover is a square, the shape the art arrives in: full width,
-                // never scaled past it to fill the taller area below, which cut its
-                // sides off. It starts below the status bar and the "Playing from"
-                // line, fading in from the blur left there, and fades out over its
-                // lower half into the backdrop.
+                // The cover is a square, the shape the art arrives in: full width.
+                // It runs from the top of the screen, cropped to fill the taller
+                // box, and fades out over its lower part into the backdrop.
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = if (fullCoverVisible) 1f else 0f }) {
                 val height = maxWidth
                 // The art the page has room for: the fade has to be over by the end of
@@ -206,26 +204,30 @@ public fun PlayerBackdrop(
                 // edge, and too short a run leaves them legible right up to a line.
                 val arrive = fadeFrom(seed).coerceAtMost(visible * 0.13f) * 0.85f
                 val leave = fadeFrom(seed).coerceAtMost(visible * 0.24f) * 0.90f
-                val share = (leave / height).coerceIn(0f, 0.85f)
-                val solidTo = (visible / height) - share
                 val riseRoom = arrive
-                val rise = (arrive / height).coerceIn(0f, 0.85f)
+                // Still and motion loop alike run from the very top of the screen
+                // (the status bar sits over them under the scrim below), cropped
+                // to fill, and fade out over their lower part into the backdrop.
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = topInset)
-                        .height(height)
+                        .height(topInset + height)
                         .then(motion)
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
+                            val endT = ((topInset + visible) / (topInset + height)).coerceIn(0f, 1f)
+                            val startT = (endT - (leave / (topInset + height))).coerceIn(0f, 1f)
                             drawRect(
                                 Brush.verticalGradient(
                                     *Array(FADE_CURVE_STOPS + 1) { i ->
                                         val t = i / FADE_CURVE_STOPS.toFloat()
-                                        val gone = if (share > 0f && t > solidTo) smootherStep(((t - solidTo) / share).coerceAtMost(1f)) else 0f
-                                        val arriving = if (rise > 0f && t < rise) 1f - smootherStep(t / rise) else 0f
-                                        t to Color.Black.copy(alpha = (1f - gone) * (1f - arriving))
+                                        val gone = when {
+                                            t >= endT -> 1f
+                                            startT < endT && t > startT -> smootherStep(((t - startT) / (endT - startT)).coerceAtMost(1f))
+                                            else -> 0f
+                                        }
+                                        t to Color.Black.copy(alpha = 1f - gone)
                                     },
                                 ),
                                 blendMode = BlendMode.DstIn,
@@ -236,38 +238,8 @@ public fun PlayerBackdrop(
                         url.artworkAt(com.grayguava.legato.base.model.PLAYER_ART_PX),
                         Modifier.matchParentSize(),
                         shape = RectangleShape,
-                    )
-                }
-                // The motion loop runs from the very top of the screen, over the
-                // still square, under the same bottom fade the still gets.
-                if (animatedCover != null) {
-                    val totalHeight = topInset + height
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(totalHeight)
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                val endT = ((topInset + visible) / totalHeight).coerceIn(0f, 1f)
-                                val startT = (endT - (leave / totalHeight)).coerceIn(0f, 1f)
-                                drawRect(
-                                    Brush.verticalGradient(
-                                        *Array(FADE_CURVE_STOPS + 1) { i ->
-                                            val t = i / FADE_CURVE_STOPS.toFloat()
-                                            val gone = when {
-                                                t >= endT -> 1f
-                                                startT < endT && t > startT -> smootherStep(((t - startT) / (endT - startT)).coerceAtMost(1f))
-                                                else -> 0f
-                                            }
-                                            t to Color.Black.copy(alpha = 1f - gone)
-                                        },
-                                    ),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            },
                     ) {
-                        AnimatedCoverVideo(animatedCover, playing)
+                        animatedCover?.let { AnimatedCoverVideo(it, playing) }
                     }
                 }
                 // A light scrim over the status line and the cover's own top, eased
