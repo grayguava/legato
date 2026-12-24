@@ -5,15 +5,21 @@ import android.content.Context
 import androidx.core.net.toUri
 import com.grayguava.legato.base.DebugLog
 import com.grayguava.legato.base.model.Song
+import com.grayguava.legato.base.model.durationMillis
 import com.grayguava.legato.settings.AppSettings
+import com.grayguava.legato.settings.AnimatedCoverSource
 import com.grayguava.legato.settings.CoverSource
+import com.grayguava.legato.settings.animatedSourcegatoId
 import com.grayguava.legato.settings.sourcegatoId
 import com.grayguava.legato.source.BuildConfig
 import com.grayguava.legato.source.sourcegatoHttp
 import com.grayguava.sourcegato.api.SourceLogger
 import com.grayguava.sourcegato.api.artwork.ArtistArt
+import com.grayguava.sourcegato.api.artwork.AnimatedCover
+import com.grayguava.sourcegato.api.artwork.AnimatedCoverConfig
 import com.grayguava.sourcegato.api.artwork.ArtworkConfig
 import com.grayguava.sourcegato.api.artwork.SourceToggle
+import com.grayguava.sourcegato.artwork.AnimatedCovers
 import com.grayguava.sourcegato.artwork.CoverService
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +61,7 @@ public object AlbumCovers {
     }
 
     @Volatile private var service: CoverService? = null
+    @Volatile private var animatedService: AnimatedCovers? = null
     private val serviceLock = Any()
 
     public fun init(context: Context) {
@@ -159,5 +166,33 @@ public object AlbumCovers {
             album = song.albumName,
             durationMs = durationMs,
         )?.url
+    }
+
+    /**
+     * The looping motion cover for [song] from the switched-on animated
+     * sources in their order, or null when none has one (or the master
+     * switch is off). The order is a live lambda over the saved settings,
+     * as with [service]. Community manifests are code-declared in
+     * sourcegato, not settings, so none are offered here.
+     */
+    public suspend fun animated(song: Song): AnimatedCover? {
+        if (!AppSettings.animatedCovers.value.enabled) return null
+        if (!wants(song)) return null
+        val animated = animatedService ?: synchronized(serviceLock) {
+            animatedService ?: AnimatedCovers(
+                config = {
+                    AnimatedCoverConfig(
+                        sources = AppSettings.animatedCovers.value.ordered.map {
+                            SourceToggle(it.source.animatedSourcegatoId, it.enabled)
+                        },
+                    )
+                },
+                http = sourcegatoHttp,
+                logger = logger,
+            ).also { animatedService = it }
+        }
+        return withContext(Dispatchers.IO) {
+            animated.animatedFor(song.title, song.artist, song.albumName, song.durationMillis())
+        }
     }
 }

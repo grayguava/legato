@@ -136,6 +136,14 @@ import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.formatTime
 import com.grayguava.legato.ui.icons.SfIcons
+import com.grayguava.legato.source.covers.AlbumCovers
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -539,6 +547,7 @@ public fun ArtworkPane(
                     },
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
+                AnimatedCoverVideo(song, isPlaying)
             }
         }
         }
@@ -1142,4 +1151,57 @@ internal fun seekStepMs(key: Key, durationMs: Long): Long? {
         Key.DirectionLeft, Key.MediaRewind -> -step
         else -> null
     }
+}
+
+/**
+ * The song's looping motion cover over its still art, when a catalogue has
+ * one and animated covers are on: the still stands underneath until the
+ * clip is actually ready, the clip loops muted and follows play/pause, and
+ * any failure just leaves the still cover. Playback upgrades (audio) are
+ * the main player's business; this player is video-only and silent.
+ */
+@Composable
+private fun AnimatedCoverVideo(song: Song, playing: Boolean) {
+    val animatedSettings by AppSettings.animatedCovers.collectAsState()
+    var loopUrl by remember(song.videoId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(song.videoId, animatedSettings) {
+        loopUrl = if (animatedSettings.enabled) AlbumCovers.animated(song)?.url else null
+    }
+    val url = loopUrl ?: return
+    val context = LocalContext.current
+    val exo = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_ONE
+            volume = 0f
+            setMediaItem(MediaItem.fromUri(url))
+            prepare()
+        }
+    }
+    DisposableEffect(exo) { onDispose { exo.release() } }
+    var ready by remember(url) { mutableStateOf(false) }
+    DisposableEffect(exo) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                ready = state == Player.STATE_READY
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                ready = false
+            }
+        }
+        exo.addListener(listener)
+        onDispose { exo.removeListener(listener) }
+    }
+    LaunchedEffect(playing, ready) { exo.playWhenReady = playing && ready }
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                player = exo
+                useController = false
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+            }
+        },
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (ready) 1f else 0f },
+    )
 }

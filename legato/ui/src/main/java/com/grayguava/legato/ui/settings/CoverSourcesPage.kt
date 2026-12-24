@@ -35,6 +35,7 @@ import com.grayguava.legato.settings.CoverSource
 import com.grayguava.legato.settings.CoverSourceEntry
 import com.grayguava.legato.ui.components.AppSwitch
 import com.grayguava.legato.ui.components.GroupCard
+import com.grayguava.legato.ui.components.GroupLabel
 import com.grayguava.legato.ui.components.RowDivider
 import com.grayguava.legato.ui.components.SettingRow
 import com.grayguava.legato.ui.components.ToggleRow
@@ -55,6 +56,7 @@ private val ROW = 68.dp
 @Composable
 internal fun CoverSourcesPage() {
     val settings by AppSettings.covers.collectAsState()
+    val animated by AppSettings.animatedCovers.collectAsState()
     val ui by AppSettings.ui.collectAsState()
     val rowPx = with(LocalDensity.current) { ROW.toPx() }
     var dragged by remember { mutableStateOf<Int?>(null) }
@@ -150,6 +152,32 @@ internal fun CoverSourcesPage() {
                             })
                         }
                     }
+                }
+            }
+        }
+        GroupLabel("Animated covers")
+        GroupCard {
+            ToggleRow(
+                "Animated covers",
+                animated.enabled,
+                { v -> AppSettings.updateAnimatedCovers { it.copy(enabled = v) } },
+                summary = "Looping motion artwork in the player when a catalogue below has one for the song, over the still cover",
+                icon = SfIcons.PlayCircle,
+            )
+            if (animated.enabled) {
+                animated.ordered.forEachIndexed { i, entry ->
+                    if (i >= 0) RowDivider()
+                    ToggleRow(
+                        entry.source.label,
+                        entry.enabled,
+                        { v ->
+                            AppSettings.updateAnimatedCovers { s ->
+                                s.copy(sources = s.ordered.map { if (it.source == entry.source) it.copy(enabled = v) else it })
+                            }
+                        },
+                        summary = entry.source.summary,
+                        icon = SfIcons.Album,
+                    )
                 }
             }
         }
