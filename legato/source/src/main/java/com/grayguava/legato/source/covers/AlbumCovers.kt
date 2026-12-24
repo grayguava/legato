@@ -152,7 +152,8 @@ public object AlbumCovers {
     }
 
     /** What Apple shows at the top of an artist page, through the same service. */
-    internal suspend fun artistArt(artistName: String): ArtistArt? = service().artistArt(artistName)
+    internal suspend fun artistArt(artistName: String, evidenceTitles: List<String> = emptyList()): ArtistArt? =
+        service().artistArt(artistName, evidenceTitles)
 
     /** What is already known of an artist's header art without asking. */
     internal fun cachedArtistArt(artistName: String): ArtistArt? = service().cachedArtistArt(artistName)
@@ -204,7 +205,6 @@ public object AlbumCovers {
                 cacheFile = animatedFile,
                 logger = logger,
                 communityManifestUrls = listOf(COMMUNITY_CANVAS_MANIFEST),
-                appleCover = sharedAppleCover,
                 appleToken = sharedAppleToken,
             ).also { animatedService = it }
         }

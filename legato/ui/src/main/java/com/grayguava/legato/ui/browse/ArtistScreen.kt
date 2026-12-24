@@ -172,6 +172,13 @@ internal fun ArtistPageView(
             ?: page?.name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it)?.heroUrl }
             ?: page?.thumbnailUrl.artworkAt(ARTIST_PHOTO_PX)
     }
+    var appleArt by remember(browseId, page?.name) {
+        mutableStateOf(page?.name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) })
+    }
+    androidx.compose.runtime.LaunchedEffect(page?.name) {
+        val n = page?.name ?: return@LaunchedEffect
+        appleArt = com.grayguava.legato.source.covers.AppleArtistArtRepository.artFor(n, page?.songs.orEmpty().map { it.title }) ?: appleArt
+    }
     val context = LocalContext.current
     androidx.compose.runtime.LaunchedEffect(photo, page?.name) {
         val name = page?.name ?: return@LaunchedEffect
@@ -184,7 +191,7 @@ internal fun ArtistPageView(
         )
         if (ready is coil3.request.SuccessResult) ArtistPhotos.upgrade(browseId, hero)
     }
-    ArtistTint(photo) {
+    ArtistTint(photo, appleArt?.background) {
         // The playlist page's shape: GlassPage outermost, its own still wash
         // nested inside the recording and painted as the layer's background.
         // The buttons then bend that wash, which does not move - the photo
@@ -210,7 +217,7 @@ internal fun ArtistPageView(
             ) {
                 val band = com.grayguava.legato.ui.components.rememberRubberBand()
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
-                    item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band) }
+                    item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band, appleArt) }
                     if (page == null) {
                         item(key = "top-placeholder") { SectionHeader("Top songs", compact = true) }
                         items(4, key = { "song-placeholder:$it" }) { SongRowPlaceholder() }
@@ -249,10 +256,11 @@ internal fun ArtistPageView(
  * rather than snapping.
  */
 @Composable
-private fun ArtistTint(photoUrl: String?, content: @Composable () -> Unit) {
+private fun ArtistTint(photoUrl: String?, backgroundArgb: Int? = null, content: @Composable () -> Unit) {
     val ui by AppSettings.ui.collectAsState()
     val base = MaterialTheme.colorScheme
-    val seed = rememberArtworkSeed(photoUrl)
+    val urlSeed = rememberArtworkSeed(photoUrl)
+    val seed = backgroundArgb?.let { Color(it) } ?: urlSeed
     val dark = base.background.luminance() < 0.5f
     // Always built, so the composition keeps its shape when the seed arrives.
     val accents = rememberDynamicColorScheme(seedColor = seed ?: base.primary, isDark = dark, isAmoled = false, style = PaletteStyle.TonalSpot)
@@ -290,22 +298,19 @@ private fun ArtistTint(photoUrl: String?, content: @Composable () -> Unit) {
  * so it slides away slower than the page, unless animation is reduced.
  */
 @Composable
-private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListState, actions: SongActions, band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null) {
+private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListState, actions: SongActions, band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null, apple: com.grayguava.sourcegato.api.artwork.ArtistArt? = null) {
     val ui by AppSettings.ui.collectAsState()
     val still = ui.reduceAnimation
     val background = MaterialTheme.colorScheme.background
     // Apple Music's header for the artist, when it has one: a sharper photo, and
     // for some a looping video. YouTube's photo shows until (and unless) it comes.
     val name = page?.name
-    var apple by remember(name) { mutableStateOf(name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) }) }
-    androidx.compose.runtime.LaunchedEffect(name) {
-        if (name != null) apple = com.grayguava.legato.source.covers.AppleArtistArtRepository.artFor(name) ?: apple
-    }
     val shown = photo
     // The clip only where moving pictures are welcome and data is free. It plays
     // over whichever photo is shown: Apple art arriving after the pinned YouTube
-    // photo still brings its video with it on this visit, not the next.
-    val video = apple?.videoUrl?.takeIf { !still && !AppSettings.onMeteredNetwork() }
+    // photo still brings its video with it on this visit, not the next. The wide
+    // 16:9 header clip frames this header properly; the square one is the fallback.
+    val video = (apple?.wideVideoUrl ?: apple?.videoUrl)?.takeIf { !still && !AppSettings.onMeteredNetwork() }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // 47% of the screen tall like a playlist cover; on a wide window it would be a wall, so it stops growing.
