@@ -297,10 +297,15 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
     // Apple Music's header for the artist, when it has one: a sharper photo, and
     // for some a looping video. YouTube's photo shows until (and unless) it comes.
     val name = page?.name
-    val apple = remember(name) { name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) } }
+    var apple by remember(name) { mutableStateOf(name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) }) }
+    LaunchedEffect(name) {
+        if (name != null) apple = com.grayguava.legato.source.covers.AppleArtistArtRepository.artFor(name) ?: apple
+    }
     val shown = photo
-    // The clip only where moving pictures are welcome and data is free.
-    val video = apple?.videoUrl?.takeIf { apple?.heroUrl == shown && !still && !AppSettings.onMeteredNetwork() }
+    // The clip only where moving pictures are welcome and data is free. It plays
+    // over whichever photo is shown: Apple art arriving after the pinned YouTube
+    // photo still brings its video with it on this visit, not the next.
+    val video = apple?.videoUrl?.takeIf { !still && !AppSettings.onMeteredNetwork() }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // 47% of the screen tall like a playlist cover; on a wide window it would be a wall, so it stops growing.
