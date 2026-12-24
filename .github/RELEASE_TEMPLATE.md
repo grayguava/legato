@@ -36,7 +36,7 @@
 ### Internal
 
 - The build toolchain moved to Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0, with AGP 9's transitional opt-outs in `gradle.properties`.
-- Legato pins sourcegato at 0.15.0 across every artifact, including the `addons` module, the playlist-import reading in `:links` (Spotify and Apple Music, no sign-in) behind playlist import, and animated-cover reading in `:artwork` behind the player's motion artwork; the settings pin aligns to the same master version.
+- Legato pins sourcegato at 0.15.1 across every artifact, including the `addons` module, the playlist-import reading in `:links` (Spotify and Apple Music, no sign-in) behind playlist import, and animated-cover reading in `:artwork` behind the player's motion artwork; the settings pin aligns to the same master version.
 - Release assets are now just `arm64-v8a.apk` and `universal.apk` under constant bare names. We dropped the armeabi-v7a and x86_64 builds, and the updater's legacy versioned-name matching stays until bare names have shipped a few releases.
 - Addon handling lives in its own `:addonService` module (catalogue lifecycle, candidate matching and stream verification behind one facade), so a future first-party addon and its hardware-proof lockdown land there without touching playback or sourcing.
 - `FloatingDialog` gained a `stackedButton` slot: a full-width flat action row between the text and the side-by-side buttons, at exactly the same height as the buttons below it.
