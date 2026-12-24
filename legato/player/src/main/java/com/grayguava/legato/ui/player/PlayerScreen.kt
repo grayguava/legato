@@ -96,6 +96,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -185,6 +186,8 @@ public data class PlayerUiState(
     val loadingMessage: String? = null,
     /** The song's looping motion cover, when a catalogue has one for it. */
     val animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
+    /** The playing clip's latest captured frame, for live re-tinting; null when no clip is playing. */
+    val animatedFrame: androidx.compose.ui.graphics.ImageBitmap? = null,
 )
 
 public class PlayerActions(
@@ -213,6 +216,7 @@ public fun PlayerScreen(
 ) {
     val song by vm.currentSong.collectAsState()
     val animatedCover by vm.animatedCover.collectAsState()
+    val animatedFrame by vm.animatedFrame.collectAsState()
     val current = song ?: return
     val sound by AppSettings.sound.collectAsState()
     val isPlaying by vm.isPlaying.collectAsState()
@@ -253,6 +257,7 @@ public fun PlayerScreen(
             lyrics, queue, currentIndex, upNext, sound, ui, source, audioFormat,
             shuffleMode, smartShuffleAvailable, loadingMessage,
             animatedCover = animatedCover?.takeIf { it.first == shown.videoId }?.second,
+            animatedFrame = animatedFrame,
         ),
         position = rememberPlaybackPosition(vm),
         buffered = vm::bufferedPositionMs,
@@ -260,6 +265,7 @@ public fun PlayerScreen(
         seeks = rememberSeekCount(vm),
         onCovering = onCovering,
         docked = docked,
+        onFrameCaptured = vm::onAnimatedFrame,
     )
 }
 
@@ -289,6 +295,8 @@ public fun PlayerLayout(
      * [PlayerActions.collapse] folds the pane away instead of closing a sheet.
      */
     docked: Boolean = false,
+    /** Hears each frame captured from the playing clip, for live re-tinting. */
+    onFrameCaptured: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {},
 ) {
     val current = state.song
     val dims = LocalPlayerDimens.current
@@ -583,7 +591,10 @@ public fun PlayerLayout(
         }
     }
 
-    val artworkSeed = rememberArtworkSeed(current.thumbnailUrl)
+    val stillSeed = rememberArtworkSeed(current.thumbnailUrl)
+    // The clip's own latest frame, averaged: the theme follows the video as it plays.
+    val liveSeed = state.animatedFrame?.let { frame -> androidx.compose.runtime.remember(frame) { frameSeedColor(frame) } }
+    val artworkSeed = liveSeed ?: stillSeed
     PlayerTheme(seed = artworkSeed, neutral = apple) {
         Box(
             Modifier
@@ -722,6 +733,8 @@ public fun PlayerLayout(
                     songId = current.videoId,
                     seed = artworkSeed,
                     animatedCover = state.animatedCover,
+                    liveFrame = state.animatedFrame,
+                    onFrameCaptured = onFrameCaptured,
                 )
             }
 
@@ -904,6 +917,7 @@ public fun PlayerLayout(
                                             animate = !state.ui.reduceAnimation,
                                             index = state.currentIndex,
                                             animatedCover = state.animatedCover,
+                                            onFrameCaptured = onFrameCaptured,
                                         )
                                 }
                                 }
@@ -1729,4 +1743,13 @@ internal class PaneFlight {
         home = null
         com.grayguava.legato.ui.components.PlayerMorph.flying = false
     }
+}
+
+/** The dominant colour of a captured clip frame, for re-tinting the player from the video itself. */
+private fun frameSeedColor(frame: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.Color? {
+    val bitmap = frame.asAndroidBitmap()
+    if (bitmap.width <= 0 || bitmap.height <= 0) return null
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    return com.grayguava.legato.ui.theme.dominantColorArgb(pixels)?.let { androidx.compose.ui.graphics.Color(it) }
 }

@@ -51,6 +51,15 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
     /** The playing track's looping motion cover, found while it starts; by its id when there. */
     private val _animatedCover = MutableStateFlow<Pair<String, com.grayguava.sourcegato.api.artwork.AnimatedCover?>?>(null)
     public val animatedCover: StateFlow<Pair<String, com.grayguava.sourcegato.api.artwork.AnimatedCover?>?> = _animatedCover.asStateFlow()
+
+    /** The playing clip's latest captured frame, for the live-tinted backdrop; null until one lands. */
+    private val _animatedFrame = MutableStateFlow<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    public val animatedFrame: StateFlow<androidx.compose.ui.graphics.ImageBitmap?> = _animatedFrame.asStateFlow()
+
+    /** A frame captured from the playing clip, to re-tint the backdrop from. */
+    public fun onAnimatedFrame(frame: androidx.compose.ui.graphics.ImageBitmap) {
+        _animatedFrame.value = frame
+    }
     public val currentSong: StateFlow<Song?> = combine(player.currentSong, betterCover) { song, better ->
         song?.copy(thumbnailUrl = artwork.choose(song, better?.takeIf { it.first == song.videoId }?.second)) ?: run { artwork.clear(); null }
     }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
@@ -93,6 +102,7 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
         }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             player.currentSong.distinctUntilChangedBy { it?.videoId }.collectLatest { song ->
+                _animatedFrame.value = null
                 if (song == null || !com.grayguava.legato.source.covers.AlbumCovers.wants(song)) return@collectLatest
                 val ui = AppSettings.ui.value
                 if (!ui.albumCovers) return@collectLatest

@@ -148,6 +148,7 @@ import kotlin.math.roundToInt
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import coil3.imageLoader
@@ -180,6 +181,10 @@ public fun PlayerBackdrop(
     seed: Color? = null,
     /** The song's looping motion cover, over the still art when there is one. */
     animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
+    /** The clip's latest captured frame, drawn blurred behind everything once captured. */
+    liveFrame: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** Hears each frame captured from the clip, for live re-tinting. */
+    onFrameCaptured: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {},
     /**
      * How much height the page actually gives the art below [topInset]. The full
      * cover's fade has to be finished by the end of it; left zero, the square decides.
@@ -188,7 +193,7 @@ public fun PlayerBackdrop(
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.background(scheme.surface)) {
-        CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize(), coverTop = if (fullCover) topInset else 0.dp)
+        CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize(), coverTop = if (fullCover) topInset else 0.dp, liveFrame = liveFrame)
         if (fullCover) {
             CoverSwap(CoverShown(artworkUrl, index, songId)) { url, motion ->
                 // The cover is a square, the shape the art arrives in: full width.
@@ -239,7 +244,7 @@ public fun PlayerBackdrop(
                         Modifier.matchParentSize(),
                         shape = RectangleShape,
                     ) {
-                        animatedCover?.let { AnimatedCoverVideo(it, playing) }
+                        animatedCover?.let { AnimatedCoverVideo(it, playing, onFrameCaptured) }
                     }
                 }
                 // A light scrim over the status line and the cover's own top, eased
@@ -338,7 +343,7 @@ private fun fadeFrom(seed: Color?): Dp {
  * own, then blurred; before Android 12, which has no blur, the stretch alone does it.
  */
 @Composable
-private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier = Modifier, coverTop: Dp = 0.dp) {
+private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier = Modifier, coverTop: Dp = 0.dp, liveFrame: androidx.compose.ui.graphics.ImageBitmap? = null) {
     val scheme = MaterialTheme.colorScheme
     // Stepped like the mesh: a slow drift needs only a dozen steps a second, and each step
     // makes the player's glass blur and bend again.
@@ -365,7 +370,7 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
     LaunchedEffect(small) { if (small != null) first = false }
     val settle = if (first) androidx.compose.animation.core.snap<Float>() else tween(900)
     Box(modifier.background(lerp(scheme.surface, scheme.primaryContainer, 0.7f)).clipToBounds()) {
-        androidx.compose.animation.Crossfade(small, animationSpec = settle, label = "coverBlur") { img ->
+        androidx.compose.animation.Crossfade(liveFrame ?: small, animationSpec = settle, label = "coverBlur") { img ->
             if (img == null) return@Crossfade
             Box(
                 Modifier.fillMaxSize()
@@ -510,6 +515,8 @@ public fun ArtworkPane(
     index: Int = 0,
     /** The song's looping motion cover, over the still art when there is one. */
     animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
+    /** Hears each frame captured from the clip, for live re-tinting. */
+    onFrameCaptured: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {},
 ) {
     val coverShown by animateFloatAsState(1f, tween(450), label = "coverOverCanvas")
 
@@ -570,7 +577,7 @@ public fun ArtworkPane(
                     },
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
-                animatedCover?.let { AnimatedCoverVideo(it, isPlaying) }
+                animatedCover?.let { AnimatedCoverVideo(it, isPlaying, onFrameCaptured) }
             }
         }
         }
@@ -1184,7 +1191,7 @@ internal fun seekStepMs(key: Key, durationMs: Long): Long? {
  * the main player's business; this player is video-only and silent.
  */
 @Composable
-private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.AnimatedCover, playing: Boolean) {
+private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.AnimatedCover, playing: Boolean, onFrame: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {}) {
     val url = cover.url
     val context = LocalContext.current
     val exo = remember(url) {
@@ -1230,6 +1237,21 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
     }
     val shown = ready && sized
     LaunchedEffect(playing, shown) { exo.playWhenReady = playing && shown }
+    var textureView by remember(url) { mutableStateOf<android.view.TextureView?>(null) }
+    val animatedSettings by AppSettings.animatedCovers.collectAsState()
+    val uiSettings by AppSettings.ui.collectAsState()
+    // Live captures for the drifting backdrop: half a second apart in high
+    // performance mode (the crossfades overlap into continuous motion),
+    // two seconds otherwise. Off with animated covers, while paused, or
+    // before the clip's first frame is showing.
+    LaunchedEffect(url, playing, shown, animatedSettings.enabled, uiSettings.highRefreshRate) {
+        if (!shown || !playing || !animatedSettings.enabled) return@LaunchedEffect
+        withFrameNanos { }
+        while (isActive) {
+            textureView?.captureFrame()?.let(onFrame)
+            kotlinx.coroutines.delay(if (uiSettings.highRefreshRate) 500L else 2_000L)
+        }
+    }
     val fade by animateFloatAsState(if (shown) 1f else 0f, tween(600), label = "animatedCoverFade")
     // A TextureView, not a SurfaceView: the cover's fade masks and this fade-in
     // are drawn by Compose into the same layer, and a SurfaceView punches
@@ -1237,6 +1259,7 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
     AndroidView(
         factory = { ctx ->
             android.view.TextureView(ctx).apply {
+                textureView = this
                 surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
                     override fun onSurfaceTextureAvailable(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
                         exo.setVideoTextureView(this@apply)
@@ -1276,4 +1299,31 @@ private fun applyCrop(view: android.view.TextureView, w: Int, h: Int, videoSize:
     view.setTransform(android.graphics.Matrix().apply {
         setScale(scale, scale, w / 2f, h / 2f)
     })
+}
+
+/**
+ * The clip's current frame at 128px, copied asynchronously off the decoder's
+ * surface with [android.view.PixelCopy] — small enough that reading it back
+ * off the GPU is not an event, big enough that averaging it is stable.
+ */
+private suspend fun android.view.TextureView.captureFrame(): androidx.compose.ui.graphics.ImageBitmap? {
+    val surfaceTexture = surfaceTexture ?: return null
+    val bitmap = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+    val result = kotlinx.coroutines.suspendCancellableCoroutine<Int> { continuation ->
+        try {
+            val surface = android.view.Surface(surfaceTexture)
+            android.view.PixelCopy.request(surface, bitmap, { result ->
+                surface.release()
+                continuation.resume(result) { bitmap.recycle() }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        } catch (e: IllegalArgumentException) {
+            continuation.resume(android.view.PixelCopy.ERROR_SOURCE_INVALID) { bitmap.recycle() }
+        }
+    }
+    return if (result == android.view.PixelCopy.SUCCESS) {
+        bitmap.asImageBitmap()
+    } else {
+        bitmap.recycle()
+        null
+    }
 }
