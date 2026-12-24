@@ -1,6 +1,7 @@
 package com.grayguava.legato.audio.playback
 
 import android.net.Uri
+import java.util.concurrent.ConcurrentHashMap
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -489,6 +490,36 @@ internal class StreamUpgrader(
             to.volume = kotlin.math.sin(p * Math.PI / 2).toFloat()
             if (p >= 1f) break
             delay(10)
+        }
+    }
+
+    /** Addon streams found in the background after this song started, keyed by track. */
+    private val pendingAddons = ConcurrentHashMap<String, Uri>()
+
+    /**
+     * An addon copy of [id] was verified after [id] started on YouTube: swap to
+     * it once the song is sounding (the same settled conditions the quality
+     * upgrade waits for), quietly, through the usual bridge. A song that has
+     * moved on or is nearly over keeps what it started on.
+     */
+    fun enqueueAddon(id: String, uri: Uri) {
+        pendingAddons[id] = uri
+        scope.launch {
+            val settled = kotlinx.coroutines.withTimeoutOrNull(30_000) {
+                while (true) {
+                    val p = player()
+                    if (p != null && p.currentMediaItem?.mediaId == id && p.isPlaying && p.currentPosition >= UPGRADE_SETTLE_MS) break
+                    kotlinx.coroutines.delay(250)
+                }
+                true
+            } ?: return@launch
+            val p = player() ?: return@launch
+            if (p.currentMediaItem?.mediaId != id) return@launch
+            val next = pendingAddons.remove(id) ?: return@launch
+            val left = p.duration - p.currentPosition
+            if (p.duration > 0 && left < UPGRADE_MIN_REMAINING_MS) return@launch
+            Log.d(TAG, "Swapping $id to its addon stream")
+            swapToUpgrade(p, id, uri = next, quiet = true)
         }
     }
 

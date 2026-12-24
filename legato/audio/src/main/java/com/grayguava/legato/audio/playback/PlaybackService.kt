@@ -161,7 +161,7 @@ public class PlaybackService : MediaLibraryService() {
                 if (!isYouTubeId(id) || uri.getQueryParameter("fallback") == "youtube") return sources.createMediaSource(mediaItem)
                 val token = java.util.UUID.randomUUID().toString()
                 val tagged = uri.buildUpon().appendQueryParameter("startup", token).build()
-                val selection = StartupSelection(mediaItem.toSong(), uri)
+                val selection = StartupSelection(mediaItem.toSong(), uri, scope) { id, addonUri -> upgrader.enqueueAddon(id, addonUri) }
                 val choosing = ResolvingDataSource.Factory(cached) { spec ->
                     startupSelections[token] = selection
                     val resolved = runBlocking { selection.resolve(spec) }

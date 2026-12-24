@@ -12,32 +12,40 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 /**
- * The stream a song starts on. It is YouTube's own, chosen when the item is
- * opened; the player holds the choice while the song is being prepared.
+ * The stream a song starts on: always YouTube's own, chosen at once when the
+ * item is opened, so nothing holds up the first sound. A verified addon copy
+ * is looked for afterwards, in the background, and handed to [onAddonFound]
+ * for a mid-play swap (the way BitChord's second look upgrades a track that
+ * is already playing) instead of delaying the start on a catalogue search.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class StartupSelection(
     private val song: Song,
     private val original: Uri,
+    private val scope: kotlinx.coroutines.CoroutineScope? = null,
+    private val onAddonFound: (String, Uri) -> Unit = { _, _ -> },
 ) {
     private val mutex = Mutex()
     @Volatile var selected: Uri? = null
         private set
-    suspend fun resolve(spec: DataSpec): DataSpec = mutex.withLock {
-        currentCoroutineContext().ensureActive()
-        if (selected == null) {
-            val addon = addonUpgrade()
-            if (addon != null) {
-                selected = addon
-                com.grayguava.legato.base.DebugLog.d("StartupSelection", "${song.videoId} starts on an addon stream")
-            } else {
+    suspend fun resolve(spec: DataSpec): DataSpec {
+        val chosen = mutex.withLock {
+            currentCoroutineContext().ensureActive()
+            if (selected == null) {
                 selected = original
                 com.grayguava.legato.base.DebugLog.d("StartupSelection", "${song.videoId} starts on YouTube")
+                scope?.launch {
+                    val addon = runCatching { addonUpgrade() }.getOrNull() ?: return@launch
+                    com.grayguava.legato.base.DebugLog.d("StartupSelection", "${song.videoId}: addon upgrade found in background")
+                    onAddonFound(song.videoId, addon)
+                }
             }
+            selected!!
         }
-        spec.withUri(selected!!)
+        return spec.withUri(chosen)
     }
 
     /**
