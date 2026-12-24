@@ -23,6 +23,7 @@
 - Material's floating chrome (the dock, side rail, search orb, menus and mini player) now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
 - The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
 - The settings gear on Home and Library is larger than before.
+- Animated covers in the player: when Apple Music or TIDAL has motion artwork for the song, the cover loops it over the still art. Switch it and each source on or off under Settings → Cover sources.
 - New playlist import now also takes public Spotify and Apple Music playlist links: pick the source in the dialog, tracks are matched on YouTube Music, and the source playlist's cover is downloaded and kept with the copy until the playlist is deleted. Long Apple Music playlists may only include their first songs, which the import summary says when it happens. Repeating an import reuses already-matched songs instead of searching them again.
 - Segmented choices fit their container instead of truncating their labels in narrow popups.
 - Page and player colours now seed from the artwork's majority hue, deterministically and lightened a touch, so the same cover no longer flips its tint between visits.
@@ -35,7 +36,7 @@
 ### Internal
 
 - The build toolchain moved to Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0, with AGP 9's transitional opt-outs in `gradle.properties`.
-- Legato pins sourcegato at 0.14.3 across every artifact, including the `addons` module and the playlist-import reading in `:links` (Spotify and Apple Music, no sign-in) behind playlist import; the settings pin aligns to the same master version.
+- Legato pins sourcegato at 0.15.0 across every artifact, including the `addons` module, the playlist-import reading in `:links` (Spotify and Apple Music, no sign-in) behind playlist import, and animated-cover reading in `:artwork` behind the player's motion artwork; the settings pin aligns to the same master version.
 - Release assets are now just `arm64-v8a.apk` and `universal.apk` under constant bare names. We dropped the armeabi-v7a and x86_64 builds, and the updater's legacy versioned-name matching stays until bare names have shipped a few releases.
 - Addon handling lives in its own `:addonService` module (catalogue lifecycle, candidate matching and stream verification behind one facade), so a future first-party addon and its hardware-proof lockdown land there without touching playback or sourcing.
 - `FloatingDialog` gained a `stackedButton` slot: a full-width flat action row between the text and the side-by-side buttons, at exactly the same height as the buttons below it.
