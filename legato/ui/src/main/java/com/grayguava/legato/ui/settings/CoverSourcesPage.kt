@@ -163,6 +163,7 @@ internal fun CoverSourcesPage() {
                 { v -> AppSettings.updateAnimatedCovers { it.copy(enabled = v) } },
                 summary = "Looping motion artwork in the player when a catalogue below has one for the song, over the still cover",
                 icon = SfIcons.PlayCircle,
+                beta = true,
             )
             if (animated.enabled) {
                 animated.ordered.forEachIndexed { i, entry ->

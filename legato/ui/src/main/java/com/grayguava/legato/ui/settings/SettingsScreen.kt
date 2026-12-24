@@ -1112,7 +1112,7 @@ private fun settingsSections(
                     ToggleRow("Hide song status", ui.hideSongStatus, { v -> AppSettings.updateUi { it.copy(hideSongStatus = v) } }, summary = "Hides the \"Playing from\" line in the player", icon = SfIcons.Hidden)
                 },
                 Entry("Animated covers", "motion artwork video loop apple tidal cover") {
-                    ToggleRow("Animated covers", animatedCovers.enabled, { v -> AppSettings.updateAnimatedCovers { it.copy(enabled = v) } }, summary = "Looping motion artwork in the player over the still cover", icon = SfIcons.PlayCircle)
+                    ToggleRow("Animated covers", animatedCovers.enabled, { v -> AppSettings.updateAnimatedCovers { it.copy(enabled = v) } }, summary = "Looping motion artwork in the player over the still cover", icon = SfIcons.PlayCircle, beta = true)
                 },
             ),
         ),
