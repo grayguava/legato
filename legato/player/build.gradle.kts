@@ -60,6 +60,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    implementation("androidx.media3:media3-ui:1.11.1")
 
     // The shared look, and the models the player draws.
     api(project(":legato:uicore"))
@@ -70,7 +71,7 @@ dependencies {
     api(project(":legato:audio"))
     // Lyrics come from sourcegato (published via JitPack); Legato supplies only
     // the two sources that need its own Innertube layer, in LyricsSources below.
-    api("com.github.grayguava.sourcegato:lyrics:0.14.3")
+    api("com.github.grayguava.sourcegato:lyrics:0.15.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
