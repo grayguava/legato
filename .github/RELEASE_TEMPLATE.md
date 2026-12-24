@@ -2,7 +2,7 @@
 
 ### Highlights
 
-- **Add-ons, your own audio sources**: paste an addon server URL in Settings → Accounts and services → Add-ons, and when a song matches what an addon holds, playback and downloads can use its stream instead of YouTube's — at lossless quality, and only when the actual stream proves to be the recording it claims to be.
+- You can add your own audio sources as add-ons: paste an addon server URL in Settings → Accounts and services → Add-ons, and when a song matches what an addon holds, playback and downloads can use its stream instead of YouTube's. It upgrades to lossless only when the actual stream proves to be the recording it claims to be.
 
 ### Fixes
 
@@ -16,17 +16,17 @@
 ### Improvements
 
 - The Add-ons page lists addons in the order they are tried: drag a row by its handle to reorder, switch one off, or pick its declared quality right on the row. Tapping a row shows its URL, version and a colour-coded status (Not tested, Reachable, or the error), with a Test connection row above Cancel and Remove addon.
-- Adding an addon is probe-first: Paste a URL in the Add addon popup and Save only keeps it when the server answers healthy, with short errors like "Error: HTTP 401" instead of walls of URL.
+- Adding an addon probes first: paste a URL in the Add addon popup and Save keeps it only when the server answers healthy, with short errors like "Error: HTTP 401" instead of walls of URL.
 - Addon hosts join Network's service check, so a dead addon shows up next to every other service the app talks to.
 - Quality is now Low, Normal, High and Lossless: Lossless is the default everywhere and is the only rung that asks addons for a bit-exact stream, falling back to the best YouTube audio when none verifies.
 - Glass style is now Material or Liquid Glass: Material surfaces are fully static with no blur anywhere, and all frost and lens effects live in Liquid Glass.
-- Material's floating chrome — the dock, side rail, search orb, menus and mini player — now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
+- Material's floating chrome (the dock, side rail, search orb, menus and mini player) now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
 - The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
 - The settings gear on Home and Library is larger than before.
 - New playlist import now also takes public Spotify and Apple Music playlist links: pick the source in the dialog, tracks are matched on YouTube Music, and the source playlist's cover is downloaded and kept with the copy until the playlist is deleted. Long Apple Music playlists may only include their first songs, which the import summary says when it happens. Repeating an import reuses already-matched songs instead of searching them again.
-- Segmented choices now scale to the room they are given instead of truncating their labels in narrow popups.
-- Page and player colours now seed from the artwork's majority hue — deterministically, and lightened a touch — so the same cover no longer flips its tint between visits.
-- The Add-ons rows and the IPv4-only row now use the app-connected icon.
+- Segmented choices fit their container instead of truncating their labels in narrow popups.
+- Page and player colours now seed from the artwork's majority hue, deterministically and lightened a touch, so the same cover no longer flips its tint between visits.
+- The Add-ons rows and the IPv4-only row have a new icon.
 
 ### Docs
 
@@ -35,9 +35,9 @@
 ### Internal
 
 - The build toolchain moved to Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0, with AGP 9's transitional opt-outs in `gradle.properties`.
-- Sourcegato is pinned at 0.14.2 across every artifact, including the `addons` module and the new playlist-import reading in `:links` (Spotify and Apple Music, no sign-in) for upcoming import features; Legato's settings pin aligns to the same master version.
-- Release assets are now just `arm64-v8a.apk` and `universal.apk` under constant bare names; the armeabi-v7a and x86_64 builds are dropped, and the updater's legacy versioned-name matching stays until bare names have shipped a few releases.
-- Addon handling lives in its own `:addonService` module — catalogue lifecycle, candidate matching and stream verification behind one facade — so a future first-party addon and its hardware-proof lockdown land there without touching playback or sourcing.
+- Legato pins sourcegato at 0.14.2 across every artifact, including the `addons` module and the playlist-import reading in `:links` (Spotify and Apple Music, no sign-in) behind playlist import; the settings pin aligns to the same master version.
+- Release assets are now just `arm64-v8a.apk` and `universal.apk` under constant bare names. We dropped the armeabi-v7a and x86_64 builds, and the updater's legacy versioned-name matching stays until bare names have shipped a few releases.
+- Addon handling lives in its own `:addonService` module (catalogue lifecycle, candidate matching and stream verification behind one facade), so a future first-party addon and its hardware-proof lockdown land there without touching playback or sourcing.
 - `FloatingDialog` gained a `stackedButton` slot: a full-width flat action row between the text and the side-by-side buttons, at exactly the same height as the buttons below it.
 - The repository carries a `FUNDING.yml` for GitHub Sponsors.
 
