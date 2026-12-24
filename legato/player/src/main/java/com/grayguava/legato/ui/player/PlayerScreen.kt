@@ -257,8 +257,8 @@ public fun PlayerScreen(
             shown, isPlaying, isBuffering, hasNext, shuffle, repeat, duration,
             lyrics, queue, currentIndex, upNext, sound, ui, source, audioFormat,
             shuffleMode, smartShuffleAvailable, loadingMessage,
-            animatedCover = animatedCover?.takeIf { it.first == shown.videoId }?.second,
-            animatedFrame = animatedFrame,
+            animatedCover = if (animatedSettings.enabled) animatedCover?.takeIf { it.first == shown.videoId }?.second else null,
+            animatedFrame = if (animatedSettings.enabled) animatedFrame else null,
         ),
         position = rememberPlaybackPosition(vm),
         buffered = vm::bufferedPositionMs,
@@ -740,8 +740,8 @@ public fun PlayerLayout(
                     index = state.currentIndex,
                     songId = current.videoId,
                     seed = artworkSeed,
-                    animatedCover = if (animatedSettings.enabled) state.animatedCover else null,
-                    liveFrame = if (animatedSettings.enabled) state.animatedFrame else null,
+                    animatedCover = state.animatedCover,
+                    liveFrame = state.animatedFrame,
                     onFrameCaptured = onFrameCaptured,
                 )
             }
@@ -924,7 +924,7 @@ public fun PlayerLayout(
                                             current, state.isPlaying, onSwipeNext = actions.next, onSwipePrevious = actions.previous,
                                             animate = !state.ui.reduceAnimation,
                                             index = state.currentIndex,
-                                            animatedCover = if (animatedSettings.enabled) state.animatedCover else null,
+                                            animatedCover = state.animatedCover,
                                             onFrameCaptured = onFrameCaptured,
                                         )
                                 }
