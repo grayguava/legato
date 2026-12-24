@@ -370,52 +370,17 @@ private fun CoverBlur(artworkUrl: String?, moving: Boolean, modifier: Modifier =
     LaunchedEffect(small) { if (small != null) first = false }
     val settle = if (first) androidx.compose.animation.core.snap<Float>() else tween(900)
     Box(modifier.background(lerp(scheme.surface, scheme.primaryContainer, 0.7f)).clipToBounds()) {
-        androidx.compose.animation.Crossfade(liveFrame ?: small, animationSpec = settle, label = "coverBlur") { img ->
-            if (img == null) return@Crossfade
-            Box(
-                Modifier.fillMaxSize()
-                    .graphicsLayer {
-                        // Barely zoomed: the whole cover keeps its place on the screen, so
-                        // its top colours sit at the top and its bottom ones at the bottom.
-                        val s = 1.08f + 0.03f * sin(t * 0.21f)
-                        scaleX = s; scaleY = s
-                        translationX = size.width * 0.02f * sin(t * 0.13f)
-                        translationY = size.height * 0.015f * cos(t * 0.11f)
-                        // At full strength: the backdrop is the artwork's own colour, not a
-                        // wash of it over the theme tone, which greyed every cover alike.
-                        alpha = 1f
-                    }
-                    .then(if (canBlur) Modifier.blur(44.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
-                    .drawBehind {
-                        // Stretched over the screen with smooth filtering: the stretch
-                        // itself blends the colours into soft fields, and the blur smooths
-                        // what's left.
-                        val side = maxOf(size.width, size.height)
-                        drawImage(
-                            img,
-                            dstOffset = IntOffset(((size.width - side) / 2).toInt(), ((size.height - side) / 2).toInt()),
-                            dstSize = IntSize(side.toInt(), side.toInt()),
-                            filterQuality = FilterQuality.High,
-                        )
-                        if (coverTop > 0.dp) {
-                            // The same box the sharp cover occupies, cropped the same
-                            // way: the fade then lands on a blurred copy of itself
-                            // (same colours at the seam), not on differently-mapped art.
-                            val dstH = size.width + coverTop.toPx()
-                            val cropScale = maxOf(size.width / img.width, dstH / img.height)
-                            val srcW = (size.width / cropScale).toInt().coerceIn(1, img.width)
-                            val srcH = (dstH / cropScale).toInt().coerceIn(1, img.height)
-                            drawImage(
-                                img,
-                                srcOffset = IntOffset((img.width - srcW) / 2, (img.height - srcH) / 2),
-                                srcSize = IntSize(srcW, srcH),
-                                dstOffset = IntOffset.Zero,
-                                dstSize = IntSize(size.width.toInt(), dstH.toInt()),
-                                filterQuality = FilterQuality.High,
-                            )
-                        }
-                    },
-            )
+        // Live frames draw directly: crossfading on every capture (500ms apart
+        // in high performance mode) restarts the blend each time and blinks.
+        // Under the 44dp blur consecutive frames are near-identical, so the
+        // swap itself is invisible; only the still-to-live handoff crossfades.
+        if (liveFrame != null) {
+            CoverBlurImage(liveFrame, t, canBlur, coverTop)
+        } else {
+            androidx.compose.animation.Crossfade(small, animationSpec = settle, label = "coverBlur") { img ->
+                if (img == null) return@Crossfade
+                CoverBlurImage(img, t, canBlur, coverTop)
+            }
         }
         // Darker toward the bottom so the title and controls stay readable, but only
         // as far as that needs: the backdrop stays the cover's own colour, so the
@@ -1320,10 +1285,62 @@ private suspend fun android.view.TextureView.captureFrame(): androidx.compose.ui
             continuation.resume(android.view.PixelCopy.ERROR_SOURCE_INVALID) { bitmap.recycle() }
         }
     }
-    return if (result == android.view.PixelCopy.SUCCESS) {
+    return if (result == android.view.PixelCopy.SUCCESS && bitmap.isUsableFrame()) {
         bitmap.asImageBitmap()
     } else {
         bitmap.recycle()
         null
     }
+}
+
+/** One blurred backdrop draw: the art stretched soft under the drift, plus the cover-matched square at the top in full-cover. */
+@Composable
+private fun CoverBlurImage(img: androidx.compose.ui.graphics.ImageBitmap, t: Float, canBlur: Boolean, coverTop: Dp) {
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                val s = 1.08f + 0.03f * sin(t * 0.21f)
+                scaleX = s; scaleY = s
+                translationX = size.width * 0.02f * sin(t * 0.13f)
+                translationY = size.height * 0.015f * cos(t * 0.11f)
+                alpha = 1f
+            }
+            .then(if (canBlur) Modifier.blur(44.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
+            .drawBehind {
+                val side = maxOf(size.width, size.height)
+                drawImage(
+                    img,
+                    dstOffset = IntOffset(((size.width - side) / 2).toInt(), ((size.height - side) / 2).toInt()),
+                    dstSize = IntSize(side.toInt(), side.toInt()),
+                    filterQuality = FilterQuality.High,
+                )
+                if (coverTop > 0.dp) {
+                    val dstH = size.width + coverTop.toPx()
+                    val cropScale = maxOf(size.width / img.width, dstH / img.height)
+                    val srcW = (size.width / cropScale).toInt().coerceIn(1, img.width)
+                    val srcH = (dstH / cropScale).toInt().coerceIn(1, img.height)
+                    drawImage(
+                        img,
+                        srcOffset = IntOffset((img.width - srcW) / 2, (img.height - srcH) / 2),
+                        srcSize = IntSize(srcW, srcH),
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(size.width.toInt(), dstH.toInt()),
+                        filterQuality = FilterQuality.High,
+                    )
+                }
+            },
+    )
+}
+
+/** Whether a captured frame is a real picture, not an empty or black readback to flash into the backdrop. */
+private fun android.graphics.Bitmap.isUsableFrame(): Boolean {
+    if (width <= 0 || height <= 0) return false
+    if ((getPixel(width / 2, height / 2) ushr 24) == 0) return false
+    val pixels = IntArray(width * height)
+    getPixels(pixels, 0, width, 0, 0, width, height)
+    var luminance = 0L
+    for (pixel in pixels) {
+        luminance += (((pixel shr 16) and 0xFF) * 299 + ((pixel shr 8) and 0xFF) * 587 + (pixel and 0xFF) * 114) / 1000
+    }
+    return luminance / pixels.size >= 4
 }

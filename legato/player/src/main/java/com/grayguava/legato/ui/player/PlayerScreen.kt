@@ -592,8 +592,15 @@ public fun PlayerLayout(
     }
 
     val stillSeed = rememberArtworkSeed(current.thumbnailUrl)
-    // The clip's own latest frame, averaged: the theme follows the video as it plays.
-    val liveSeed = state.animatedFrame?.let { frame -> androidx.compose.runtime.remember(frame) { frameSeedColor(frame) } }
+    // The clip's own latest frame, averaged: the theme follows the video as it
+    // plays, but only adopts a new seed once it has actually moved — retargeting
+    // the theme tween on every sparkle makes the colours pump instead of drift.
+    var liveSeed by androidx.compose.runtime.remember(current.videoId) { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
+    LaunchedEffect(state.animatedFrame) {
+        val c = state.animatedFrame?.let { frameSeedColor(it) } ?: return@LaunchedEffect
+        val cur = liveSeed
+        if (cur == null || colorDistance(c, cur) > 0.08f) liveSeed = c
+    }
     val artworkSeed = liveSeed ?: stillSeed
     PlayerTheme(seed = artworkSeed, neutral = apple) {
         Box(
@@ -1752,4 +1759,12 @@ private fun frameSeedColor(frame: androidx.compose.ui.graphics.ImageBitmap): and
     val pixels = IntArray(bitmap.width * bitmap.height)
     bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
     return com.grayguava.legato.ui.theme.dominantColorArgb(pixels)?.let { androidx.compose.ui.graphics.Color(it) }
+}
+
+/** How far apart two colours read, 0 (same) to about 1 (opposite corners). */
+private fun colorDistance(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float {
+    val dr = a.red - b.red
+    val dg = a.green - b.green
+    val db = a.blue - b.blue
+    return kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
 }
