@@ -42,6 +42,9 @@ import kotlinx.serialization.json.Json
  * guard a catalogue service cannot know about.
  */
 public object AlbumCovers {
+    /** The community canvas index animated covers can come from (code-declared, not a setting). */
+    private const val COMMUNITY_CANVAS_MANIFEST = "https://vivimusicanvas.mkmdevilmi.workers.dev/canvas.json"
+
     private const val LOCAL_ART = "content://media/external/audio/albumart"
     private const val SEP = "\u0001"
 
@@ -181,8 +184,9 @@ public object AlbumCovers {
      * The looping motion cover for [song] from the switched-on animated
      * sources in their order, or null when none has one (or the master
      * switch is off). The order is a live lambda over the saved settings,
-     * as with [service]. Community manifests are code-declared in
-     * sourcegato, not settings, so none are offered here.
+     * as with [service]. The community canvas index is declared in code
+     * ([COMMUNITY_CANVAS_MANIFEST]) and answers after the bundled sources,
+     * with no settings toggle of its own.
      */
     public suspend fun animated(song: Song, durationMs: Long = song.durationMillis()): AnimatedCover? {
         if (!AppSettings.animatedCovers.value.enabled) return null
@@ -199,6 +203,7 @@ public object AlbumCovers {
                 http = sourcegatoHttp,
                 cacheFile = animatedFile,
                 logger = logger,
+                communityManifestUrls = listOf(COMMUNITY_CANVAS_MANIFEST),
                 appleCover = sharedAppleCover,
                 appleToken = sharedAppleToken,
             ).also { animatedService = it }
