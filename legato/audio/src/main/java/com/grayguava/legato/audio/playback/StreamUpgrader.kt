@@ -26,6 +26,19 @@ import kotlinx.coroutines.withContext
     internal const val AUDITION_TIMEOUT_MS: Long = 12_000L
 
 /**
+ * The extractor a sourcegato engine label names, in words a listener would
+ * use: its two engines are InnerTubeX and Legato's own Innertube walk (the
+ * signed-in Web Remix variant included); NewPipe and anything else pass
+ * through unchanged.
+ */
+public fun extractorLabel(engine: String): String = when (engine) {
+    "YouTube Music" -> "InnerTubeX"
+    "YouTube Music · backup" -> "Innertube walk"
+    "YouTube Music · your account" -> "Innertube · your account"
+    else -> engine
+}
+
+/**
  * The better stream of the song that is playing.
  *
  * As each song starts, a better stream of it is looked for and fetched ahead
@@ -500,7 +513,7 @@ internal class StreamUpgrader(
             uri?.let { startupToken(it) } != null -> "Loading audio…"
             LocalMusic.isLocal(item.mediaId) -> "Local file"
             uri?.scheme == "file" -> "Downloaded file"
-            else -> Youtube.resolver.engineFor(item.mediaId, uri?.let(::isUpgradedUri) == true)?.let { "YouTube · $it" } ?: "YouTube · cached stream or resolving"
+            else -> Youtube.resolver.engineFor(item.mediaId, uri?.let(::isUpgradedUri) == true)?.let(::extractorLabel) ?: "YouTube · cached stream or resolving"
         }
         NerdStats.onPlaybackSource(NerdStats.Source(provider, null, null,
             if (item != null && uri?.let(::videoIdOf) != null) Youtube.resolver.bitrateFor(item.mediaId, isUpgradedUri(uri)) else null,

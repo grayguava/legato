@@ -903,7 +903,6 @@ public fun SongStatus(source: String?) {
 public fun NerdStatsLine(format: AudioFormatInfo?, mediaId: String? = null, modifier: Modifier = Modifier) {
     val picked by NerdStats.lastPicked.collectAsState()
     val source by NerdStats.playbackSource.collectAsState()
-    val engine by NerdStats.engine.collectAsState()
     val startup by NerdStats.startupMs.collectAsState()
     val upgrading by NerdStats.upgrading.collectAsState()
     val mine = source?.takeIf { mediaId == null || it.mediaId == null || it.mediaId == mediaId }
@@ -915,7 +914,6 @@ public fun NerdStatsLine(format: AudioFormatInfo?, mediaId: String? = null, modi
     val second = listOfNotNull(
         if (upgrading != null && (mediaId == null || upgrading == mediaId)) "Upgrading quality…" else null,
         mine?.provider?.takeIf { it.isNotBlank() },
-        engine?.takeIf { e -> mine?.provider?.contains(e, ignoreCase = true) != true },
         startup?.let { "$it ms to sound" },
     )
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
