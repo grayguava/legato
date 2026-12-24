@@ -180,6 +180,8 @@ public fun PlayerBackdrop(
     fullCoverVisible: Boolean = true,
     /** The artwork's own tone, so the full-cover fade runs on the art rather than a flat ramp. */
     seed: Color? = null,
+    /** The song's looping motion cover, over the still art when there is one. */
+    animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
     /**
      * How much height the page actually gives the art below [topInset]. The full
      * cover's fade has to be finished by the end of it; left zero, the square decides.
@@ -237,6 +239,38 @@ public fun PlayerBackdrop(
                         Modifier.matchParentSize(),
                         shape = RectangleShape,
                     )
+                }
+                // The motion loop runs from the very top of the screen, over the
+                // still square, under the same bottom fade the still gets.
+                if (animatedCover != null) {
+                    val totalHeight = topInset + height
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(totalHeight)
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                val endT = ((topInset + visible) / totalHeight).coerceIn(0f, 1f)
+                                val startT = (endT - (leave / totalHeight)).coerceIn(0f, 1f)
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        *Array(FADE_CURVE_STOPS + 1) { i ->
+                                            val t = i / FADE_CURVE_STOPS.toFloat()
+                                            val gone = when {
+                                                t >= endT -> 1f
+                                                startT < endT && t > startT -> smootherStep(((t - startT) / (endT - startT)).coerceAtMost(1f))
+                                                else -> 0f
+                                            }
+                                            t to Color.Black.copy(alpha = 1f - gone)
+                                        },
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            },
+                    ) {
+                        AnimatedCoverVideo(animatedCover, playing)
+                    }
                 }
                 // A light scrim over the status line and the cover's own top, eased
                 // out along the same curve as the art: a flat block that then ramps
@@ -487,6 +521,8 @@ public fun ArtworkPane(
     animate: Boolean = true,
     /** The song's place in the queue. */
     index: Int = 0,
+    /** The song's looping motion cover, over the still art when there is one. */
+    animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
 ) {
     val coverShown by animateFloatAsState(1f, tween(450), label = "coverOverCanvas")
 
@@ -547,7 +583,7 @@ public fun ArtworkPane(
                     },
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
-                AnimatedCoverVideo(song, isPlaying)
+                animatedCover?.let { AnimatedCoverVideo(it, isPlaying) }
             }
         }
         }
@@ -1161,16 +1197,11 @@ internal fun seekStepMs(key: Key, durationMs: Long): Long? {
  * the main player's business; this player is video-only and silent.
  */
 @Composable
-private fun AnimatedCoverVideo(song: Song, playing: Boolean) {
-    val animatedSettings by AppSettings.animatedCovers.collectAsState()
-    var loop by remember(song.videoId) { mutableStateOf<com.grayguava.sourcegato.api.artwork.AnimatedCover?>(null) }
-    LaunchedEffect(song.videoId, animatedSettings) {
-        loop = if (animatedSettings.enabled) AlbumCovers.animated(song) else null
-    }
-    val cover = loop ?: return
+private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.AnimatedCover, playing: Boolean) {
     val url = cover.url
     val context = LocalContext.current
     val exo = remember(url) {
+        com.grayguava.legato.base.DebugLog.d("AnimatedCover", "showing ${cover.sourceId} ${url.take(60)}")
         ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
@@ -1183,17 +1214,26 @@ private fun AnimatedCoverVideo(song: Song, playing: Boolean) {
     DisposableEffect(exo) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                ready = state == Player.STATE_READY
+                com.grayguava.legato.base.DebugLog.d("AnimatedCover", "state=$state playing=${exo.isPlaying}")
+                if (state == Player.STATE_READY) ready = true
+            }
+
+            override fun onRenderedFirstFrame() {
+                com.grayguava.legato.base.DebugLog.d("AnimatedCover", "first frame rendered")
+                ready = true
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                com.grayguava.legato.base.DebugLog.w("AnimatedCover", "playback error: ${error.message} cause=${error.cause}")
                 ready = false
             }
         }
         exo.addListener(listener)
+        if (exo.playbackState == Player.STATE_READY) ready = true
         onDispose { exo.removeListener(listener) }
     }
     LaunchedEffect(playing, ready) { exo.playWhenReady = playing && ready }
+    val fade by animateFloatAsState(if (ready) 1f else 0f, tween(600), label = "animatedCoverFade")
     if (!ready) {
         // The clip's own sharp frame while it prepares, over the still cover.
         cover.posterUrl?.let {
@@ -1213,6 +1253,6 @@ private fun AnimatedCoverVideo(song: Song, playing: Boolean) {
                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
             }
         },
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (ready) 1f else 0f },
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade },
     )
 }
