@@ -23,7 +23,10 @@
 - Material's floating chrome (the dock, side rail, search orb, menus and mini player) now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
 - The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
 - The settings gear on Home and Library is larger than before.
-- Animated covers in the player: when Apple Music or TIDAL has motion artwork for the song, the cover loops it over the still art. Switch it and each source on or off under Settings → Cover sources.
+- Animated covers in the player: when Apple Music, TIDAL or the community canvas index has motion artwork for the song, the cover loops it over the still art, from the top of the screen. Switch it on the Player settings page, and its sources under Settings → Cover sources. With High performance mode on, the backdrop colours follow the clip live as it plays; otherwise they refresh every two seconds.
+- Stats for nerds now shows bitrate, container and bit depth, and names the extractor that served the song, with its provider and start time on a second line.
+- Artist pages play Apple's wide looping header clip when the artist has one, tinted from Apple's own background colour.
+- Songs start on YouTube immediately. A verified addon stream found in the background swaps in mid-song instead of delaying the start.
 - New playlist import now also takes public Spotify and Apple Music playlist links: pick the source in the dialog, tracks are matched on YouTube Music, and the source playlist's cover is downloaded and kept with the copy until the playlist is deleted. Long Apple Music playlists may only include their first songs, which the import summary says when it happens. Repeating an import reuses already-matched songs instead of searching them again.
 - Segmented choices fit their container instead of truncating their labels in narrow popups.
 - Page and player colours now seed from the artwork's majority hue, deterministically and lightened a touch, so the same cover no longer flips its tint between visits.
