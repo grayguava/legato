@@ -298,7 +298,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
     // for some a looping video. YouTube's photo shows until (and unless) it comes.
     val name = page?.name
     var apple by remember(name) { mutableStateOf(name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) }) }
-    LaunchedEffect(name) {
+    androidx.compose.runtime.LaunchedEffect(name) {
         if (name != null) apple = com.grayguava.legato.source.covers.AppleArtistArtRepository.artFor(name) ?: apple
     }
     val shown = photo
