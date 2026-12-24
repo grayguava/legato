@@ -1163,11 +1163,12 @@ internal fun seekStepMs(key: Key, durationMs: Long): Long? {
 @Composable
 private fun AnimatedCoverVideo(song: Song, playing: Boolean) {
     val animatedSettings by AppSettings.animatedCovers.collectAsState()
-    var loopUrl by remember(song.videoId) { mutableStateOf<String?>(null) }
+    var loop by remember(song.videoId) { mutableStateOf<com.grayguava.sourcegato.api.artwork.AnimatedCover?>(null) }
     LaunchedEffect(song.videoId, animatedSettings) {
-        loopUrl = if (animatedSettings.enabled) AlbumCovers.animated(song)?.url else null
+        loop = if (animatedSettings.enabled) AlbumCovers.animated(song) else null
     }
-    val url = loopUrl ?: return
+    val cover = loop ?: return
+    val url = cover.url
     val context = LocalContext.current
     val exo = remember(url) {
         ExoPlayer.Builder(context).build().apply {
@@ -1193,6 +1194,16 @@ private fun AnimatedCoverVideo(song: Song, playing: Boolean) {
         onDispose { exo.removeListener(listener) }
     }
     LaunchedEffect(playing, ready) { exo.playWhenReady = playing && ready }
+    if (!ready) {
+        // The clip's own sharp frame while it prepares, over the still cover.
+        cover.posterUrl?.let {
+            Artwork(
+                it.artworkAt(com.grayguava.legato.base.model.PLAYER_ART_PX),
+                Modifier.fillMaxSize(),
+                shape = androidx.compose.ui.graphics.RectangleShape,
+            )
+        }
+    }
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {

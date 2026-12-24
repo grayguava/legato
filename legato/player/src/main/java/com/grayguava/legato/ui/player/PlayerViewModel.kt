@@ -109,6 +109,12 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
                             if (warmArtwork(it)) betterCover.value = song.videoId to it
                         }
                     }
+                    // The motion loop's lookup runs now, while the song sounds,
+                    // not when the player is opened: answers (and misses) are
+                    // cached, so the pane finds it ready.
+                    launch {
+                        com.grayguava.legato.source.covers.AlbumCovers.animated(song, duration)?.posterUrl?.let { warmArtwork(it) }
+                    }
                 }
             }
         }

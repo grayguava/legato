@@ -20,6 +20,8 @@ import com.grayguava.sourcegato.api.artwork.AnimatedCoverConfig
 import com.grayguava.sourcegato.api.artwork.ArtworkConfig
 import com.grayguava.sourcegato.api.artwork.SourceToggle
 import com.grayguava.sourcegato.artwork.AnimatedCovers
+import com.grayguava.sourcegato.artwork.providers.AppleCover
+import com.grayguava.sourcegato.artwork.providers.AppleWebToken
 import com.grayguava.sourcegato.artwork.CoverService
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +47,11 @@ public object AlbumCovers {
 
     private val json = Json { ignoreUnknownKeys = true }
     private var file: File? = null
+    private var animatedFile: File? = null
+
+    /** One strict iTunes match shared by the still and animated Apple asks, so it runs once per song. */
+    private val sharedAppleCover by lazy { AppleCover(sourcegatoHttp) }
+    private val sharedAppleToken by lazy { AppleWebToken(sourcegatoHttp) }
     /** Only for opening local files' album art; a resolver rather than a Context. */
     private var resolver: ContentResolver? = null
 
@@ -73,6 +80,7 @@ public object AlbumCovers {
         File(context.filesDir, "album-covers-v3.json").delete()
         val f = File(context.filesDir, "cover-cache-v1.json")
         file = f
+        animatedFile = File(context.filesDir, "animated-cover-cache-v1.json")
         rewriteCacheKeys(f)
     }
 
@@ -118,6 +126,7 @@ public object AlbumCovers {
                 http = sourcegatoHttp,
                 cacheFile = file,
                 logger = logger,
+                appleCover = sharedAppleCover,
                 userAgent = "Legato/${BuildConfig.VERSION_NAME} ( https://github.com/grayguava/legato )",
             ).also { service = it }
         }
@@ -175,7 +184,7 @@ public object AlbumCovers {
      * as with [service]. Community manifests are code-declared in
      * sourcegato, not settings, so none are offered here.
      */
-    public suspend fun animated(song: Song): AnimatedCover? {
+    public suspend fun animated(song: Song, durationMs: Long = song.durationMillis()): AnimatedCover? {
         if (!AppSettings.animatedCovers.value.enabled) return null
         if (!wants(song)) return null
         val animated = animatedService ?: synchronized(serviceLock) {
@@ -188,11 +197,14 @@ public object AlbumCovers {
                     )
                 },
                 http = sourcegatoHttp,
+                cacheFile = animatedFile,
                 logger = logger,
+                appleCover = sharedAppleCover,
+                appleToken = sharedAppleToken,
             ).also { animatedService = it }
         }
         return withContext(Dispatchers.IO) {
-            animated.animatedFor(song.title, song.artist, song.albumName, song.durationMillis())
+            animated.animatedFor(song.title, song.artist, song.albumName, durationMs)
         }
     }
 }
