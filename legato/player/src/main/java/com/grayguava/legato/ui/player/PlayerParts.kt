@@ -142,8 +142,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -1211,6 +1209,7 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
     }
     DisposableEffect(exo) { onDispose { exo.release() } }
     var ready by remember(url) { mutableStateOf(false) }
+    var videoSizeState by remember(url) { mutableStateOf<IntSize?>(null) }
     DisposableEffect(exo) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -1221,6 +1220,12 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
             override fun onRenderedFirstFrame() {
                 com.grayguava.legato.base.DebugLog.d("AnimatedCover", "first frame rendered")
                 ready = true
+            }
+
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoSizeState = IntSize(videoSize.width, videoSize.height)
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -1244,15 +1249,49 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
             )
         }
     }
+    // A TextureView, not a SurfaceView: the cover's fade masks and this fade-in
+    // are drawn by Compose into the same layer, and a SurfaceView punches
+    // through both (the animated cover would end in a hard edge).
     AndroidView(
         factory = { ctx ->
-            PlayerView(ctx).apply {
-                player = exo
-                useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+            android.view.TextureView(ctx).apply {
+                surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+                    override fun onSurfaceTextureAvailable(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                        exo.setVideoTextureView(this@apply)
+                        applyCrop(this@apply, w, h, videoSizeState)
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                        applyCrop(this@apply, w, h, videoSizeState)
+                    }
+
+                    override fun onSurfaceTextureDestroyed(surface: android.graphics.SurfaceTexture): Boolean {
+                        exo.clearVideoTextureView(this@apply)
+                        return true
+                    }
+
+                    override fun onSurfaceTextureUpdated(surface: android.graphics.SurfaceTexture) = Unit
+                }
+                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    applyCrop(this, width, height, videoSizeState)
+                }
             }
+        },
+        update = { view ->
+            if (view.width > 0 && videoSizeState != null) applyCrop(view, view.width, view.height, videoSizeState)
         },
         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade },
     )
+}
+
+/** Centre-crops [view]'s texture to fill it: the video scaled to cover, overflow cropped symmetrically. */
+private fun applyCrop(view: android.view.TextureView, w: Int, h: Int, videoSize: IntSize?) {
+    if (videoSize == null || videoSize.width <= 0 || w <= 0 || h <= 0) {
+        view.setTransform(android.graphics.Matrix())
+        return
+    }
+    val scale = maxOf(w.toFloat() / videoSize.width, h.toFloat() / videoSize.height)
+    view.setTransform(android.graphics.Matrix().apply {
+        setScale(scale, scale, w / 2f, h / 2f)
+    })
 }

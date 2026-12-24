@@ -183,6 +183,8 @@ public data class PlayerUiState(
     /** The queue came from a playlist or album, so the shuffle button offers smart shuffle. */
     val smartShuffleAvailable: Boolean = false,
     val loadingMessage: String? = null,
+    /** The song's looping motion cover, when a catalogue has one for it. */
+    val animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
 )
 
 public class PlayerActions(
@@ -210,6 +212,7 @@ public fun PlayerScreen(
     docked: Boolean = false,
 ) {
     val song by vm.currentSong.collectAsState()
+    val animatedCover by vm.animatedCover.collectAsState()
     val current = song ?: return
     val sound by AppSettings.sound.collectAsState()
     val isPlaying by vm.isPlaying.collectAsState()
@@ -249,6 +252,7 @@ public fun PlayerScreen(
             shown, isPlaying, isBuffering, hasNext, shuffle, repeat, duration,
             lyrics, queue, currentIndex, upNext, sound, ui, source, audioFormat,
             shuffleMode, smartShuffleAvailable, loadingMessage,
+            animatedCover = animatedCover?.takeIf { it.first == shown.videoId }?.second,
         ),
         position = rememberPlaybackPosition(vm),
         buffered = vm::bufferedPositionMs,
@@ -717,6 +721,7 @@ public fun PlayerLayout(
                     index = state.currentIndex,
                     songId = current.videoId,
                     seed = artworkSeed,
+                    animatedCover = state.animatedCover,
                 )
             }
 
@@ -898,6 +903,7 @@ public fun PlayerLayout(
                                             current, state.isPlaying, onSwipeNext = actions.next, onSwipePrevious = actions.previous,
                                             animate = !state.ui.reduceAnimation,
                                             index = state.currentIndex,
+                                            animatedCover = state.animatedCover,
                                         )
                                 }
                                 }

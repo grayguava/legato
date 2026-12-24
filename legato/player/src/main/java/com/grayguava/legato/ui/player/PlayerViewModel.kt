@@ -48,6 +48,9 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
     private val artwork = com.grayguava.legato.source.covers.PlaybackArtwork()
     /** A sharper catalogue cover found for the playing track, by its id. */
     private val betterCover = MutableStateFlow<Pair<String, String>?>(null)
+    /** The playing track's looping motion cover, found while it starts; by its id when there. */
+    private val _animatedCover = MutableStateFlow<Pair<String, com.grayguava.sourcegato.api.artwork.AnimatedCover?>?>(null)
+    public val animatedCover: StateFlow<Pair<String, com.grayguava.sourcegato.api.artwork.AnimatedCover?>?> = _animatedCover.asStateFlow()
     public val currentSong: StateFlow<Song?> = combine(player.currentSong, betterCover) { song, better ->
         song?.copy(thumbnailUrl = artwork.choose(song, better?.takeIf { it.first == song.videoId }?.second)) ?: run { artwork.clear(); null }
     }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
@@ -113,7 +116,9 @@ public class PlayerViewModel(application: Application) : AndroidViewModel(applic
                     // not when the player is opened: answers (and misses) are
                     // cached, so the pane finds it ready.
                     launch {
-                        com.grayguava.legato.source.covers.AlbumCovers.animated(song, duration)?.posterUrl?.let { warmArtwork(it) }
+                        val cover = com.grayguava.legato.source.covers.AlbumCovers.animated(song, duration)
+                        _animatedCover.value = song.videoId to cover
+                        cover?.posterUrl?.let { warmArtwork(it) }
                     }
                 }
             }
