@@ -514,6 +514,8 @@ public data class LyricsSettings(
     val romanize: Boolean = false,
     /** Per-song source picked from the player's "Lyrics source"; the others aren't asked first. */
     val chosen: Map<String, LyricsSource> = emptyMap(),
+    /** Lyrics text size as a share of the default (0.7 to 1.5), from the Lyrics settings slider. */
+    val textScale: Float = 1f,
 ) {
     /**
      * The saved order, with any source added since appended at the end; lrc.red

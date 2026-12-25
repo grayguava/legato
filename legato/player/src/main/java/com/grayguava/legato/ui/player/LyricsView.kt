@@ -1134,7 +1134,8 @@ private const val LINE_LEAD_MS = 150L
 /** The lyrics style: fixed size, always left-aligned. */
 @Composable
 private fun lyricsStyle(): androidx.compose.ui.text.TextStyle {
-    val scale = 0.7f
+    val userScale = AppSettings.lyrics.collectAsState().value.textScale.coerceIn(0.7f, 1.5f)
+    val scale = 0.7f * userScale
     return LyricsTextStyle.copy(
         fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
         fontSize = LyricsTextStyle.fontSize * scale,

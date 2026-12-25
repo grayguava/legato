@@ -948,6 +948,21 @@ private fun settingsSections(
         Section(
             "Lyrics",
             listOfNotNull(
+                Entry("Lyrics text size", "font size bigger smaller readability scale") {
+                    SettingRow(
+                        "Lyrics text size",
+                        summary = "${(lyricsSettings.textScale * 100).toInt()}% of the default size",
+                        icon = SfIcons.TextFormat,
+                        below = {
+                            LiquidSlider(
+                                value = lyricsSettings.textScale,
+                                onValueChange = { v -> AppSettings.updateLyrics { it.copy(textScale = v) } },
+                                valueRange = 0.7f..1.5f,
+                                snap = 0.05f,
+                            )
+                        },
+                    )
+                },
                 Entry("Synced lyrics", "karaoke words") {
                     ToggleRow("Synced lyrics", ui.syncedLyrics, { v -> AppSettings.updateUi { it.copy(syncedLyrics = v) } }, summary = "Lights up the words as they're sung", icon = SfIcons.Lyrics)
                 },

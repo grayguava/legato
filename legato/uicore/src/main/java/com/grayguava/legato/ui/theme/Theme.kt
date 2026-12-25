@@ -184,8 +184,8 @@ public val AppTypography: Typography = Typography(
 /** Large, heavy lyric lines, read at a glance from arm's length. */
 public val LyricsTextStyle: TextStyle = TextStyle(
     fontFamily = Inter,
-    fontSize = 34.sp,
-    lineHeight = 41.sp,
+    fontSize = 42.5.sp,
+    lineHeight = 51.25.sp,
     fontWeight = FontWeight.Bold,
     letterSpacing = (-0.05).em,
 )

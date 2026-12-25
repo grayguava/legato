@@ -74,7 +74,7 @@ internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
         "lyrics", "Lyrics", "Sync, words, sources and effects", SfIcons.Lyrics,
         listOf(
-            "Display" to listOf("Synced lyrics", "Lyrics take the screen", "Blur unfocused lyrics"),
+            "Display" to listOf("Lyrics text size", "Synced lyrics", "Lyrics take the screen", "Blur unfocused lyrics"),
             "On the player" to listOf("Lyrics preview", "Lyric preview while seeking"),
             "Words" to listOf("Prioritize word-by-word lyrics", "Romanized lyrics"),
             "Sources" to listOf("Lyrics sources"),
