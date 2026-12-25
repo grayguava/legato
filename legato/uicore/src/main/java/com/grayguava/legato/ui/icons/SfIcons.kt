@@ -99,6 +99,8 @@ import com.composables.sfsymbols.monochrome.SFTextInsert
 import com.composables.sfsymbols.monochrome.SFTrash
 import com.composables.sfsymbols.monochrome.SFCableConnector
 import com.composables.sfsymbols.monochrome.SFWaveform
+import com.composables.sfsymbols.monochrome.SFWaveformLow
+import com.composables.sfsymbols.monochrome.SFBeatsHeadphones
 import com.composables.sfsymbols.monochrome.SFWaveformBadgeExclamationmark
 import com.composables.sfsymbols.monochrome.SFWifi
 
@@ -209,6 +211,8 @@ public object SfIcons {
     val Trash: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTrash) }
     val Usb: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCableConnector) }
     val Waveform: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWaveform) }
+    val WaveformLow: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWaveformLow) }
+    val BeatsHeadphones: ImageVector by lazy { bold(SfSymbols.Monochrome.SFBeatsHeadphones) }
     val WaveformBadgeExclamationmark: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWaveformBadgeExclamationmark) }
     val Wifi: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWifi) }
 

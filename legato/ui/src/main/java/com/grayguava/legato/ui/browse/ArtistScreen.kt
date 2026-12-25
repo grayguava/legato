@@ -367,8 +367,8 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val counts = listOfNotNull(
-                        page.subscriberCountText?.let { Icons.Rounded.Person to it },
-                        page.monthlyListenerCount?.let { Icons.Rounded.GraphicEq to it },
+                        page.subscriberCountText?.let { SfIcons.WaveformLow to it },
+                        page.monthlyListenerCount?.let { SfIcons.BeatsHeadphones to it },
                     )
                     if (counts.isNotEmpty()) {
                         Row(
