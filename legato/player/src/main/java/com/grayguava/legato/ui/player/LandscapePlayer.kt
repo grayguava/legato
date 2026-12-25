@@ -214,9 +214,9 @@ private fun rememberLyricLines(lyrics: LyricsState, position: () -> Long): PeekL
 @Composable
 private fun LyricsPeek(lines: PeekLines, next: Boolean, animate: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val userScale = AppSettings.lyrics.collectAsState().value.textScale.coerceIn(0.7f, 1.5f)
-    val now = com.grayguava.legato.ui.theme.LyricsTextStyle.copy(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily, fontSize = 22.sp * userScale, lineHeight = 27.sp * userScale)
-    val after = now.copy(fontSize = 17.sp * userScale, lineHeight = 22.sp * userScale)
+    val userScale = AppSettings.lyrics.collectAsState().value.textScale.coerceIn(0.5f, 1.5f)
+    val now = com.grayguava.legato.ui.theme.LyricsTextStyle.copy(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily, fontSize = 26.4.sp * userScale, lineHeight = 32.4.sp * userScale)
+    val after = now.copy(fontSize = 20.4.sp * userScale, lineHeight = 26.4.sp * userScale)
     androidx.compose.animation.AnimatedContent(
         targetState = lines,
         contentKey = { it.index },

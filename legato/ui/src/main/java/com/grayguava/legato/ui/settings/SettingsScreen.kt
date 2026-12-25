@@ -957,7 +957,7 @@ private fun settingsSections(
                             LiquidSlider(
                                 value = lyricsSettings.textScale,
                                 onValueChange = { v -> AppSettings.updateLyrics { it.copy(textScale = v) } },
-                                valueRange = 0.7f..1.5f,
+                                valueRange = 0.5f..1.5f,
                                 snap = 0.05f,
                             )
                         },
