@@ -897,7 +897,7 @@ private fun settingsSections(
                     SettingRow(
                         "Glass style",
                         summary = when (ui.glassMode) {
-                            GlassMode.MATERIAL -> "Solid Material surfaces, no blur anywhere; the player keeps its art"
+                            GlassMode.MATERIAL -> "Solid static surfaces, no blur anywhere; the player keeps its art"
                             GlassMode.LIQUID -> if (liquidGlassSupported) "True Liquid Glass: the page frosts, bends and lights the edges"
                             else "Needs Android 13 or newer; this phone draws Material instead"
                         },
@@ -908,7 +908,7 @@ private fun settingsSections(
                                 ui.glassMode,
                                 {
                                     when (it) {
-                                        GlassMode.MATERIAL -> "Material"
+                                        GlassMode.MATERIAL -> "Static"
                                         GlassMode.LIQUID -> "Liquid Glass"
                                     }
                                 },

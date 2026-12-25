@@ -19,8 +19,8 @@
 - Adding an addon probes first: paste a URL in the Add addon popup and Save keeps it only when the server answers healthy, with short errors like "Error: HTTP 401" instead of walls of URL.
 - Addon hosts join Network's service check, so a dead addon shows up next to every other service the app talks to.
 - Quality is now Low, Normal, High and Lossless: Lossless is the default everywhere and is the only rung that asks addons for a bit-exact stream, falling back to the best YouTube audio when none verifies.
-- Glass style is now Material or Liquid Glass: Material surfaces are fully static with no blur anywhere, and all frost and lens effects live in Liquid Glass.
-- Material's floating chrome (the dock, side rail, search orb, menus and mini player) now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
+- Glass style is now Static or Liquid Glass: Static surfaces are fully static with no blur anywhere, and all frost and lens effects live in Liquid Glass.
+- Static mode's floating chrome (the dock, side rail, search orb, menus and mini player) now shares one monochrome look: a single fully opaque dark-gray fill with light grayish-white borders, instead of translucent obsidian pieces at mismatched shades.
 - The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
 - The settings gear on Home and Library is larger than before.
 - Animated covers in the player: when Apple Music, TIDAL or the community canvas index has motion artwork for the song, the cover loops it over the still art. Still and loop alike run from the top of the screen. Switch it (marked Beta) on the Player settings page, and its sources under Settings → Cover sources. With High performance mode on, the backdrop colours follow the clip live as it plays; otherwise they refresh every two seconds.

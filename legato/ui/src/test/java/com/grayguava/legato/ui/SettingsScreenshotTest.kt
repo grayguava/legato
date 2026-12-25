@@ -66,7 +66,7 @@ class SettingsScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("GLASS").assertIsDisplayed()
         compose.onNodeWithText("Glass style").assertExists()
-        compose.onNodeWithText("Material").assertExists()
+        compose.onNodeWithText("Static").assertExists()
         compose.onNodeWithText("Liquid Glass").assertExists()
         save("settings-look")
     }
