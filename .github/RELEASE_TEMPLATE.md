@@ -24,6 +24,7 @@
 - The frosted edge now covers the top and bottom edges (the setting is renamed "Frosted top and bottom edges") and runs 20% stronger, with a longer reach, denser fade and wider blur where Liquid Glass blurs.
 - The settings gear on Home and Library is larger than before.
 - Animated covers in the player: when Apple Music, TIDAL or the community canvas index has motion artwork for the song, the cover loops it over the still art. Still and loop alike run from the top of the screen. Switch it (marked Beta) on the Player settings page, and its sources under Settings → Cover sources. With High performance mode on, the backdrop colours follow the clip live as it plays; otherwise they refresh every two seconds.
+- Lyrics text is larger by default, with a size slider under Settings → Player and lyrics → Lyrics (70% to 150% of the new default).
 - Stats for nerds now shows bitrate, container and bit depth, and names the extractor that served the song, with its provider and start time on a second line.
 - Artist pages play Apple's wide looping header clip when the artist has one, tinted from Apple's own background colour.
 - Songs start on YouTube immediately. A verified addon stream found in the background swaps in mid-song instead of delaying the start.
