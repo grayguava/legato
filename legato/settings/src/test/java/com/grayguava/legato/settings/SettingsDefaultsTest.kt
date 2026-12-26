@@ -8,6 +8,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 class SettingsDefaultsTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
@@ -91,5 +94,21 @@ class SettingsDefaultsTest {
         assertEquals(500L, settings.lyrics.offsets["4NRXx6U8ABQ"])
         assertEquals(LyricsSource.SIMPMUSIC, settings.lyrics.chosen["4NRXx6U8ABQ"])
         assertEquals(settings, json.decodeFromString<SettingsState>(json.encodeToString(settings)))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class AnimatedCoversFlowTest {
+
+    @Test fun updatingAnimatedCoversReachesTheFlow() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        AppSettings.init(context)
+        AppSettings.updateAnimatedCovers { it.copy(enabled = false, liveTint = false) }
+        assertFalse(AppSettings.animatedCovers.value.enabled)
+        assertFalse(AppSettings.animatedCovers.value.liveTint)
+        AppSettings.updateAnimatedCovers { it.copy(enabled = true, liveTint = true) }
+        assertTrue(AppSettings.animatedCovers.value.enabled)
+        assertTrue(AppSettings.animatedCovers.value.liveTint)
     }
 }

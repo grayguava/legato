@@ -742,6 +742,7 @@ public object AppSettings {
         _library.value = s.library
         _lyrics.value = s.lyrics
         _covers.value = s.covers
+        _animatedCovers.value = s.animatedCovers
         _recentSearches.value = s.recentSearches
         _network.value = s.network
         _updates.value = s.updates
