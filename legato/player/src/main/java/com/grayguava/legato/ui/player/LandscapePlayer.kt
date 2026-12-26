@@ -61,7 +61,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -109,19 +115,33 @@ internal fun LandscapePlayer(
             .padding(horizontal = 28.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (side != null) {
-            Box(Modifier.weight(1.1f).fillMaxHeight()) { side() }
-        } else {
-            ArtworkSwipeArea(
-                onSwipeNext = actions.next,
-                onSwipePrevious = actions.previous,
-                modifier = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true),
-            ) {
-                Artwork(
-                    song.thumbnailUrl.artworkAt(1080),
-                    Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(16.dp)),
-                    RoundedCornerShape(16.dp),
-                )
+        // Cover and list trade places with a fade and a short slide instead of an instant swap.
+        AnimatedContent(
+            targetState = side != null,
+            transitionSpec = {
+                if (!animate) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                else (fadeIn(tween(220)) + slideInHorizontally(tween(320)) { it / 4 }) togetherWith
+                    (fadeOut(tween(160)) + slideOutHorizontally(tween(260)) { -it / 4 })
+            },
+            modifier = Modifier.weight(1.1f).fillMaxHeight(),
+            label = "landscapeSide",
+        ) { hasSide ->
+            if (hasSide) {
+                Box(Modifier.fillMaxSize()) { side?.invoke() }
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ArtworkSwipeArea(
+                        onSwipeNext = actions.next,
+                        onSwipePrevious = actions.previous,
+                        modifier = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true),
+                    ) {
+                        Artwork(
+                            song.thumbnailUrl.artworkAt(1080),
+                            Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(16.dp)),
+                            RoundedCornerShape(16.dp),
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.width(32.dp))
