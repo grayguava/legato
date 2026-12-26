@@ -59,8 +59,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +74,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -94,6 +95,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.grayguava.sourcegato.api.lyrics.Lyrics
 import com.grayguava.legato.ui.components.MessageState
+import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.Placeholder
 import com.grayguava.legato.ui.icons.SfIcons
 import com.grayguava.legato.ui.theme.LyricsTextStyle
@@ -550,16 +552,28 @@ private fun SyncedLyrics(
 
         AnimatedVisibility(
             visible = !following && !selecting,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+            enter = fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
         ) {
-            AssistChip(
-                onClick = { following = true },
-                label = { Text("Back to the music") },
-                leadingIcon = { Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)) },
-                colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .glass(CircleShape)
+                    .clickable { following = true }
+                    .semantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = "Back to the music" }
+                    .padding(horizontal = 18.dp, vertical = 11.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(SfIcons.RefreshRotate90, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "Back to the music",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
         }
         AnimatedVisibility(
             visible = selecting,
