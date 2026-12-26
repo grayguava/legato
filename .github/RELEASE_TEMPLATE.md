@@ -38,7 +38,7 @@
 
 ### Docs
 
-- nothing
+- The architecture and release guides were updated for the add-on service module, the bare release asset names and the current ProGuard keeps.
 
 ### Internal
 

@@ -6,7 +6,7 @@ module never depends on something above it.
 | Module | Holds | Depends on |
 | --- | --- | --- |
 | `app` | The shell: manifest, activity, Application, home-screen widget. | `base`, `settings`, `source`, `library`, `audio`, `download`, `ui` |
-| `ui` | Every screen, the settings pages, navigation, the updater's UI. | `uicore`, `player`, `base`, `settings`, `source`, `library`, `audio`, `download` |
+| `ui` | Every screen, the settings pages, navigation, the updater's UI. | `uicore`, `player`, `base`, `settings`, `source`, `library`, `audio`, `download`, `addonService` |
 | `player` | The player's panes, queue, lyrics view and gestures. | `uicore`, `base`, `settings`, `source`, `library`, `audio` |
 | `audio` | The playback service, audio effects, the song cache, the resolved stream's output. | `base`, `settings`, `source`, `library`, `download` |
 | `uicore` | The design system: glass and its materials, icons, shared components. | `base`, `settings`, `source`, `library`, `audio`, `download` |
@@ -29,7 +29,7 @@ screen needs data, the module that owns that data is below it.
   `SettingsDefaultsTest` fails when a default moves without being stated.
 - Playback, effects, caching or the service → `audio`.
 - Downloads: records, fetching, pause and resume → `download`.
-- A catalogue call or stream resolver → `source`. Cover and song-info lookups are sourcegato's; their Legato wiring (settings order, cache files, the local-art guard) is in `source` too.
+- A catalogue call or stream resolver → `source`. Cover, song-info and animated-cover lookups are sourcegato's; their Legato wiring (settings order, cache files, the local-art guard) is in `source` too.
 - Lyrics fetching or timing → sourcegato's `lyrics`; the pieces that need Legato's Innertube layer (captions, YouTube Music's own text) live in `player`'s LyricsSources.kt.
 - Local files, playlists, accounts or history → `library`.
 - The updater: release parsing in `base/update`, the download and install in
@@ -42,7 +42,7 @@ screen needs data, the module that owns that data is below it.
 - Nothing is renamed or optimized in a release build, only shrunk. Stream
   resolution reaches NewPipe, Rhino and Ktor by reflection, so the ProGuard rules
   are in `legato/app/proguard-rules.pro` on purpose.
-- Glass is a mode, not a flag: Material (fully static fills, no blur anywhere)
+- Glass is a mode, not a flag: Static (the settings label for the internal `MATERIAL` mode; fully static fills, no blur anywhere)
   or Liquid Glass (the only mode that blurs). `GlassMode` in `settings` drives
   one material set in `uicore` (`LiquidGlass` / `Glass.tokensFor(mode)` in
   `GlassMaterial.kt` — dock, menus, buttons, panels and frost all resolve from

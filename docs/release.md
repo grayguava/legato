@@ -40,9 +40,13 @@ CI never gets that far: `.github/scripts/release/sign-env.sh` requires all
 four secrets and fails the build without them, so a published apk is never
 debug-signed. The key itself is not in the tree.
 
-The release build shrinks unused code and resources and renames nothing, because
-stream resolution reaches NewPipe, Rhino and Ktor by reflection. See
-`legato/app/proguard-rules.pro`.
+The release build shrinks and optimizes but renames nothing
+(`-dontobfuscate`), so stack traces in the diagnostics log stay readable. The
+libraries stream resolution reaches by reflection keep their rules in
+`:legato:source`'s consumer rules. Room database constructors are kept
+explicitly in `legato/app/proguard-rules.pro`: Room creates them reflectively
+by name at startup, and R8 otherwise strips the unused no-arg constructor and
+crashes first launch.
 
 ## The workflow
 
