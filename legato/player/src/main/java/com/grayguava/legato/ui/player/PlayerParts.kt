@@ -1205,17 +1205,15 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
     LaunchedEffect(playing, shown) { exo.playWhenReady = playing && shown }
     var textureView by remember(url) { mutableStateOf<android.view.TextureView?>(null) }
     val animatedSettings by AppSettings.animatedCovers.collectAsState()
-    val uiSettings by AppSettings.ui.collectAsState()
-    // Live captures for the drifting backdrop: 25ms apart in high performance
-    // mode (presampled near-continuously, the blurred swaps read as motion),
-    // two seconds otherwise. Off with animated covers, while
-    // paused, or before the clip's first frame is showing.
-    LaunchedEffect(url, playing, shown, animatedSettings.enabled, uiSettings.highRefreshRate) {
+    // Live captures for the drifting backdrop: presampled every 10ms while the
+    // clip plays (the blurred swaps read as motion). Off with animated covers,
+    // while paused, or before the clip's first frame is showing.
+    LaunchedEffect(url, playing, shown, animatedSettings.enabled) {
         if (!shown || !playing || !animatedSettings.enabled) return@LaunchedEffect
         withFrameNanos { }
         while (isActive) {
             textureView?.captureFrame()?.let(onFrame)
-            kotlinx.coroutines.delay(if (uiSettings.highRefreshRate) 25L else 2_000L)
+            kotlinx.coroutines.delay(10L)
         }
     }
     val fade by animateFloatAsState(if (shown) 1f else 0f, tween(600), label = "animatedCoverFade")

@@ -604,12 +604,11 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier, onFrame: (an
     }
     var textureView by remember(url) { mutableStateOf<android.view.TextureView?>(null) }
     val animatedSettings by AppSettings.animatedCovers.collectAsState()
-    val uiSettings by AppSettings.ui.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(url, animatedSettings.enabled, uiSettings.highRefreshRate) {
+    androidx.compose.runtime.LaunchedEffect(url, animatedSettings.enabled) {
         if (!animatedSettings.enabled) return@LaunchedEffect
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             textureView?.captureFrame()?.let(onFrame)
-            kotlinx.coroutines.delay(if (uiSettings.highRefreshRate) 25L else 2_000L)
+            kotlinx.coroutines.delay(10L)
         }
     }
     androidx.compose.ui.viewinterop.AndroidView(
