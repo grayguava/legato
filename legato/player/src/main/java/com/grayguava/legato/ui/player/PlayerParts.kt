@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.grayguava.legato.ui.components.glass
+import com.grayguava.legato.ui.components.captureFrame
 import com.grayguava.legato.ui.components.LiquidGlass
 import com.grayguava.legato.ui.components.darkenedBy
 import com.grayguava.legato.ui.components.iosPanelFill
@@ -1266,33 +1267,6 @@ private fun applyCrop(view: android.view.TextureView, w: Int, h: Int, videoSize:
     })
 }
 
-/**
- * The clip's current frame at 128px, copied asynchronously off the decoder's
- * surface with [android.view.PixelCopy] — small enough that reading it back
- * off the GPU is not an event, big enough that averaging it is stable.
- */
-private suspend fun android.view.TextureView.captureFrame(): androidx.compose.ui.graphics.ImageBitmap? {
-    val surfaceTexture = surfaceTexture ?: return null
-    val bitmap = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
-    val result = kotlinx.coroutines.suspendCancellableCoroutine<Int> { continuation ->
-        try {
-            val surface = android.view.Surface(surfaceTexture)
-            android.view.PixelCopy.request(surface, bitmap, { result ->
-                surface.release()
-                continuation.resume(result) { bitmap.recycle() }
-            }, android.os.Handler(android.os.Looper.getMainLooper()))
-        } catch (e: IllegalArgumentException) {
-            continuation.resume(android.view.PixelCopy.ERROR_SOURCE_INVALID) { bitmap.recycle() }
-        }
-    }
-    return if (result == android.view.PixelCopy.SUCCESS && bitmap.isUsableFrame()) {
-        bitmap.asImageBitmap()
-    } else {
-        bitmap.recycle()
-        null
-    }
-}
-
 /** One blurred backdrop draw: the art stretched soft under the drift, plus the cover-matched square at the top in full-cover. */
 @Composable
 private fun CoverBlurImage(img: androidx.compose.ui.graphics.ImageBitmap, t: Float, canBlur: Boolean, coverTop: Dp) {
@@ -1330,17 +1304,4 @@ private fun CoverBlurImage(img: androidx.compose.ui.graphics.ImageBitmap, t: Flo
                 }
             },
     )
-}
-
-/** Whether a captured frame is a real picture, not an empty or black readback to flash into the backdrop. */
-private fun android.graphics.Bitmap.isUsableFrame(): Boolean {
-    if (width <= 0 || height <= 0) return false
-    if ((getPixel(width / 2, height / 2) ushr 24) == 0) return false
-    val pixels = IntArray(width * height)
-    getPixels(pixels, 0, width, 0, 0, width, height)
-    var luminance = 0L
-    for (pixel in pixels) {
-        luminance += (((pixel shr 16) and 0xFF) * 299 + ((pixel shr 8) and 0xFF) * 587 + (pixel and 0xFF) * 114) / 1000
-    }
-    return luminance / pixels.size >= 4
 }

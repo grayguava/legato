@@ -598,9 +598,9 @@ public fun PlayerLayout(
     // the theme tween on every sparkle makes the colours pump instead of drift.
     var liveSeed by androidx.compose.runtime.remember(current.videoId) { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
     LaunchedEffect(state.animatedFrame) {
-        val c = state.animatedFrame?.let { frameSeedColor(it) } ?: return@LaunchedEffect
+        val c = state.animatedFrame?.let { com.grayguava.legato.ui.theme.frameDominantColor(it) } ?: return@LaunchedEffect
         val cur = liveSeed
-        if (cur == null || colorDistance(c, cur) > 0.08f) liveSeed = c
+        if (cur == null || com.grayguava.legato.ui.theme.colorDistance(c, cur) > 0.08f) liveSeed = c
     }
     val artworkSeed = liveSeed ?: stillSeed
     PlayerTheme(seed = artworkSeed, neutral = apple) {
@@ -1751,21 +1751,4 @@ internal class PaneFlight {
         home = null
         com.grayguava.legato.ui.components.PlayerMorph.flying = false
     }
-}
-
-/** The dominant colour of a captured clip frame, for re-tinting the player from the video itself. */
-private fun frameSeedColor(frame: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.Color? {
-    val bitmap = frame.asAndroidBitmap()
-    if (bitmap.width <= 0 || bitmap.height <= 0) return null
-    val pixels = IntArray(bitmap.width * bitmap.height)
-    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-    return com.grayguava.legato.ui.theme.dominantColorArgb(pixels)?.let { androidx.compose.ui.graphics.Color(it) }
-}
-
-/** How far apart two colours read, 0 (same) to about 1 (opposite corners). */
-private fun colorDistance(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float {
-    val dr = a.red - b.red
-    val dg = a.green - b.green
-    val db = a.blue - b.blue
-    return kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
 }

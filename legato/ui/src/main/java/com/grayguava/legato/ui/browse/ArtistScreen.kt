@@ -93,6 +93,8 @@ import com.grayguava.legato.base.model.UiState
 import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.Artwork
+import com.grayguava.legato.ui.components.captureFrame
+import kotlinx.coroutines.isActive
 import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.GlassBackground
 import com.grayguava.legato.ui.components.GlassIconButton
@@ -175,6 +177,12 @@ internal fun ArtistPageView(
     var appleArt by remember(browseId, page?.name) {
         mutableStateOf(page?.name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) })
     }
+    var liveSeed by remember(browseId) { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
+    val onArtistFrame: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = { frame ->
+        val c = com.grayguava.legato.ui.theme.frameDominantColor(frame)
+        val cur = liveSeed
+        if (c != null && (cur == null || com.grayguava.legato.ui.theme.colorDistance(c, cur) > 0.08f)) liveSeed = c
+    }
     androidx.compose.runtime.LaunchedEffect(page?.name) {
         val n = page?.name ?: return@LaunchedEffect
         appleArt = com.grayguava.legato.source.covers.AppleArtistArtRepository.artFor(n, page?.songs.orEmpty().map { it.title }) ?: appleArt
@@ -191,7 +199,7 @@ internal fun ArtistPageView(
         )
         if (ready is coil3.request.SuccessResult) ArtistPhotos.upgrade(browseId, hero)
     }
-    ArtistTint(photo, appleArt?.background) {
+    ArtistTint(photo, liveSeed?.toArgb() ?: appleArt?.background) {
         // The playlist page's shape: GlassPage outermost, its own still wash
         // nested inside the recording and painted as the layer's background.
         // The buttons then bend that wash, which does not move - the photo
@@ -217,7 +225,7 @@ internal fun ArtistPageView(
             ) {
                 val band = com.grayguava.legato.ui.components.rememberRubberBand()
                 LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize(), overscrollEffect = band) {
-                    item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band, appleArt) }
+                    item(key = "hero", contentType = "hero") { ArtistHero(page, photo, listState, actions, band, appleArt, onArtistFrame) }
                     if (page == null) {
                         item(key = "top-placeholder") { SectionHeader("Top songs", compact = true) }
                         items(4, key = { "song-placeholder:$it" }) { SongRowPlaceholder() }
@@ -298,7 +306,7 @@ private fun ArtistTint(photoUrl: String?, backgroundArgb: Int? = null, content: 
  * so it slides away slower than the page, unless animation is reduced.
  */
 @Composable
-private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListState, actions: SongActions, band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null, apple: com.grayguava.sourcegato.api.artwork.ArtistArt? = null) {
+private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListState, actions: SongActions, band: com.grayguava.legato.ui.components.RubberBandOverscroll? = null, apple: com.grayguava.sourcegato.api.artwork.ArtistArt? = null, onFrame: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {}) {
     val ui by AppSettings.ui.collectAsState()
     val still = ui.reduceAnimation
     val background = MaterialTheme.colorScheme.background
@@ -334,7 +342,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         shape = RectangleShape,
                         placeholder = Icons.Filled.Person,
                     )
-                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize())
+                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize(), onFrame)
                 }
             }
             // One overlay gradient, like a playlist cover: shade for the status
@@ -563,7 +571,7 @@ private const val ARTWORK_PREFETCH_PX = 64
  * and it pauses while the app isn't in front.
  */
 @Composable
-private fun ArtistVideo(url: String, modifier: Modifier = Modifier) {
+private fun ArtistVideo(url: String, modifier: Modifier = Modifier, onFrame: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var drawn by remember(url) { mutableStateOf(false) }
@@ -594,8 +602,18 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier) {
             player.release()
         }
     }
+    var textureView by remember(url) { mutableStateOf<android.view.TextureView?>(null) }
+    val animatedSettings by AppSettings.animatedCovers.collectAsState()
+    val uiSettings by AppSettings.ui.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(url, animatedSettings.enabled, uiSettings.highRefreshRate) {
+        if (!animatedSettings.enabled) return@LaunchedEffect
+        while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+            textureView?.captureFrame()?.let(onFrame)
+            kotlinx.coroutines.delay(if (uiSettings.highRefreshRate) 25L else 2_000L)
+        }
+    }
     androidx.compose.ui.viewinterop.AndroidView(
-        factory = { c -> android.view.TextureView(c).also(player::setVideoTextureView) },
+        factory = { c -> android.view.TextureView(c).also { textureView = it; player.setVideoTextureView(it) } },
         modifier = modifier.graphicsLayer { alpha = fade },
     )
 }

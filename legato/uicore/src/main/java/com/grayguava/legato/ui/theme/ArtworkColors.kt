@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import coil3.imageLoader
 import coil3.request.ImageRequest
@@ -123,4 +124,21 @@ public fun dominantColorArgb(pixels: IntArray): Int? {
     val g = lightened(sums[best * 3 + 1])
     val b = lightened(sums[best * 3 + 2])
     return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+}
+
+/** The dominant colour of a captured clip frame, for re-tinting a page from the video itself. */
+public fun frameDominantColor(frame: androidx.compose.ui.graphics.ImageBitmap): Color? {
+    val bitmap = frame.asAndroidBitmap()
+    if (bitmap.width <= 0 || bitmap.height <= 0) return null
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    return dominantColorArgb(pixels)?.let { Color(it) }
+}
+
+/** How far apart two colours read, 0 (same) to about 1 (opposite corners). */
+public fun colorDistance(a: Color, b: Color): Float {
+    val dr = a.red - b.red
+    val dg = a.green - b.green
+    val db = a.blue - b.blue
+    return kotlin.math.sqrt((dr * dr + dg * dg + db * db) / 3f)
 }
