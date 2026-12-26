@@ -47,3 +47,15 @@ private fun android.graphics.Bitmap.isUsableFrame(): Boolean {
     }
     return luminance / pixels.size >= 4
 }
+
+/** Centre-crops this view's texture to fill it: the video scaled to cover, overflow cropped symmetrically. */
+public fun TextureView.applyVideoCrop(w: Int, h: Int, videoSize: androidx.compose.ui.unit.IntSize?) {
+    if (videoSize == null || videoSize.width <= 0 || w <= 0 || h <= 0) {
+        setTransform(android.graphics.Matrix())
+        return
+    }
+    val scale = maxOf(w.toFloat() / videoSize.width, h.toFloat() / videoSize.height)
+    setTransform(android.graphics.Matrix().apply {
+        setScale(scale, scale, w / 2f, h / 2f)
+    })
+}

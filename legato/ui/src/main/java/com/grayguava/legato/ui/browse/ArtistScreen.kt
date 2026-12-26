@@ -94,6 +94,7 @@ import com.grayguava.legato.base.model.artworkAt
 import com.grayguava.legato.settings.AppSettings
 import com.grayguava.legato.ui.components.Artwork
 import com.grayguava.legato.ui.components.captureFrame
+import com.grayguava.legato.ui.components.applyVideoCrop
 import kotlinx.coroutines.isActive
 import com.grayguava.legato.ui.components.ErrorState
 import com.grayguava.legato.ui.components.GlassBackground
@@ -323,6 +324,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // 47% of the screen tall like a playlist cover; on a wide window it would be a wall, so it stops growing.
             val photoHeight = min((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp, MAX_PHOTO_HEIGHT)
+            val videoFrameHeight = maxWidth * 0.8f
             // The photo does not answer a pull-down at the top: counter-translated
             // by the pull, it stays exactly where it is while the page moves.
             Box(
@@ -342,7 +344,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         shape = RectangleShape,
                         placeholder = Icons.Filled.Person,
                     )
-                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize(), onFrame)
+                    if (video != null) ArtistVideo(video, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(videoFrameHeight), onFrame)
                 }
             }
             // One overlay gradient, like a playlist cover: shade for the status
@@ -576,6 +578,7 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier, onFrame: (an
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var drawn by remember(url) { mutableStateOf(false) }
     val fade by androidx.compose.animation.core.animateFloatAsState(if (drawn) 1f else 0f, androidx.compose.animation.core.tween(600), label = "artistVideo")
+    var videoSizeState by remember(url) { mutableStateOf<androidx.compose.ui.unit.IntSize?>(null) }
     val player = remember(url) {
         androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
             volume = 0f
@@ -583,6 +586,12 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier, onFrame: (an
             setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
             addListener(object : androidx.media3.common.Player.Listener {
                 override fun onRenderedFirstFrame() { drawn = true }
+
+                override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                    if (videoSize.width > 0 && videoSize.height > 0) {
+                        videoSizeState = androidx.compose.ui.unit.IntSize(videoSize.width, videoSize.height)
+                    }
+                }
             })
             prepare()
             playWhenReady = true
@@ -612,7 +621,32 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier, onFrame: (an
         }
     }
     androidx.compose.ui.viewinterop.AndroidView(
-        factory = { c -> android.view.TextureView(c).also { textureView = it; player.setVideoTextureView(it) } },
+        factory = { c ->
+            android.view.TextureView(c).apply {
+                textureView = this
+                surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+                    override fun onSurfaceTextureAvailable(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                        player.setVideoTextureView(this@apply)
+                        applyVideoCrop(w, h, videoSizeState)
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                        applyVideoCrop(w, h, videoSizeState)
+                    }
+
+                    override fun onSurfaceTextureDestroyed(surface: android.graphics.SurfaceTexture): Boolean {
+                        player.clearVideoTextureView(this@apply)
+                        return true
+                    }
+
+                    override fun onSurfaceTextureUpdated(surface: android.graphics.SurfaceTexture) = Unit
+                }
+                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyVideoCrop(width, height, videoSizeState) }
+            }
+        },
+        update = { view ->
+            if (view.width > 0 && videoSizeState != null) view.applyVideoCrop(view.width, view.height, videoSizeState)
+        },
         modifier = modifier.graphicsLayer { alpha = fade },
     )
 }

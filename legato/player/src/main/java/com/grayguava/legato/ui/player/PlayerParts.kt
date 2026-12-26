@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.grayguava.legato.ui.components.glass
 import com.grayguava.legato.ui.components.captureFrame
+import com.grayguava.legato.ui.components.applyVideoCrop
 import com.grayguava.legato.ui.components.LiquidGlass
 import com.grayguava.legato.ui.components.darkenedBy
 import com.grayguava.legato.ui.components.iosPanelFill
@@ -1227,11 +1228,11 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
                 surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
                     override fun onSurfaceTextureAvailable(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
                         exo.setVideoTextureView(this@apply)
-                        applyCrop(this@apply, w, h, videoSizeState)
+                        this@apply.applyVideoCrop(w, h, videoSizeState)
                     }
 
                     override fun onSurfaceTextureSizeChanged(surface: android.graphics.SurfaceTexture, w: Int, h: Int) {
-                        applyCrop(this@apply, w, h, videoSizeState)
+                        this@apply.applyVideoCrop(w, h, videoSizeState)
                     }
 
                     override fun onSurfaceTextureDestroyed(surface: android.graphics.SurfaceTexture): Boolean {
@@ -1242,28 +1243,17 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
                     override fun onSurfaceTextureUpdated(surface: android.graphics.SurfaceTexture) = Unit
                 }
                 addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                    applyCrop(this, width, height, videoSizeState)
+                    applyVideoCrop(width, height, videoSizeState)
                 }
             }
         },
         update = { view ->
-            if (view.width > 0 && videoSizeState != null) applyCrop(view, view.width, view.height, videoSizeState)
+            if (view.width > 0 && videoSizeState != null) view.applyVideoCrop(view.width, view.height, videoSizeState)
         },
         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade },
     )
 }
 
-/** Centre-crops [view]'s texture to fill it: the video scaled to cover, overflow cropped symmetrically. */
-private fun applyCrop(view: android.view.TextureView, w: Int, h: Int, videoSize: IntSize?) {
-    if (videoSize == null || videoSize.width <= 0 || w <= 0 || h <= 0) {
-        view.setTransform(android.graphics.Matrix())
-        return
-    }
-    val scale = maxOf(w.toFloat() / videoSize.width, h.toFloat() / videoSize.height)
-    view.setTransform(android.graphics.Matrix().apply {
-        setScale(scale, scale, w / 2f, h / 2f)
-    })
-}
 
 /** One blurred backdrop draw: the art stretched soft under the drift, plus the cover-matched square at the top in full-cover. */
 @Composable
