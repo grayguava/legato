@@ -147,11 +147,22 @@ internal class PaneTransitionController(
      * proper, easing out as the cover comes back or the queue takes over.
      * Read at draw time, so the backdrop never recomposes per frame.
      */
-    fun backdropDim(): Float {
-        val t = cover.coerceIn(0f, 1f)
-        val s = t * t * (3f - 2f * t)
-        return 0.235f * s * (1f - list.coerceIn(0f, 1f))
+    fun backdropDim(): Float = 0.235f * s01(cover) * (1f - list.coerceIn(0f, 1f))
+
+    /** Smoothstep on [0, 1]: zero slope at both ends, so fades start and land without a pop. */
+    private fun s01(t: Float): Float {
+        val x = t.coerceIn(0f, 1f)
+        return x * x * (3f - 2f * x)
     }
+
+    /** Cover page (and the backdrop's square art) alpha: gone by progress 0.8. */
+    fun coverAlpha(): Float = 1f - s01(cover / 0.8f)
+
+    /** Lists alpha: starts at progress 0.2, full at 1. */
+    fun listsAlpha(): Float = s01((cover - 0.2f) / 0.8f)
+
+    /** Status line alpha: gone by progress 0.45. */
+    fun statusAlpha(): Float = 1f - s01(cover / 0.45f)
 
     private fun cancelCover() {
         coverGen++
@@ -166,7 +177,7 @@ internal class PaneTransitionController(
     }
 
     private companion object {
-        const val FULL_MS = 440
+        const val FULL_MS = 380
         const val MIN_MS = 120
         val EASE = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     }

@@ -617,7 +617,7 @@ public fun PlayerLayout(
                     animate = !state.ui.reduceAnimation,
                     // The square art fades out as the lists fade in, on the same clock.
                     fullCover = fullStyle,
-                    fullCoverAlpha = { 1f - transition.cover },
+                    fullCoverAlpha = { transition.coverAlpha() },
                     topInset = coverTopInset,
                     coverRoom = with(LocalDensity.current) { (artBottomPx - coverTopPx).coerceAtLeast(0f).toDp() },
                     playing = state.isPlaying,
@@ -744,7 +744,6 @@ public fun PlayerLayout(
                 // player settles, or in the same breath as the tap that opens them.
                 LaunchedEffect(Unit) { delay(LISTS_PREWARM_MS); listsBuilt = true }
                 val listsGone by remember { androidx.compose.runtime.derivedStateOf { transition.cover <= 0.001f } }
-                fun paneProgress(): Float = transition.cover
                 val paneBody: @Composable (Pane, Boolean) -> Unit = { p, hidden ->
                     Column(
                         Modifier.fillMaxSize()
@@ -848,7 +847,7 @@ public fun PlayerLayout(
                                                 // little as the queue rises in; coming back, the reverse. Placed by
                                                 // the one value both share, so a switch mid-slide turns back
                                                 // smoothly from wherever they are.
-                                                translationY = if (queueSide) size.height * 0.18f * (1f - q) else -size.height * 0.06f * q
+                                                translationY = if (queueSide) size.height * 0.10f * (1f - q) else -size.height * 0.04f * q
                                             },
                                     ) {
                                     if (shown == Pane.LYRICS) {
@@ -901,9 +900,9 @@ public fun PlayerLayout(
                             Modifier.fillMaxSize().zIndex(if (outerPane == Pane.COVER) 1f else 0f)
                                 .padding(top = if (docked) 0.dp else STATUS_ROOM)
                                 .graphicsLayer {
-                                val v = paneProgress()
-                                alpha = (1f - v * 1.6f).coerceIn(0f, 1f)
-                                val sc = 1f - 0.06f * v
+                                val a = transition.coverAlpha()
+                                alpha = a
+                                val sc = 0.94f + 0.06f * a
                                 scaleX = sc
                                 scaleY = sc
                                 // Faded through a layer, the page would be cut to its own box, and the
@@ -920,9 +919,9 @@ public fun PlayerLayout(
                                 .zIndex(if (outerPane == Pane.COVER) 0f else 1f)
                                 .offset { if (parked) androidx.compose.ui.unit.IntOffset(100_000, 0) else androidx.compose.ui.unit.IntOffset.Zero }
                                 .graphicsLayer {
-                                    val v = paneProgress()
-                                    alpha = ((v - 0.4f) / 0.6f).coerceIn(0f, 1f)
-                                    translationY = (1f - v) * switchDp
+                                    val a = transition.listsAlpha()
+                                    alpha = a
+                                    translationY = (1f - a) * switchDp
                                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                                 },
                         ) { paneBody(Pane.LYRICS, parked) }
@@ -934,9 +933,9 @@ public fun PlayerLayout(
                         val lift = with(LocalDensity.current) { 14.dp.toPx() }
                         Box(
                             Modifier.fillMaxWidth().height(STATUS_ROOM).zIndex(2f).graphicsLayer {
-                                val v = paneProgress()
-                                alpha = (1f - v * 2.2f).coerceIn(0f, 1f)
-                                translationY = -lift * v
+                                val a = transition.statusAlpha()
+                                alpha = a
+                                translationY = -lift * (1f - a)
                             },
                             contentAlignment = Alignment.Center,
                         ) { statusLine() }
