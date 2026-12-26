@@ -699,13 +699,14 @@ public fun PlayerLayout(
                     index = state.currentIndex,
                     songId = current.videoId,
                     seed = artworkSeed,
-                    dim = { transition.backdropDim() },
                     animatedCover = state.animatedCover,
                     liveFrame = state.animatedFrame,
                     onFrameCaptured = onFrameCaptured,
                 )
             }
-
+            // The lyrics dim sits outside the captured backdrop: animated inside it,
+            // every frame of a switch would re-render the full-screen blur to recapture.
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = transition.backdropDim() }.background(Color.Black))
 
             // The player draws its own dark surface, so it sets its own text and
             // icon color rather than inheriting the app's (light in light theme).
@@ -1141,7 +1142,6 @@ public fun PlayerLayout(
                         origin = origin,
                         fullBleed = fullStyle,
                         contentModifier = Modifier.testTag("pane-cover-flight"),
-                        video = { state.animatedCover?.let { AnimatedCoverVideo(it, state.isPlaying, onFrameCaptured) } },
                     )
                     // Drawn outside the player's own colours, so given them here: the title and
                     // its buttons changed colour as they flew.

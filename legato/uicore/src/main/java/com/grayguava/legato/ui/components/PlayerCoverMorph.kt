@@ -243,8 +243,6 @@ public fun MorphBox(
      */
     fullBleed: Boolean = false,
     contentModifier: Modifier = Modifier,
-    /** Motion art drawn over the stills while flying, when the song has one. */
-    video: (@Composable () -> Unit)? = null,
 ) {
     val big = if (from.width >= to.width) from else to
     val small = if (big === from) to else from
@@ -301,7 +299,6 @@ public fun MorphBox(
         // The mini player's own copy underneath, already loaded, so it never shows empty.
         if (smallUrl != null) Artwork(smallUrl, Modifier.matchParentSize(), RectangleShape)
         Artwork(url, Modifier.matchParentSize(), RectangleShape)
-        video?.invoke()
     }
 }
 

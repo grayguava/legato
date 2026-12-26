@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameNanos
 import kotlin.math.abs
 
 /** The player's three pages. */
@@ -143,6 +144,11 @@ internal class PaneTransitionController(
         val dur = (FULL_MS * dist).toInt().coerceAtLeast(MIN_MS)
         val job = scope.launch {
             try {
+                if (morph && velocity == null) {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    if (gen != coverGen) return@launch
+                }
                 animate(cover, target, velocity ?: coverVelocity, tween(dur, easing = EASE)) { v, vel ->
                     cover = v
                     coverVelocity = vel
