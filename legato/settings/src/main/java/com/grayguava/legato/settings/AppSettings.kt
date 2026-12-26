@@ -602,6 +602,8 @@ public data class AnimatedCoverEntry(val source: AnimatedCoverSource, val enable
 public data class AnimatedCoverSettings(
     /** Master switch: no lookup at all while off. */
     val enabled: Boolean = true,
+    /** Backdrop colours follow the playing clip frame by frame; off keeps the still cover's sampled colour. */
+    val liveTint: Boolean = true,
     /** Tried in this order; the first source with a loop wins. */
     val sources: List<AnimatedCoverEntry> = DEFAULT_ANIMATED_COVER_SOURCES,
 ) {

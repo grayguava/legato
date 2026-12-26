@@ -1129,6 +1129,9 @@ private fun settingsSections(
                 Entry("Animated covers", "motion artwork video loop apple tidal cover") {
                     ToggleRow("Animated covers", animatedCovers.enabled, { v -> AppSettings.updateAnimatedCovers { it.copy(enabled = v) } }, summary = "Looping motion artwork in the player over the still cover", icon = SfIcons.PlayCircle, beta = true)
                 },
+                Entry("Drifting colours", "live tint backdrop animated colors dynamic follow video") {
+                    ToggleRow("Drifting colours", animatedCovers.liveTint, { v -> AppSettings.updateAnimatedCovers { it.copy(liveTint = v) } }, summary = "Backdrop colours follow the playing clip instead of staying sampled from the still cover", icon = SfIcons.Waveform, enabled = animatedCovers.enabled, beta = true)
+                },
             ),
         ),
         Section(

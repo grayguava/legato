@@ -114,7 +114,7 @@ internal val SETTINGS_CATEGORIES = listOf(
         listOf(
             "Layout" to listOf("Player beside the page"),
             "Cover art" to listOf("Cover sources"),
-            "On the player" to listOf("Hide volume bar", "Hide song status", "Show stats for nerds", "Animated covers"),
+            "On the player" to listOf("Hide volume bar", "Hide song status", "Show stats for nerds", "Animated covers", "Drifting colours"),
         ),
     ),
     SettingsCategory(

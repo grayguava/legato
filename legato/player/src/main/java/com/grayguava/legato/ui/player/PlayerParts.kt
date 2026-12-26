@@ -1209,8 +1209,8 @@ private fun AnimatedCoverVideo(cover: com.grayguava.sourcegato.api.artwork.Anima
     // Live captures for the drifting backdrop: presampled every 10ms while the
     // clip plays (the blurred swaps read as motion). Off with animated covers,
     // while paused, or before the clip's first frame is showing.
-    LaunchedEffect(url, playing, shown, animatedSettings.enabled) {
-        if (!shown || !playing || !animatedSettings.enabled) return@LaunchedEffect
+    LaunchedEffect(url, playing, shown, animatedSettings.enabled, animatedSettings.liveTint) {
+        if (!shown || !playing || !animatedSettings.enabled || !animatedSettings.liveTint) return@LaunchedEffect
         withFrameNanos { }
         while (isActive) {
             textureView?.captureFrame()?.let(onFrame)

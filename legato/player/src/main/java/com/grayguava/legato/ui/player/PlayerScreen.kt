@@ -258,7 +258,7 @@ public fun PlayerScreen(
             lyrics, queue, currentIndex, upNext, sound, ui, source, audioFormat,
             shuffleMode, smartShuffleAvailable, loadingMessage,
             animatedCover = if (animatedSettings.enabled) animatedCover?.takeIf { it.first == shown.videoId }?.second else null,
-            animatedFrame = if (animatedSettings.enabled) animatedFrame else null,
+            animatedFrame = if (animatedSettings.enabled && animatedSettings.liveTint) animatedFrame else null,
         ),
         position = rememberPlaybackPosition(vm),
         buffered = vm::bufferedPositionMs,
@@ -597,7 +597,12 @@ public fun PlayerLayout(
     // plays, but only adopts a new seed once it has actually moved — retargeting
     // the theme tween on every sparkle makes the colours pump instead of drift.
     var liveSeed by androidx.compose.runtime.remember(current.videoId) { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
-    LaunchedEffect(state.animatedFrame) {
+    val liveTintSettings by AppSettings.animatedCovers.collectAsState()
+    LaunchedEffect(state.animatedFrame, liveTintSettings.liveTint) {
+        if (!liveTintSettings.liveTint) {
+            liveSeed = null
+            return@LaunchedEffect
+        }
         val c = state.animatedFrame?.let { com.grayguava.legato.ui.theme.frameDominantColor(it) } ?: return@LaunchedEffect
         val cur = liveSeed
         if (cur == null || com.grayguava.legato.ui.theme.colorDistance(c, cur) > 0.08f) liveSeed = c

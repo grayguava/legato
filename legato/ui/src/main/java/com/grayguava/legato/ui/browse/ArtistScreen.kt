@@ -179,10 +179,16 @@ internal fun ArtistPageView(
         mutableStateOf(page?.name?.let { com.grayguava.legato.source.covers.AppleArtistArtRepository.cached(it) })
     }
     var liveSeed by remember(browseId) { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
+    val animatedSettings by AppSettings.animatedCovers.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(animatedSettings.liveTint) {
+        if (!animatedSettings.liveTint) liveSeed = null
+    }
     val onArtistFrame: (androidx.compose.ui.graphics.ImageBitmap) -> Unit = { frame ->
-        val c = com.grayguava.legato.ui.theme.frameDominantColor(frame)
-        val cur = liveSeed
-        if (c != null && (cur == null || com.grayguava.legato.ui.theme.colorDistance(c, cur) > 0.08f)) liveSeed = c
+        if (animatedSettings.liveTint) {
+            val c = com.grayguava.legato.ui.theme.frameDominantColor(frame)
+            val cur = liveSeed
+            if (c != null && (cur == null || com.grayguava.legato.ui.theme.colorDistance(c, cur) > 0.08f)) liveSeed = c
+        }
     }
     androidx.compose.runtime.LaunchedEffect(page?.name) {
         val n = page?.name ?: return@LaunchedEffect
@@ -612,8 +618,8 @@ private fun ArtistVideo(url: String, modifier: Modifier = Modifier, onFrame: (an
     }
     var textureView by remember(url) { mutableStateOf<android.view.TextureView?>(null) }
     val animatedSettings by AppSettings.animatedCovers.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(url, animatedSettings.enabled) {
-        if (!animatedSettings.enabled) return@LaunchedEffect
+    androidx.compose.runtime.LaunchedEffect(url, animatedSettings.enabled, animatedSettings.liveTint) {
+        if (!animatedSettings.enabled || !animatedSettings.liveTint) return@LaunchedEffect
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             textureView?.captureFrame()?.let(onFrame)
             kotlinx.coroutines.delay(10L)
