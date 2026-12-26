@@ -310,7 +310,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
     // over whichever photo is shown: Apple art arriving after the pinned YouTube
     // photo still brings its video with it on this visit, not the next. The wide
     // 16:9 header clip frames this header properly; the square one is the fallback.
-    val video = (apple?.wideVideoUrl ?: apple?.videoUrl)?.takeIf { !still && !AppSettings.onMeteredNetwork() }
+    val video = (apple?.wideVideoUrl ?: apple?.videoUrl)?.takeIf { !still }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // 47% of the screen tall like a playlist cover; on a wide window it would be a wall, so it stops growing.
