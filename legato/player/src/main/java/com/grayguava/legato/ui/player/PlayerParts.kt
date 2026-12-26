@@ -183,6 +183,8 @@ public fun PlayerBackdrop(
     seed: Color? = null,
     /** The song's looping motion cover, over the still art when there is one. */
     animatedCover: com.grayguava.sourcegato.api.artwork.AnimatedCover? = null,
+    /** Extra black over the blurred backdrop, as a share (0.10 dims it a tenth). */
+    dim: Float = 0f,
     /** The clip's latest captured frame, drawn blurred behind everything once captured. */
     liveFrame: androidx.compose.ui.graphics.ImageBitmap? = null,
     /** Hears each frame captured from the clip, for live re-tinting. */
@@ -196,6 +198,7 @@ public fun PlayerBackdrop(
     val scheme = MaterialTheme.colorScheme
     Box(modifier.background(scheme.surface)) {
         CoverBlur(artworkUrl, animate && playing, Modifier.matchParentSize(), coverTop = if (fullCover) topInset else 0.dp, liveFrame = liveFrame)
+        if (dim > 0f) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = dim)))
         if (fullCover) {
             CoverSwap(CoverShown(artworkUrl, index, songId)) { url, motion ->
                 // The cover is a square, the shape the art arrives in: full width.

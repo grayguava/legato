@@ -308,7 +308,7 @@ private fun PlainLyrics(
                         // Picking lines: each sits on its own card, the picked ones a shade lighter.
                         val card by androidx.compose.animation.animateColorAsState(
                             when {
-                                selection == null -> Color.Transparent
+                                selection.isNullOrEmpty() -> Color.Transparent
                                 on == true -> bright.copy(alpha = 0.16f)
                                 else -> bright.copy(alpha = 0.06f)
                             },

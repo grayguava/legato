@@ -745,6 +745,7 @@ public fun PlayerLayout(
                     index = state.currentIndex,
                     songId = current.videoId,
                     seed = artworkSeed,
+                    dim = if (pane == Pane.LYRICS) 0.10f else 0f,
                     animatedCover = state.animatedCover,
                     liveFrame = state.animatedFrame,
                     onFrameCaptured = onFrameCaptured,
