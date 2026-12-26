@@ -324,7 +324,6 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // 47% of the screen tall like a playlist cover; on a wide window it would be a wall, so it stops growing.
             val photoHeight = min((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp, MAX_PHOTO_HEIGHT)
-            val videoFrameHeight = maxWidth * 0.8f
             // The photo does not answer a pull-down at the top: counter-translated
             // by the pull, it stays exactly where it is while the page moves.
             Box(
@@ -344,7 +343,7 @@ private fun ArtistHero(page: ArtistPage?, photo: String?, listState: LazyListSta
                         shape = RectangleShape,
                         placeholder = Icons.Filled.Person,
                     )
-                    if (video != null) ArtistVideo(video, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(videoFrameHeight), onFrame)
+                    if (video != null) ArtistVideo(video, Modifier.fillMaxSize(), onFrame)
                 }
             }
             // One overlay gradient, like a playlist cover: shade for the status
