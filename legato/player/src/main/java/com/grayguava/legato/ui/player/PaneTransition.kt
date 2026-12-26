@@ -8,13 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
-import com.grayguava.legato.ui.components.PlayerMorph
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.withFrameNanos
 import kotlin.math.abs
 
 /** The player's three pages. */
@@ -22,12 +19,12 @@ internal enum class Pane { COVER, LYRICS, QUEUE }
 
 /**
  * The one clock for switching between the cover page and the lists, and between
- * the lists themselves. [cover] is 0 on the cover page, 1 on the lists;
- * [list] is 0 on the lyrics, 1 on the queue. Every layer (cover page fade,
- * list fade and rise, the flying cover, the travelling title, the backdrop
- * dim) is a pure function of these two values plus the rects frozen by
- * [snapshot], so a tap, a swipe scrub and a mid-flight reversal all move the
- * same scene along the same path — there is no second value to re-sync.
+ * the lists themselves: [cover] is 0 on the cover page, 1 on the lists;
+ * [list] is 0 on the lyrics, 1 on the queue. Every layer is a pure function
+ * of these two values — the cover page and the lists crossfade (with a short
+ * rise), the status line lifts away, the backdrop dim eases in — so a tap, a
+ * swipe scrub and a mid-flight reversal all move the same scene along the
+ * same path. There is no flying cover to compose or measure.
  *
  * Progress is plain state written synchronously by drags and by the
  * animation loop alike, so a finger scrub never waits on a coroutine.
@@ -44,35 +41,9 @@ internal class PaneTransitionController(
     var list by mutableFloatStateOf(initialList.coerceIn(0f, 1f))
         private set
 
-    /** True while the flying cover is drawn over the scene. Sole writer of [PlayerMorph.flying]. */
-    var morphActive by mutableStateOf(false)
-        private set
-
     /** True while a finger is scrubbing [cover]. */
     var dragging by mutableStateOf(false)
         private set
-
-    /** Where the big and small covers sit, frozen when a transition starts. */
-    var bigRect by mutableStateOf<Rect?>(null)
-        private set
-    var smallRect by mutableStateOf<Rect?>(null)
-        private set
-
-    /** The art frozen for the flight, so a song change mid-flight lands on the old cover. */
-    var morphBigUrl by mutableStateOf<String?>(null)
-        private set
-    var morphSmallUrl by mutableStateOf<String?>(null)
-        private set
-
-    /** Pixels of swipe that carry [cover] from one end to the other. */
-    var travel by mutableFloatStateOf(1f)
-        private set
-
-    /** Where the header's small cover last sat at rest, for a swipe before it is laid out again. */
-    var lastSmall: Rect? = null
-
-    val hasSnapshot: Boolean get() = bigRect != null && smallRect != null
-    val listAtRest: Boolean get() = list <= 0.001f || list >= 0.999f
 
     private var coverJob: Job? = null
     private var listJob: Job? = null
@@ -81,29 +52,16 @@ internal class PaneTransitionController(
     private var coverVelocity = 0f
     private var listVelocity = 0f
 
-    fun snapshot(big: Rect?, small: Rect?, bigUrl: String?, smallUrl: String?) {
-        bigRect = big
-        smallRect = small
-        morphBigUrl = bigUrl
-        morphSmallUrl = smallUrl
-    }
-
-    fun clearSnapshot() = snapshot(null, null, null, null)
-
-    /** The finger took the cover: freeze this transition's endpoints and travel. */
-    fun beginDrag(travelPx: Float, big: Rect?, small: Rect?, bigUrl: String?, smallUrl: String?, morphEligible: Boolean) {
+    /** The finger took the cover: stop any running flight where it is. */
+    fun beginDrag() {
         cancelCover()
         dragging = true
-        travel = travelPx.coerceAtLeast(1f)
-        if (morphEligible) snapshot(big, small, bigUrl, smallUrl) else clearSnapshot()
-        refreshMorph()
     }
 
     /** The finger is carrying the cover: [value] is how far toward the lists. */
     fun scrubCover(value: Float) {
         cancelCover()
         cover = value.coerceIn(0f, 1f)
-        refreshMorph()
     }
 
     /** Ends any cover flight at once on [value] (a swipe that turned into a dismiss). */
@@ -112,43 +70,31 @@ internal class PaneTransitionController(
         cover = value.coerceIn(0f, 1f)
         dragging = false
         coverVelocity = 0f
-        refreshMorph()
     }
 
     /**
      * Animates [cover] to [target] (0 or 1), continuing at [velocity]
      * (progress per second; null keeps the interrupted flight's velocity).
-     * With [morph] and a snapshot, the flying cover draws the flight;
      * [reduce] snaps — the reduced-motion path.
      */
-    fun animateCoverTo(target: Float, morph: Boolean, reduce: Boolean, velocity: Float? = null) {
+    fun animateCoverTo(target: Float, reduce: Boolean, velocity: Float? = null) {
         cancelCover()
         dragging = false
-        if (!morph || !hasSnapshot) clearSnapshot()
         val gen = coverGen
         if (reduce) {
             cover = target
             coverVelocity = 0f
-            morphActive = false
-            PlayerMorph.flying = false
             return
         }
         val dist = abs(target - cover)
         if (dist < 0.001f) {
             cover = target
             coverVelocity = 0f
-            morphActive = false
-            PlayerMorph.flying = false
             return
         }
         val dur = (FULL_MS * dist).toInt().coerceAtLeast(MIN_MS)
         val job = scope.launch {
             try {
-                if (morph && velocity == null) {
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    if (gen != coverGen) return@launch
-                }
                 animate(cover, target, velocity ?: coverVelocity, tween(dur, easing = EASE)) { v, vel ->
                     cover = v
                     coverVelocity = vel
@@ -159,12 +105,9 @@ internal class PaneTransitionController(
             if (gen == coverGen) {
                 coverJob = null
                 coverVelocity = 0f
-                morphActive = false
-                PlayerMorph.flying = false
             }
         }
         coverJob = job
-        refreshMorph()
     }
 
     fun snapList(value: Float) {
@@ -220,12 +163,6 @@ internal class PaneTransitionController(
         listGen++
         listJob?.cancel()
         listJob = null
-    }
-
-    /** The flying cover draws while a flight runs, or while the finger holds it off the ends. */
-    private fun refreshMorph() {
-        morphActive = hasSnapshot && (coverJob?.isActive == true || (dragging && cover > 0.001f))
-        PlayerMorph.flying = morphActive
     }
 
     private companion object {

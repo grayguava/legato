@@ -46,10 +46,11 @@ class PaneTransitionTest {
         }.coroutineContext(Dispatchers.Unconfined).build())
     }
 
-    @Test fun lyricsShrinksBeforeReachingTheHeader() = transition("Lyrics")
-    @Test fun queueShrinksBeforeReachingTheHeader() = transition("Queue")
+    @Test fun lyricsFadesInAndBackOut() = transition("Lyrics", "No lyrics found for this track")
 
-    private fun transition(pane: String) {
+    @Test fun queueFadesInAndBackOut() = transition("Queue", "Queue")
+
+    private fun transition(pane: String, content: String) {
         val song = Song("test", "Test track", "Test artist", "https://covers.invalid/test.jpg", "3:00")
         val state = PlayerUiState(
             song = song, isPlaying = true, isBuffering = false, hasNext = true,
@@ -65,28 +66,20 @@ class PaneTransitionTest {
             }
         }
         compose.mainClock.advanceTimeBy(32)
+        // The cover is up first: the list's content is parked out of sight.
+        compose.onNodeWithText(content).assertDoesNotExist()
         compose.onNodeWithContentDescription(pane).performClick()
+        // Mid-fade both pages are on stage at once.
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText(content).assertExists()
+        assertTrue(compose.onAllNodesWithText("Test track").fetchSemanticsNodes().isNotEmpty())
+        // Settled: the list is shown.
         compose.mainClock.advanceTimeByFrame()
-        val start = compose.onNodeWithTag("pane-cover-flight").fetchSemanticsNode().boundsInRoot
-        compose.mainClock.advanceTimeBy(96)
-        val middle = compose.onNodeWithTag("pane-cover-flight").fetchSemanticsNode().boundsInRoot
-        assertTrue("Cover must move during the transition instead of appearing in the corner later", middle.width < start.width * .95f)
-        // The cover lands on the details row: under the words for lyrics, in the header for the queue.
-        val drop = middle.center.y - start.center.y
-        assertTrue(
-            if (pane == "Lyrics") "The cover should shrink toward the details row at the foot, not the old header"
-            else "The cover should shrink toward the queue's header, not the foot",
-            if (pane == "Lyrics") drop > 0f else drop < 0f,
-        )
         compose.mainClock.advanceTimeBy(600)
-        compose.onNodeWithTag("pane-cover-flight").assertDoesNotExist()
+        compose.onNodeWithText(content).assertIsDisplayed()
         compose.onNodeWithContentDescription(pane).performClick()
-        compose.mainClock.advanceTimeByFrame()
-        val returning = compose.onNodeWithTag("pane-cover-flight").fetchSemanticsNode().boundsInRoot
-        compose.mainClock.advanceTimeBy(96)
-        val grown = compose.onNodeWithTag("pane-cover-flight").fetchSemanticsNode().boundsInRoot
-        assertTrue("Cover must grow back continuously", grown.width > returning.width * 1.05f)
         compose.mainClock.advanceTimeBy(600)
-        compose.onNodeWithTag("pane-cover-flight").assertDoesNotExist()
+        compose.waitForIdle()
+        compose.onNodeWithText(content).assertIsNotDisplayed()
     }
 }

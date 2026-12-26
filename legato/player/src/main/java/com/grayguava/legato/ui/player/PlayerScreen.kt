@@ -322,7 +322,6 @@ public fun PlayerLayout(
     var lyricsBuilt by remember { mutableStateOf(pane == Pane.LYRICS) }
     var queueBuilt by remember { mutableStateOf(pane == Pane.QUEUE) }
     var listBoxHeightPx by remember { mutableFloatStateOf(0f) }
-    var smallCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // Where the title row sits under the full cover, kept from when it was last at rest,
     // so it can travel with the cover into the header and back.
     var bigTitle by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -429,7 +428,6 @@ public fun PlayerLayout(
     // On its side the player has its own layout.
     val landscape = !docked && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Full-screen cover only fits the layouts built around a plain square cover.
-    val fullCover = !landscape && pane == Pane.COVER
     var playerCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     // The cover starts below the status bar, the grab handle and the "Playing from"
     // line: the blurred backdrop keeps that room and fades into the cover's top.
@@ -440,12 +438,11 @@ public fun PlayerLayout(
     // the backdrop's fade must be over by then, not run on under the title.
     var artBottomPx by remember { mutableStateOf(0f) }
 
-    // The plain cover flies, square or edge to edge.
+    // The plain cover is edge to edge, square or full-bleed.
     val fullStyle = !landscape
-    val flies = !state.ui.reduceAnimation && !docked && !landscape
     // The playing cover, fetched at both sizes as soon as it's known: with a Canvas showing
-    // nothing else draws it, so the small cover in the lyrics and queue header and the cover
-    // flying to it showed an empty frame until it had loaded.
+    // nothing else draws it, so the small cover in the lyrics and queue header showed an
+    // empty frame until it had loaded.
     val prefetchContext = LocalContext.current
     LaunchedEffect(current.thumbnailUrl) {
         val loader = coil3.SingletonImageLoader.get(prefetchContext)
@@ -454,96 +451,33 @@ public fun PlayerLayout(
             loader.enqueue(coil3.request.ImageRequest.Builder(prefetchContext).data(url).build())
         }
     }
-    // Where no cover flies (docked, reduced motion), a swipe up scrubs the cover
-    // progress by this much travel; flying, the travel is the measured
-    // centre-to-centre distance frozen when the finger lands.
+    // A swipe up scrubs the cover progress by this much travel.
     val liftTravel = with(LocalDensity.current) { COVER_LIFT_TRAVEL.toPx() }
-    // Only enough to know which way is up: at 120dp, on a dense screen the full cover sat
-    // just under it from the header, so the cover never followed the finger.
-    val minFlightTravel = with(LocalDensity.current) { 32.dp.toPx() }
-    // Where the header's small cover will be, before the lists have ever been shown:
-    // the header row starts at the top left of the page, 8dp down, and its cover is 64dp.
-    var paneCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
-    val headerInset = with(LocalDensity.current) { 8.dp.toPx() }
-    val headerCover = with(LocalDensity.current) { 64.dp.toPx() }
-    fun headerHome(): androidx.compose.ui.geometry.Rect? {
-        // The list layer slides in, so its measured header can be temporarily offset.
-        // Its resting destination is known from the shared pane before that slide starts.
-        val at = paneCoords?.takeIf { it.isAttached }?.positionInRoot() ?: return transition.lastSmall
-        return androidx.compose.ui.geometry.Rect(at.x, at.y + headerInset, at.x + headerCover, at.y + headerInset + headerCover)
-    }
-    /**
-     * Where the lyrics page's details sit: its cover at the foot of the page, the row
-     * 8dp above the bottom edge. The cover shrinks into this on the way to the words,
-     * since the details row is no longer the page's header.
-     */
-    fun detailsHome(): androidx.compose.ui.geometry.Rect? {
-        val c = paneCoords?.takeIf { it.isAttached } ?: return transition.lastSmall
-        val at = c.positionInRoot()
-        val bottom = at.y + c.size.height - headerInset
-        return androidx.compose.ui.geometry.Rect(at.x, bottom - headerCover, at.x + headerCover, bottom)
-    }
-    /** Where the cover lands on its way into the lists: the queue's header, or the lyrics' foot. */
-    fun listHome(p: Pane): androidx.compose.ui.geometry.Rect? =
-        if (p == Pane.LYRICS) detailsHome() else headerHome()
-    /**
-     * The full cover, in the root. An edge-to-edge one is the player's backdrop art: a
-     * square as wide as the screen, below the status bar and the "Playing from" line,
-     * which is how the backdrop draws it, so the flight starts and ends exactly over it.
-     */
-    fun bigCover(): androidx.compose.ui.geometry.Rect? {
-        if (!fullStyle) return (com.grayguava.legato.ui.components.PlayerMorph.playerCover
-            ?: com.grayguava.legato.ui.components.PlayerMorph.lastPlayerCover)?.let(com.grayguava.legato.ui.components.PlayerMorph::scaled)
-        val c = playerCoords?.takeIf { it.isAttached } ?: return null
-        val at = c.positionInRoot()
-        val w = c.size.width.toFloat()
-        val top = at.y + coverTopPx
-        return androidx.compose.ui.geometry.Rect(at.x, top, at.x + w, top + w)
-    }
     var upPull by remember { mutableFloatStateOf(0f) }
     // A swipe up opens the lyrics or queue only from the cover and its title, not from the
     // seek bar, buttons and volume under them.
     var upAllowed by remember { mutableStateOf(true) }
     val upPx = with(LocalDensity.current) { 64.dp.toPx() }
 
-    fun travelBetween(big: androidx.compose.ui.geometry.Rect?, small: androidx.compose.ui.geometry.Rect?): Float {
-        if (big == null || small == null) return liftTravel
-        val t = big.center.y - small.center.y
-        return if (t > minFlightTravel) t else liftTravel
-    }
-
-    fun morphUrls(): Pair<String?, String?> =
-        current.thumbnailUrl.artworkAt(com.grayguava.legato.base.model.PLAYER_ART_PX) to
-            current.thumbnailUrl.artworkAt(ROW_ART_PX)
-
-    // To the cover: the cover grows out of the list's small one, on the one clock.
+    // To the cover: its page fades back in over the lists.
     fun goToCover() {
-        val list = pane.takeIf { it != Pane.COVER } ?: returnPane ?: lastList
-        val small = smallCover ?: listHome(list) ?: transition.lastSmall
-        val (bigUrl, smallUrl) = morphUrls()
-        if (flies) transition.snapshot(bigCover(), small, bigUrl, smallUrl) else transition.clearSnapshot()
-        returnPane = list
+        returnPane = pane.takeIf { it != Pane.COVER } ?: returnPane ?: lastList
         paneName = Pane.COVER.name
-        transition.animateCoverTo(0f, morph = flies, reduce = state.ui.reduceAnimation)
+        transition.animateCoverTo(0f, reduce = state.ui.reduceAnimation)
     }
 
-    // To a list: the big cover flies into its header (or its foot, for the lyrics),
-    // scrubbed by the finger on a swipe, animated on a tap.
+    // To a list: the lists fade in over the cover page.
     fun goToList(p: Pane, velocity: Float? = null) {
         listsBuilt = true
         if (p == Pane.LYRICS) lyricsBuilt = true else queueBuilt = true
         // The lists were parked: show the incoming one from the first frame.
         transition.snapList(if (p == Pane.QUEUE) 1f else 0f)
-        val small = listHome(p) ?: transition.lastSmall
-        val (bigUrl, smallUrl) = morphUrls()
-        if (flies) transition.snapshot(bigCover(), small, bigUrl, smallUrl) else transition.clearSnapshot()
         returnPane = p
         paneName = p.name
-        transition.animateCoverTo(1f, morph = flies, reduce = state.ui.reduceAnimation, velocity = velocity)
+        transition.animateCoverTo(1f, reduce = state.ui.reduceAnimation, velocity = velocity)
     }
 
-    // The Lyrics and Queue buttons. Between the lists the header and its cover
-    // travel on the list clock; to the cover they grow back out of it.
+    // The Lyrics and Queue buttons. Between the lists they crossfade on the list clock.
     fun toggle(p: Pane) {
         when {
             pane == Pane.COVER -> goToList(p)
@@ -614,7 +548,7 @@ public fun PlayerLayout(
                         // On the cover a swipe up scrubs the one progress: the flying cover
                         // follows the finger where it can fly, the cover page lifts where it can't.
                         if (pane == Pane.COVER) {
-                            transition.scrubCover((-upPull / transition.travel).coerceIn(0f, 1f))
+                            transition.scrubCover((-upPull / liftTravel).coerceIn(0f, 1f))
                         }
                     },
                     // A finger landing on the card mid-flight takes hold of it where it is.
@@ -627,17 +561,8 @@ public fun PlayerLayout(
                         settling?.cancel()
                         upPull = 0f
                         if (pane == Pane.COVER && dragOffset == 0f) {
-                            // Freeze this swipe's endpoints before the finger moves anything.
-                            val back = returnPane ?: lastList
-                            val big = bigCover()
-                            val small = listHome(back) ?: transition.lastSmall
-                            val morphEligible = flies && big != null && small != null
-                            val (bigUrl, smallUrl) = morphUrls()
-                            transition.beginDrag(
-                                if (morphEligible) travelBetween(big, small) else liftTravel,
-                                big, small, bigUrl, smallUrl, morphEligible,
-                            )
-                            upPull = -transition.cover * transition.travel
+                            transition.beginDrag()
+                            upPull = -transition.cover * liftTravel
                         }
                     },
                     onDragStopped = { velocity ->
@@ -651,11 +576,11 @@ public fun PlayerLayout(
                             // Swiped up on the cover: it goes on into the list it was heading
                             // for, or settles back — from wherever the finger left it, at
                             // the finger's speed, on the same clock it was scrubbing.
-                            val vel = -velocity / transition.travel
+                            val vel = -velocity / liftTravel
                             if (transition.cover > 0.3f || upPull < -upPx || velocity < -1_500f) {
                                 goToList(returnPane ?: lastList, vel)
                             } else if (transition.cover > 0f) {
-                                transition.animateCoverTo(0f, morph = flies, reduce = state.ui.reduceAnimation, velocity = vel)
+                                transition.animateCoverTo(0f, reduce = state.ui.reduceAnimation, velocity = vel)
                             }
                             upPull = 0f
                         } else if (dragOffset > dismissPx || velocity > 2_000f) {
@@ -690,9 +615,9 @@ public fun PlayerLayout(
                     current.thumbnailUrl,
                     Modifier.fillMaxSize(),
                     animate = !state.ui.reduceAnimation,
-                    // While it flies the cover is drawn by the flight, not here as well.
+                    // The square art fades out as the lists fade in, on the same clock.
                     fullCover = fullStyle,
-                    fullCoverVisible = fullCover && !transition.morphActive,
+                    fullCoverAlpha = { 1f - transition.cover },
                     topInset = coverTopInset,
                     coverRoom = with(LocalDensity.current) { (artBottomPx - coverTopPx).coerceAtLeast(0f).toDp() },
                     playing = state.isPlaying,
@@ -819,25 +744,13 @@ public fun PlayerLayout(
                 // player settles, or in the same breath as the tap that opens them.
                 LaunchedEffect(Unit) { delay(LISTS_PREWARM_MS); listsBuilt = true }
                 val listsGone by remember { androidx.compose.runtime.derivedStateOf { transition.cover <= 0.001f } }
-                val listsFull by remember { androidx.compose.runtime.derivedStateOf { transition.cover >= 0.999f } }
                 fun paneProgress(): Float = transition.cover
                 val paneBody: @Composable (Pane, Boolean) -> Unit = { p, hidden ->
                     Column(
                         Modifier.fillMaxSize()
                             // The cover ends a little higher, clear of the title under it.
                             .then(if (p == Pane.COVER) Modifier.padding(bottom = dims.coverInset) else Modifier)
-                            .graphicsLayer {
-                            // The cover page, carried up by a swipe that's still under the finger.
-                            if (p == Pane.COVER) {
-                                val k = if (transition.morphActive) 0f else transition.cover
-                                translationY = -k * size.height * COVER_LIFT_RISE
-                                val sc = 1f - COVER_LIFT_SHRINK * k
-                                scaleX = sc
-                                scaleY = sc
-                                transformOrigin = TransformOrigin(0.5f, 0f)
-                                alpha = 1f - COVER_LIFT_FADE * k
-                            }
-                        },
+
                     ) {
                         if (p == Pane.COVER) {
                             val seekBy: (Long) -> Unit = { d -> actions.seekTo((position() + d).coerceIn(0L, state.durationMs.coerceAtLeast(0L))) }
@@ -882,8 +795,8 @@ public fun PlayerLayout(
                                 current, isLiked, onLike = { LibraryStore.setLiked(current, !isLiked) },
                                 onMore = { bounds -> menuAnchorRect = bounds; showMenu = true },
                                 Modifier
-                                    .onGloballyPositioned { if (!transition.morphActive && transition.cover == 0f && dragOffset == 0f) bigTitle = it.boundsInRoot() }
-                                    .graphicsLayer { alpha = if (transition.morphActive && bigTitle != null) 0f else 1f },
+                                    .onGloballyPositioned { if (transition.cover == 0f && dragOffset == 0f) bigTitle = it.boundsInRoot() }
+                                    ,
                             )
                         } else {
                             // Between lyrics and queue the new list slides up from below on a soft
@@ -902,14 +815,12 @@ public fun PlayerLayout(
                                         current.thumbnailUrl.artworkAt(ROW_ART_PX),
                                         Modifier.size(64.dp)
                                             // Not while parked out of sight: that place isn't where it shows.
-                                            .onGloballyPositioned { if (!hidden && !transition.morphActive && transition.cover >= 0.999f && transition.listAtRest) { smallCover = it.boundsInRoot(); transition.lastSmall = smallCover } }
-                                            .graphicsLayer { alpha = if (transition.morphActive) 0f else 1f }
                                             .clip(RoundedCornerShape(10.dp))
                                             .clickable(onClickLabel = "Show the cover") { goToCover() },
                                         RoundedCornerShape(10.dp),
                                     )
                                     Spacer(Modifier.width(14.dp))
-                                    Row(Modifier.weight(1f).graphicsLayer { alpha = if (transition.morphActive && bigTitle != null) 0f else 1f }, verticalAlignment = Alignment.CenterVertically) {
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                         TitleRow(current, isLiked, onLike = { LibraryStore.setLiked(current, !isLiked) }, onMore = { bounds -> menuAnchorRect = bounds; showMenu = true }, compact = true)
                                     }
                                 }
@@ -982,11 +893,11 @@ public fun PlayerLayout(
                     }
                 }
                 // Not clipped: a blurred lyric line spreads past the page's side margin.
-                Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { paneCoords = it }) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                     val switchDp = with(LocalDensity.current) { 26.dp.toPx() }
-                    // The cover page: only while it's in sight, so its cover reports its own place.
-                    if (outerPane == Pane.COVER || !listsFull) {
-                        Box(
+                    // The cover page stays composed under the lists (faded out), so coming
+                    // back to it never pays a first-composition frame.
+                    Box(
                             Modifier.fillMaxSize().zIndex(if (outerPane == Pane.COVER) 1f else 0f)
                                 .padding(top = if (docked) 0.dp else STATUS_ROOM)
                                 .graphicsLayer {
@@ -1000,7 +911,6 @@ public fun PlayerLayout(
                                 compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                             },
                         ) { paneBody(Pane.COVER, false) }
-                    }
                     // The lists: built once, then parked far off to the side while the cover is up,
                     // so they never take its touches or cost a frame when they come in.
                     if (listsBuilt) {
@@ -1020,7 +930,7 @@ public fun PlayerLayout(
                     // The status line over the top: on the cover page it has its own room; as the
                     // lists come in it lifts away and fades on their clock, so nothing under it
                     // moves, and comes back down the same way with the cover.
-                    if (!docked && !listsFull) {
+                    if (!docked) {
                         val lift = with(LocalDensity.current) { 14.dp.toPx() }
                         Box(
                             Modifier.fillMaxWidth().height(STATUS_ROOM).zIndex(2f).graphicsLayer {
@@ -1125,39 +1035,7 @@ public fun PlayerLayout(
                 }
             }
             }
-            // The cover on its way between the header and the full cover, over the rest.
-            if (transition.morphActive) {
-                val from = transition.bigRect
-                val to = transition.smallRect
-                val origin = playerCoords?.takeIf { it.isAttached }?.positionInRoot() ?: androidx.compose.ui.geometry.Offset.Zero
-                if (from != null && to != null) {
-                    // Progress is read in the layer only: the finger or the clock, frame by frame.
-                    com.grayguava.legato.ui.components.MorphBox(
-                        transition.morphBigUrl ?: current.thumbnailUrl.artworkAt(com.grayguava.legato.base.model.PLAYER_ART_PX),
-                        transition.morphSmallUrl ?: current.thumbnailUrl.artworkAt(ROW_ART_PX),
-                        from, to,
-                        p = { transition.cover },
-                        startCornerDp = if (fullStyle) 0f else 28f,
-                        endCornerDp = 10f,
-                        origin = origin,
-                        fullBleed = fullStyle,
-                        contentModifier = Modifier.testTag("pane-cover-flight"),
-                    )
-                    // Drawn outside the player's own colours, so given them here: the title and
-                    // its buttons changed colour as they flew.
-                    bigTitle?.let { title -> CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                        TitleFlight(
-                            current, isLiked, title,
-                            big = from,
-                            small = to,
-                            q = { transition.cover },
-                            origin = origin,
-                        )
-                    } }
-                }
-            }
         }
-
 
         // Winding down for the night: the whole player dims with the music.
         val windDown by com.grayguava.legato.audio.playback.SleepTimer.windDown.collectAsState()
@@ -1311,51 +1189,6 @@ private fun RowScope.TitleRow(song: Song, liked: Boolean, onLike: () -> Unit, on
 private fun TitleRow(song: Song, liked: Boolean, onLike: () -> Unit, onMore: (androidx.compose.ui.geometry.Rect) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TitleRow(song, liked, onLike, onMore, compact = false)
-    }
-}
-
-/**
- * The title row travelling with the cover between [big] and [small] (root bounds), [q]
- * being how far toward the small one. It hangs under the cover as it shrinks, then
- * comes round to its right as the cover reaches the header, shrinking to the header's size.
- */
-@Composable
-private fun TitleFlight(
-    song: Song, liked: Boolean, bigTitle: androidx.compose.ui.geometry.Rect,
-    big: androidx.compose.ui.geometry.Rect, small: androidx.compose.ui.geometry.Rect,
-    q: () -> Float, origin: androidx.compose.ui.geometry.Offset,
-) {
-    val sideGap = with(LocalDensity.current) { 14.dp.toPx() }
-    val under = bigTitle.top - big.bottom
-    // How far round to the cover's side: none for the first half, eased in over the rest.
-    fun side(q: Float) = ((q - 0.5f) / 0.5f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-    fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
-    Box(
-        Modifier.layout { measurable, _ ->
-            val k = q()
-            val s = side(k)
-            val left = lerp(big.left, small.left, k)
-            val top = lerp(big.top, small.top, k)
-            val right = lerp(big.right, small.right, k)
-            val bottom = lerp(big.bottom, small.bottom, k)
-            val width = lerp(bigTitle.width, bigTitle.right - small.right - sideGap, s).coerceAtLeast(0f)
-            val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixedWidth(width.toInt()))
-            val x = lerp(lerp(bigTitle.left, small.left, k), right + sideGap, s)
-            // An edge-to-edge cover runs on behind the title; shrinking, the title soon
-            // clears it rather than staying tucked under its foot.
-            val gap = lerp(under, maxOf(under, sideGap), (k * 3f).coerceAtMost(1f))
-            val y = lerp(bottom + gap, (top + bottom) / 2f - placeable.height / 2f, s)
-            layout(placeable.width, placeable.height) {
-                placeable.place((x - origin.x).toInt(), (y - origin.y).toInt())
-            }
-        },
-    ) {
-        Row(Modifier.fillMaxWidth().align(Alignment.CenterStart).graphicsLayer { alpha = 1f - side(q()) }, verticalAlignment = Alignment.CenterVertically) {
-            TitleRow(song, liked, onLike = {}, onMore = { _ -> }, compact = false)
-        }
-        Row(Modifier.fillMaxWidth().align(Alignment.CenterStart).graphicsLayer { alpha = side(q()) }, verticalAlignment = Alignment.CenterVertically) {
-            TitleRow(song, liked, onLike = {}, onMore = { _ -> }, compact = true)
-        }
     }
 }
 
@@ -1566,16 +1399,10 @@ private fun Modifier.focusIn(animate: Boolean): Modifier {
 private val COVER_LIFT_TRAVEL = 300.dp
 /** How much the cover page rises, shrinks and fades at the end of that swipe. */
 /** How long the cover page and the lists take to trade places, BitChord's 420ms. */
-private const val PANE_SWITCH_MS = 420
 /** How long after the player settles the lists are built out of sight, ready for the first swipe. */
 private const val LISTS_PREWARM_MS = 900L
 /** How often the lyrics, kept built behind the cover, catch up with the song. */
 private const val HIDDEN_LYRICS_STEP_MS = 1_000L
-private const val COVER_LIFT_RISE = 0.18f
-private const val COVER_LIFT_SHRINK = 0.1f
-private const val COVER_LIFT_FADE = 0.55f
-/** Long enough for the cover page's exit to finish before its lift is put back. */
-private const val COVER_LIFT_RESET_MS = 600L
 
 /**
  * How far the lyrics and queue buttons are pulled in from the page's margins, so they

@@ -178,7 +178,8 @@ public fun PlayerBackdrop(
     index: Int = 0,
     /** The playing song, so a sharper copy of its cover swaps in place rather than as a song change. */
     songId: String? = null,
-    fullCoverVisible: Boolean = true,
+    /** Alpha of the edge-to-edge square art, read at draw time so a switch fades it. */
+    fullCoverAlpha: () -> Float = { 1f },
     /** The artwork's own tone, so the full-cover fade runs on the art rather than a flat ramp. */
     seed: Color? = null,
     /** The song's looping motion cover, over the still art when there is one. */
@@ -201,7 +202,7 @@ public fun PlayerBackdrop(
                 // The cover is a square, the shape the art arrives in: full width.
                 // It runs from the top of the screen, cropped to fill the taller
                 // box, and fades out over its lower part into the backdrop.
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = if (fullCoverVisible) 1f else 0f }) {
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().graphicsLayer { alpha = fullCoverAlpha() }) {
                 val height = maxWidth
                 // The art the page has room for: the fade has to be over by the end of
                 // it, or a short, wide screen runs the cover on under the title.

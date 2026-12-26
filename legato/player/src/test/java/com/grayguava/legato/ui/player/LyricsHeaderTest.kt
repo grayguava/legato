@@ -70,10 +70,11 @@ class LyricsHeaderTest {
         compose.mainClock.advanceTimeBy(32)
         compose.onNodeWithContentDescription("Lyrics").performClick()
         // Past the moment the queue is prebuilt behind the words, so a row for the
-        // same song exists too; the details row is the one next to its favourite.
+        // same song exists too; the details row is the bottom-most title row (the
+        // faded-out cover page's title sits above it).
         compose.mainClock.advanceTimeBy(800)
         compose.waitForIdle()
-        val details = compose.onNode(hasText("Test track") and hasAnySibling(hasContentDescription("Favourite")))
-        check(details.fetchSemanticsNode().boundsInRoot)
+        val rows = compose.onAllNodes(hasText("Test track") and hasAnySibling(hasContentDescription("Favourite"))).fetchSemanticsNodes()
+        check(rows.maxByOrNull { it.boundsInRoot.top }!!.boundsInRoot)
     }
 }
